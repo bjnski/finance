@@ -27,6 +27,7 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
   const [amount, setAmount] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [description, setDescription] = useState('');
+  const [categoryAuto, setCategoryAuto] = useState(false); // category was filled in from the memo's shop
   const [date, setDate] = useState(defaultDateForMonth(month));
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
@@ -97,7 +98,7 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
       const known = graph.resolve(result.merchant);
       const rememberedCat = known?.categoryId ? getCategoryById(known.categoryId) : undefined;
       const scannedCategoryId = rememberedCat?.id ?? result.categoryId;
-      if (scannedCategoryId) setCategoryId(scannedCategoryId);
+      if (scannedCategoryId) { setCategoryId(scannedCategoryId); setCategoryAuto(false); }
       const memo = [result.merchant, result.summary].filter(Boolean).join(': ');
       if (memo) setDescription(memo.slice(0, 200));
 
@@ -122,6 +123,25 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
     }
   }
 
+  // The shop the memo names, if Shops & rules knows it.
+  const memoHit = graph.resolve(description);
+  const memoShop = memoHit?.shop;
+  const memoCategory = memoHit?.categoryId ? getCategoryById(memoHit.categoryId) : undefined;
+
+  // Typing a known shop fills in its category, unless you've picked one yourself.
+  function handleMemo(value: string) {
+    setDescription(value);
+    const hit = graph.resolve(value);
+    const shopCategory = hit?.categoryId && getCategoryById(hit.categoryId) ? hit.categoryId : undefined;
+    if (shopCategory && (!categoryId || categoryAuto)) {
+      setCategoryId(shopCategory);
+      setCategoryAuto(true);
+    } else if (!shopCategory && categoryAuto) {
+      setCategoryId(''); // the memo no longer names that shop
+      setCategoryAuto(false);
+    }
+  }
+
   // Warn if the entered amount would push the chosen category over its monthly limit.
   const selectedCat = categoryId ? getCategoryById(categoryId) : undefined;
   const limitWarning = (() => {
@@ -141,6 +161,7 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
   function clearForm() {
     setAmount('');
     setCategoryId('');
+    setCategoryAuto(false);
     setDescription('');
     setDate(defaultDateForMonth(month));
     setError('');
@@ -171,7 +192,9 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
 
   async function record(entry: NewEntry) {
     setPendingDuplicate(null);
-    let shopId: string | undefined;
+    // A typed memo naming a known shop links the expense to it (new shops are
+    // only learned from receipts and imports, not from free-form memos).
+    let shopId: string | undefined = graph.resolve(entry.description)?.shop.id;
 
     // Remember the category chosen for a scanned shop, so the next scan uses it.
     if (scannedMerchant) {
@@ -189,6 +212,7 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
     setScanNote('');
     setAmount('');
     setDescription('');
+    setCategoryAuto(false);
     setSuccess(true);
     setTimeout(() => setSuccess(false), 1500);
 
@@ -235,7 +259,7 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
 
         <div className="mt-4">
           <label className={fieldLabel}>Category</label>
-          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={`${underline} text-sm`}>
+          <select value={categoryId} onChange={(e) => { setCategoryId(e.target.value); setCategoryAuto(false); }} className={`${underline} text-sm`}>
             <option value="">Select category…</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -250,10 +274,26 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
         <div className="mt-4">
           <label className={fieldLabel}>Memo <span className="normal-case tracking-normal text-ink-soft">(optional)</span></label>
           <input
-            type="text" value={description} onChange={(e) => setDescription(e.target.value)}
+            type="text" value={description} onChange={(e) => handleMemo(e.target.value)}
             placeholder="e.g. Lidl groceries" maxLength={200}
             className={`${underline} text-sm`}
           />
+          {memoShop && (
+            <p className="mt-1.5 text-xs text-ink-soft">
+              {memoCategory && memoCategory.id === categoryId ? (
+                <><span className="text-credit">✓</span> {memoShop.label} · {memoCategory.name}</>
+              ) : memoCategory ? (
+                <>
+                  {memoShop.label} is filed under {memoCategory.name}.{' '}
+                  <button type="button" onClick={() => { setCategoryId(memoCategory.id!); setCategoryAuto(false); }} className="underline text-ink">
+                    Use it
+                  </button>
+                </>
+              ) : (
+                <>{memoShop.label} has no category yet in Shops &amp; rules.</>
+              )}
+            </p>
+          )}
         </div>
 
         {scanNote && <p className="text-xs text-credit mt-3">{scanNote}</p>}
@@ -290,6 +330,7 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
       {pendingDuplicate && (
         <DuplicateCheckDialog
           question="Is this already recorded from the bank statement?"
+          reasons={pendingDuplicate.match.reasons}
           left={{ label: "You're adding", ...pendingDuplicate.entry }}
           right={{
             label: 'Imported from bank',

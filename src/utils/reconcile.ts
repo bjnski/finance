@@ -58,34 +58,48 @@ export function dateScore(a: string, b: string): number {
   return [1, 0.85, 0.7, 0.5, 0.3][dayDiff(a, b)] ?? 0;
 }
 
-// How much two descriptions point at the same purchase, from -1 to 1.
+// How much two descriptions point at the same purchase, from -1 to 1, and why.
 // Uses the graph first (same shop/chain, or clearly different shops), then
-// shared words, plus a small bonus when the categories agree.
+// shared words. With no description to compare, a matching category stands in.
 export function textScore(
   bank: { text: string },
   expense: Pick<Expense, 'description' | 'categoryId' | 'shopId'>,
   graph: GraphIndex,
-): number {
+): { score: number; reason: string } {
   const bankHit = graph.resolve(bank.text);
   const expenseShop = expense.shopId ? graph.nodes.get(expense.shopId) : graph.resolve(expense.description)?.shop;
-  const categoryBonus = bankHit?.categoryId && bankHit.categoryId === expense.categoryId ? 0.25 : 0;
+  const sameCategory = !!bankHit?.categoryId && bankHit.categoryId === expense.categoryId;
 
   if (bankHit && expenseShop) {
-    if (bankHit.shop.id === expenseShop.id) return 1;
+    if (bankHit.shop.id === expenseShop.id) return { score: 1, reason: `Same shop: ${bankHit.shop.label}` };
     const expenseChain = graph.chainOf(expenseShop.id);
-    if (bankHit.chain && expenseChain && bankHit.chain.id === expenseChain.id) return 0.9;
-    return -0.6; // two different known shops
+    if (bankHit.chain && expenseChain && bankHit.chain.id === expenseChain.id) {
+      return { score: 0.9, reason: `Same chain: ${bankHit.chain.label}` };
+    }
+    return { score: -0.6, reason: `Different shops: ${bankHit.shop.label} vs ${expenseShop.label}` };
   }
 
   const a = significantWords(bank.text);
   const b = significantWords(expense.description);
-  if (a.length === 0 || b.length === 0) return categoryBonus;
+  if (b.length === 0) {
+    return sameCategory
+      ? { score: 0.6, reason: 'No description, but the category matches the shop' }
+      : { score: 0, reason: 'No description to compare' };
+  }
   // A word counts as shared when one starts with the other's first 4 letters
   // ("tineks" / "tinex"), which also absorbs transliteration differences.
-  const shared = b.filter((w) => a.some((v) => v === w || (w.length >= 4 && v.length >= 4 && v.slice(0, 4) === w.slice(0, 4))));
-  const overlap = shared.length / Math.min(a.length, b.length);
-  return Math.min(1, overlap + categoryBonus);
+  const shared = a.length === 0 ? [] : b.filter((w) => a.some((v) => v === w || (w.length >= 4 && v.length >= 4 && v.slice(0, 4) === w.slice(0, 4))));
+  if (shared.length > 0) {
+    const overlap = shared.length / Math.min(a.length, b.length);
+    return { score: Math.min(1, overlap + (sameCategory ? 0.25 : 0)), reason: `Words in common: ${shared.join(', ')}` };
+  }
+  return sameCategory
+    ? { score: 0.25, reason: 'Descriptions differ, but the category matches the shop' }
+    : { score: 0, reason: "Descriptions don't match" };
 }
+
+export type Verdict = 'yes' | 'partly' | 'no';
+export interface Reason { label: string; verdict: Verdict }
 
 export interface Candidate {
   expense: Expense;
@@ -93,10 +107,12 @@ export interface Candidate {
   amount: number;
   date: number;
   text: number;
+  reasons: Reason[]; // amount, date, description, for showing the user
 }
 
-export const MATCH_SCORE = 0.75;
 export const UNSURE_SCORE = 0.4;
+
+const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
 
 export function scorePair(
   bank: { date: string; amount: number; text: string },
@@ -107,15 +123,26 @@ export function scorePair(
   const date = dateScore(bank.date, expense.date);
   if (amount === 0 || date === 0) return null;
   const text = textScore(bank, expense, graph);
-  const score = 0.45 * amount + 0.25 * date + 0.3 * text;
+  const score = 0.45 * amount + 0.25 * date + 0.3 * text.score;
   if (score < UNSURE_SCORE) return null;
-  return { expense, score, amount, date, text };
+
+  const days = dayDiff(bank.date, expense.date);
+  const reasons: Reason[] = [
+    amount === 1 ? { label: 'Same amount', verdict: 'yes' }
+      : { label: `Amount ${fmt(bank.amount)} vs ${fmt(expense.amount)}${amount >= 0.75 ? ' (rounded)' : ''}`, verdict: amount >= 0.75 ? 'partly' : 'no' },
+    days === 0 ? { label: 'Same day', verdict: 'yes' }
+      : { label: `${days} day${days === 1 ? '' : 's'} apart`, verdict: days <= 2 ? 'partly' : 'no' },
+    { label: text.reason, verdict: text.score >= 0.5 ? 'yes' : text.score > 0 ? 'partly' : 'no' },
+  ];
+  return { expense, score, amount, date, text: text.score, reasons };
 }
 
-// Confident enough to link without asking: a high combined score, or the
-// exact amount on (nearly) the same day with nothing saying it's a different shop.
+// Linked without asking only when amount, date and description all agree:
+// the amount matches or was rounded, it's within 3 days (late card postings),
+// and the description points at the same shop (or, with no description,
+// the category does). Anything less goes to the user to confirm.
 export function isConfident(c: Candidate): boolean {
-  return c.score >= MATCH_SCORE || (c.amount === 1 && c.date >= 0.85 && c.text >= 0);
+  return c.amount >= 0.75 && c.date >= 0.5 && c.text >= 0.5;
 }
 
 export type RowStatus = 'linked' | 'matched' | 'unsure' | 'missing';
@@ -147,7 +174,10 @@ export function reconcile(rows: BankRow[], expenses: Expense[], graph: GraphInde
     const linked = byRef.get(ref);
     if (linked && !used.has(linked.id!)) {
       used.add(linked.id!);
-      results.set(row.id, { row, ref, status: 'linked', match: { expense: linked, score: 1, amount: amountScore(row.amount, linked.amount), date: 1, text: 1 } });
+      results.set(row.id, {
+        row, ref, status: 'linked',
+        match: { expense: linked, score: 1, amount: amountScore(row.amount, linked.amount), date: 1, text: 1, reasons: [{ label: 'Imported or confirmed before', verdict: 'yes' }] },
+      });
     } else {
       open.push({ row, ref });
     }

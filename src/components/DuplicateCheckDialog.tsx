@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { formatMKD } from '@/utils/format';
+import type { Reason } from '@/utils/reconcile';
 
 export interface DuplicateSide {
   label: string; // e.g. "Bank statement", "Already in the app"
@@ -21,17 +22,40 @@ interface DuplicateCheckDialogProps {
   right: DuplicateSide;
   actions: DuplicateAction[];
   progress?: string; // e.g. "2 of 5"
+  reasons?: Reason[]; // how amount, date and description compare
   onDismiss: () => void;
+}
+
+const MARK = { yes: '✓', partly: '~', no: '✗' } as const;
+const MARK_COLOR = { yes: 'text-credit', partly: 'text-caution', no: 'text-debit' } as const;
+
+export function ReasonList({ reasons, compact = false }: { reasons: Reason[]; compact?: boolean }) {
+  return (
+    <ul className={compact ? 'flex flex-wrap gap-x-3 gap-y-0.5' : 'space-y-1'}>
+      {reasons.map((r) => (
+        <li key={r.label} className={`flex items-baseline gap-1.5 ${compact ? 'text-[11px]' : 'text-xs'} text-ink`}>
+          <span className={`font-mono font-semibold ${MARK_COLOR[r.verdict]}`} aria-label={r.verdict}>{MARK[r.verdict]}</span>
+          {r.label}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 const formatDate = (iso: string) => iso.split('-').reverse().join('.');
 
 // Two entries side by side, so the user can say whether they're the same purchase.
-export function DuplicateCheckDialog({ question, left, right, actions, progress, onDismiss }: DuplicateCheckDialogProps) {
+export function DuplicateCheckDialog({ question, left, right, actions, progress, reasons, onDismiss }: DuplicateCheckDialogProps) {
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onDismiss(); };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
+    // Escape closes only this popup: caught in the capture phase and stopped,
+    // so the import screen underneath doesn't close (and lose its state) too.
+    const handler = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onDismiss();
+    };
+    document.addEventListener('keydown', handler, true);
+    return () => document.removeEventListener('keydown', handler, true);
   }, [onDismiss]);
 
   return (
@@ -54,6 +78,13 @@ export function DuplicateCheckDialog({ question, left, right, actions, progress,
             </div>
           ))}
         </div>
+
+        {reasons && reasons.length > 0 && (
+          <div className="mb-5 border-t border-rule pt-3">
+            <p className="eyebrow mb-1.5">How they compare</p>
+            <ReasonList reasons={reasons} />
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-2 justify-end">
           {actions.map((action) => (

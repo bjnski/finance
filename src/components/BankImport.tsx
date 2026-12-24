@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { collection, doc, getDocs, query, serverTimestamp, where, type WriteBatch } from 'firebase/firestore';
 import { Modal } from './Modal';
-import { DuplicateCheckDialog } from './DuplicateCheckDialog';
+import { DuplicateCheckDialog, ReasonList } from './DuplicateCheckDialog';
+import { ConfirmDialog } from './ConfirmDialog';
 import { auth, firestore } from '@/db/firebase';
 import { HOUSEHOLD_ID } from '@/config/household';
 import { commitInChunks, type BatchOp } from '@/db/batch';
@@ -63,6 +64,14 @@ export function BankImport({ onClose }: BankImportProps) {
   const [asking, setAsking] = useState<number | null>(null); // index into `unsure`
   const [askingOne, setAskingOne] = useState(false); // re-opened a single row from the list
   const [summary, setSummary] = useState('');
+  const [confirmClose, setConfirmClose] = useState(false);
+
+  // Closing mid-review throws away the parsed statement and your answers,
+  // so ask first. Nothing has been saved at that point either way.
+  function requestClose() {
+    if (phase === 'review' && results.length > 0) setConfirmClose(true);
+    else if (phase !== 'saving') onClose();
+  }
 
   const unsure = useMemo(() => results.filter((r) => r.status === 'unsure'), [results]);
   // Purchases count as spending unless their shop is marked "not spending" (e.g. a broker).
@@ -204,7 +213,7 @@ export function BankImport({ onClose }: BankImportProps) {
 
   return (
     <>
-      <Modal title="Import bank statement" onClose={onClose} maxWidth="max-w-3xl">
+      <Modal title="Import bank statement" onClose={requestClose} maxWidth="max-w-3xl">
         <div className="p-5 space-y-5">
           {(phase === 'pick' || phase === 'reading') && (
             <div className="space-y-3">
@@ -283,17 +292,22 @@ export function BankImport({ onClose }: BankImportProps) {
                   const e = r.match!.expense;
                   const differs = Math.round(r.row.amount) !== e.amount;
                   return (
-                    <Row key={r.row.id} row={r.row}>
-                      <span className="text-xs text-ink-soft truncate">
-                        = {formatMKD(e.amount)} · {formatDate(e.date)}{e.description ? ` · ${e.description}` : ''}
-                      </span>
-                      {differs && (
-                        <label className="flex items-center gap-1 text-[11px] text-ink shrink-0">
-                          <input type="checkbox" checked={useBankAmount.has(r.row.id)} onChange={() => setUseBankAmount((s) => toggle(s, r.row.id))} />
-                          use bank amount
-                        </label>
-                      )}
-                    </Row>
+                    <div key={r.row.id} className="py-1">
+                      <Row row={r.row}>
+                        {differs && (
+                          <label className="flex items-center gap-1 text-[11px] text-ink shrink-0">
+                            <input type="checkbox" checked={useBankAmount.has(r.row.id)} onChange={() => setUseBankAmount((s) => toggle(s, r.row.id))} />
+                            use bank amount
+                          </label>
+                        )}
+                      </Row>
+                      <div className="ml-[5.75rem] -mt-1 pb-1 space-y-0.5">
+                        <p className="text-xs text-ink-soft truncate">
+                          = {formatMKD(e.amount)} · {formatDate(e.date)}{e.description ? ` · ${e.description}` : ''}
+                        </p>
+                        <ReasonList reasons={r.match!.reasons} compact />
+                      </div>
+                    </div>
                   );
                 })}
               </Section>
@@ -344,6 +358,7 @@ export function BankImport({ onClose }: BankImportProps) {
         <DuplicateCheckDialog
           question="Is this bank payment the same as what's already entered?"
           progress={askingOne ? undefined : `${asking! + 1} of ${unsure.length}`}
+          reasons={current.match.reasons}
           left={{ label: 'Bank statement', date: current.row.date, amount: current.row.amount, description: bankText(current.row) }}
           right={{
             label: 'Already in the app',
@@ -359,6 +374,15 @@ export function BankImport({ onClose }: BankImportProps) {
             { label: 'Same item', onClick: () => decide(current.row.id, 'link'), primary: true },
           ]}
           onDismiss={() => setAsking(null)}
+        />
+      )}
+
+      {confirmClose && (
+        <ConfirmDialog
+          message="Close without importing? Nothing has been added yet, and your answers for this statement will be lost."
+          confirmLabel="Close" cancelLabel="Keep reviewing" variant="warning"
+          onConfirm={onClose}
+          onCancel={() => setConfirmClose(false)}
         />
       )}
     </>
