@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Modal } from './Modal';
 import { ConfirmDialog } from './ConfirmDialog';
+import { PastEntries } from './PastEntries';
 import { useCategories } from '@/hooks/useCategories';
 import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
 import { isGraphFile, toGraphFile } from '@/utils/graph';
@@ -36,6 +37,7 @@ export function MerchantGraph({ onClose }: MerchantGraphProps) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [notice, setNotice] = useState('');
+  const [view, setView] = useState<'shops' | 'past'>('shops');
 
   const catName = (id?: string) => (id ? getCategoryById(id)?.name : undefined);
 
@@ -140,7 +142,10 @@ export function MerchantGraph({ onClose }: MerchantGraphProps) {
 
   return (
     <>
-      <Modal title="Shops & rules" onClose={onClose} maxWidth="max-w-2xl">
+      <Modal title={view === 'past' ? 'Match past entries' : 'Shops & rules'} onClose={onClose} maxWidth="max-w-2xl">
+        {view === 'past' ? (
+          <PastEntries kg={kg} categories={categories} onBack={() => setView('shops')} />
+        ) : (
         <div className="p-5 space-y-5">
           <div>
             <label className="eyebrow block mb-1.5">Test a bank description</label>
@@ -158,6 +163,7 @@ export function MerchantGraph({ onClose }: MerchantGraphProps) {
             <button className={smallBtn} onClick={() => setAdding(adding === 'chain' ? null : 'chain')}>+ Chain</button>
             <button className={smallBtn} onClick={() => fileInput.current?.click()}>Import</button>
             <button className={smallBtn} onClick={exportFile} disabled={graph.shops.length === 0}>Export</button>
+            <button className={smallBtn} onClick={() => setView('past')} disabled={graph.shops.length === 0}>Match past entries</button>
             <input ref={fileInput} type="file" accept=".json,application/json" onChange={importFile} className="hidden" />
           </div>
 
@@ -227,6 +233,7 @@ export function MerchantGraph({ onClose }: MerchantGraphProps) {
             </div>
           )}
         </div>
+        )}
       </Modal>
 
       {pending && (
