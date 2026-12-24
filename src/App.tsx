@@ -15,6 +15,8 @@ import { HouseholdSetup } from '@/components/HouseholdSetup';
 import { HouseholdModal } from '@/components/HouseholdModal';
 import { HistoryModal } from '@/components/HistoryModal';
 import { TransactionsModal } from '@/components/TransactionsModal';
+import { MerchantGraph } from '@/components/MerchantGraph';
+import { BankImport } from '@/components/BankImport';
 import { useMonthBudget } from '@/hooks/useMonthBudget';
 import { useRecentExpenses } from '@/hooks/useRecentExpenses';
 import { useSeenHistory } from '@/hooks/useSeenHistory';
@@ -62,6 +64,8 @@ function AppContent({
   const [showHousehold, setShowHousehold] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showTransactions, setShowTransactions] = useState(false);
+  const [showMerchantGraph, setShowMerchantGraph] = useState(false);
+  const [showBankImport, setShowBankImport] = useState(false);
   const [historyThreshold, setHistoryThreshold] = useState(0);
   const [view, setView] = useState<'overview' | 'analysis'>('overview');
 
@@ -85,6 +89,8 @@ function AppContent({
         onOpenHousehold={() => setShowHousehold(true)}
         onOpenHistory={openHistory}
         onOpenTransactions={() => setShowTransactions(true)}
+        onOpenMerchantGraph={() => setShowMerchantGraph(true)}
+        onOpenBankImport={() => setShowBankImport(true)}
         onSignOut={onSignOut}
       />
 
@@ -149,6 +155,12 @@ function AppContent({
       )}
       {showTransactions && (
         <TransactionsModal onClose={() => setShowTransactions(false)} />
+      )}
+      {showMerchantGraph && (
+        <MerchantGraph onClose={() => setShowMerchantGraph(false)} />
+      )}
+      {showBankImport && (
+        <BankImport onClose={() => setShowBankImport(false)} />
       )}
     </>
   );

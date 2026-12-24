@@ -28,6 +28,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,ico}'],
+        // pdf.js is only needed for bank-statement import, which needs a connection anyway.
+        globIgnores: ['**/pdf-*.js', '**/pdf.worker*'],
       },
     }),
   ],

@@ -10,6 +10,8 @@ interface HeaderProps {
   onOpenHousehold: () => void;
   onOpenHistory: () => void;
   onOpenTransactions: () => void;
+  onOpenMerchantGraph: () => void;
+  onOpenBankImport: () => void;
   onSignOut: () => void;
 }
 
@@ -22,6 +24,8 @@ export function Header({
   onOpenHousehold,
   onOpenHistory,
   onOpenTransactions,
+  onOpenMerchantGraph,
+  onOpenBankImport,
   onSignOut,
 }: HeaderProps) {
   const isCurrentMonth = month === currentMonth();
@@ -118,12 +122,18 @@ export function Header({
               <MenuItem label="Transactions" onClick={() => runAndClose(onOpenTransactions)}>
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </MenuItem>
+              <MenuItem label="Import bank statement" onClick={() => runAndClose(onOpenBankImport)}>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </MenuItem>
               <MenuItem label="Household" onClick={() => runAndClose(onOpenHousehold)}>
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4zm6 0a3 3 0 10-2.5-4.66" />
               </MenuItem>
               <MenuItem label="Categories" onClick={() => runAndClose(onOpenCategoryManager)}>
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </MenuItem>
+              <MenuItem label="Shops & rules" onClick={() => runAndClose(onOpenMerchantGraph)}>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9l1.5-5h15L21 9M3 9h18M3 9v11h18V9M9 20v-6h6v6" />
               </MenuItem>
               <MenuItem label="Backup & restore" onClick={() => runAndClose(onOpenDataPortability)}>
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />

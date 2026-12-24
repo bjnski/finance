@@ -20,7 +20,9 @@ export function useExpenses(month: string) {
     });
   }, [month]);
 
-  async function addExpense(data: Pick<Expense, 'amount' | 'categoryId' | 'description' | 'date'>) {
+  async function addExpense(
+    data: Pick<Expense, 'amount' | 'categoryId' | 'description' | 'date'> & Partial<Pick<Expense, 'shopId' | 'bankRef'>>,
+  ) {
     const user = auth.currentUser;
     await addDoc(collection(firestore, 'households', HOUSEHOLD_ID, 'expenses'), {
       ...data,

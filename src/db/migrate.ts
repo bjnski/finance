@@ -1,7 +1,6 @@
-import {
-  collection, doc, getDocs, writeBatch,
-} from 'firebase/firestore';
+import { collection, doc, getDocs } from 'firebase/firestore';
 import { firestore } from '@/db/firebase';
+import { commitInChunks, type BatchOp } from '@/db/batch';
 import type { Category } from '@/db/types';
 
 export const DEFAULT_CATEGORIES: Omit<Category, 'id'>[] = [
@@ -20,22 +19,6 @@ export const DEFAULT_CATEGORIES: Omit<Category, 'id'>[] = [
   { name: 'Other', isDefault: true },
 ];
 
-// Commits queued writes in chunks, respecting Firestore's 500-op batch limit.
-async function commitInChunks(ops: Array<(batch: ReturnType<typeof writeBatch>) => void>) {
-  let batch = writeBatch(firestore);
-  let count = 0;
-  for (const op of ops) {
-    op(batch);
-    count++;
-    if (count === 499) {
-      await batch.commit();
-      batch = writeBatch(firestore);
-      count = 0;
-    }
-  }
-  if (count > 0) await batch.commit();
-}
-
 // One-time, non-destructive copy of a user's personal data (the old
 // users/{uid}/... layout) into the shared household. The originals are left
 // untouched, so this can be re-run safely and the old copy remains as a backup.
@@ -50,7 +33,7 @@ export async function migratePersonalDataToHousehold(uid: string, householdId: s
     getDocs(src('categories')),
   ]);
 
-  const ops: Array<(batch: ReturnType<typeof writeBatch>) => void> = [];
+  const ops: BatchOp[] = [];
 
   budgetsSnap.docs.forEach((d) => {
     ops.push((batch) => batch.set(doc(dst('budgets'), d.id), d.data()));

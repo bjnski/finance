@@ -6,7 +6,7 @@ import {
   collection, getDocs, doc, writeBatch, deleteDoc,
 } from 'firebase/firestore';
 import { HOUSEHOLD_ID } from '@/config/household';
-import type { ExportData, Budget, Expense, Category } from '@/db/types';
+import type { ExportData, Budget, Expense, Category, KgNode, KgEdge } from '@/db/types';
 
 interface DataPortabilityProps {
   onClose: () => void;
@@ -19,18 +19,22 @@ export function DataPortability({ onClose }: DataPortabilityProps) {
   const [importSuccess, setImportSuccess] = useState(false);
 
   async function handleExport() {
-    const [budgetsSnap, expensesSnap, categoriesSnap] = await Promise.all([
+    const [budgetsSnap, expensesSnap, categoriesSnap, nodesSnap, edgesSnap] = await Promise.all([
       getDocs(collection(firestore, 'households', HOUSEHOLD_ID, 'budgets')),
       getDocs(collection(firestore, 'households', HOUSEHOLD_ID, 'expenses')),
       getDocs(collection(firestore, 'households', HOUSEHOLD_ID, 'categories')),
+      getDocs(collection(firestore, 'households', HOUSEHOLD_ID, 'kgNodes')),
+      getDocs(collection(firestore, 'households', HOUSEHOLD_ID, 'kgEdges')),
     ]);
 
     const data: ExportData = {
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       budgets: budgetsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Budget)),
       expenses: expensesSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Expense)),
       categories: categoriesSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Category)),
+      kgNodes: nodesSnap.docs.map((d) => ({ id: d.id, ...d.data() } as KgNode)),
+      kgEdges: edgesSnap.docs.map((d) => ({ id: d.id, ...d.data() } as KgEdge)),
     };
 
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -52,7 +56,7 @@ export function DataPortability({ onClose }: DataPortabilityProps) {
     reader.onload = (ev) => {
       try {
         const parsed = JSON.parse(ev.target?.result as string) as ExportData;
-        if (parsed.version !== 1 || !Array.isArray(parsed.budgets) || !Array.isArray(parsed.expenses) || !Array.isArray(parsed.categories)) {
+        if ((parsed.version !== 1 && parsed.version !== 2) || !Array.isArray(parsed.budgets) || !Array.isArray(parsed.expenses) || !Array.isArray(parsed.categories)) {
           setImportError('Invalid backup file format.');
           return;
         }
@@ -68,17 +72,15 @@ export function DataPortability({ onClose }: DataPortabilityProps) {
   async function confirmImport() {
     if (!pendingImport) return;
 
-    // Delete existing data
-    const [budgetsSnap, expensesSnap, categoriesSnap] = await Promise.all([
-      getDocs(collection(firestore, 'households', HOUSEHOLD_ID, 'budgets')),
-      getDocs(collection(firestore, 'households', HOUSEHOLD_ID, 'expenses')),
-      getDocs(collection(firestore, 'households', HOUSEHOLD_ID, 'categories')),
-    ]);
-    await Promise.all([
-      ...budgetsSnap.docs.map((d) => deleteDoc(d.ref)),
-      ...expensesSnap.docs.map((d) => deleteDoc(d.ref)),
-      ...categoriesSnap.docs.map((d) => deleteDoc(d.ref)),
-    ]);
+    // Delete existing data. The shops & rules graph is only replaced when the
+    // backup has one (version 2+); restoring an older backup keeps it.
+    const hasGraph = Array.isArray(pendingImport.kgNodes) && Array.isArray(pendingImport.kgEdges);
+    const graphCollections = hasGraph ? ['kgNodes', 'kgEdges'] : [];
+    const snaps = await Promise.all(
+      ['budgets', 'expenses', 'categories', ...graphCollections].map((name) =>
+        getDocs(collection(firestore, 'households', HOUSEHOLD_ID, name))),
+    );
+    await Promise.all(snaps.flatMap((snap) => snap.docs.map((d) => deleteDoc(d.ref))));
 
     // Write new data in batches of 499
     const writes: Array<() => void> = [];
@@ -94,6 +96,14 @@ export function DataPortability({ onClose }: DataPortabilityProps) {
       const { id, ...data } = c;
       writes.push(() => batch.set(doc(firestore, 'households', HOUSEHOLD_ID, 'categories', id ?? crypto.randomUUID()), data));
     });
+    if (hasGraph) {
+      pendingImport.kgNodes!.forEach(({ id, ...data }) => {
+        writes.push(() => batch.set(doc(firestore, 'households', HOUSEHOLD_ID, 'kgNodes', id), data));
+      });
+      pendingImport.kgEdges!.forEach(({ id, ...data }) => {
+        writes.push(() => batch.set(doc(firestore, 'households', HOUSEHOLD_ID, 'kgEdges', id), data));
+      });
+    }
 
     let batch = writeBatch(firestore);
     let count = 0;

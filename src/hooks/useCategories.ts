@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import {
   collection, query, orderBy, where, onSnapshot,
-  addDoc, updateDoc, deleteDoc, doc, writeBatch, getDocs, deleteField,
+  addDoc, updateDoc, deleteDoc, doc, getDocs, deleteField, type WriteBatch,
 } from 'firebase/firestore';
 import { firestore } from '@/db/firebase';
 import { HOUSEHOLD_ID } from '@/config/household';
 import type { Category } from '@/db/types';
+import { commitInChunks } from '@/db/batch';
 
 export function useCategories() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -38,10 +39,18 @@ export function useCategories() {
     const other = categories.find((c) => c.name === 'Other');
     if (other?.id && other.id !== id) {
       const expensesRef = collection(firestore, 'households', HOUSEHOLD_ID, 'expenses');
-      const snap = await getDocs(query(expensesRef, where('categoryId', '==', id)));
-      const batch = writeBatch(firestore);
-      snap.docs.forEach((d) => batch.update(d.ref, { categoryId: other.id }));
-      await batch.commit();
+      const edgesRef = collection(firestore, 'households', HOUSEHOLD_ID, 'kgEdges');
+      const [expenses, edges] = await Promise.all([
+        getDocs(query(expensesRef, where('categoryId', '==', id))),
+        getDocs(query(edgesRef, where('to', '==', id))),
+      ]);
+      // Expenses and the shops/chains filed under this category move to "Other".
+      await commitInChunks([
+        ...expenses.docs.map((d) => (b: WriteBatch) => b.update(d.ref, { categoryId: other.id })),
+        ...edges.docs
+          .filter((d) => d.data().rel === 'IN_CATEGORY')
+          .map((d) => (b: WriteBatch) => b.update(d.ref, { to: other.id })),
+      ]);
     }
     await deleteDoc(doc(firestore, 'households', HOUSEHOLD_ID, 'categories', id));
   }
