@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatMonthLabel, prevMonth, nextMonth, currentMonth } from '@/utils/format';
 
-export type ModalName =
+type MenuModal =
   | 'history' | 'transactions' | 'bankImport' | 'household'
-  | 'categories' | 'merchantGraph' | 'dataPortability';
+  | 'categories' | 'merchantGraph' | 'dataCheck' | 'dataPortability';
+// Screens opened from the menu, plus 'matchPast': Shops & rules opened
+// straight on "Match past entries" (from the data check).
+export type ModalName = MenuModal | 'matchPast';
 
 interface HeaderProps {
   month: string;
@@ -14,7 +17,7 @@ interface HeaderProps {
 }
 
 // Icon paths (24×24, stroked) for the menu.
-const ICONS: Record<ModalName | 'signOut', string[]> = {
+const ICONS: Record<MenuModal | 'signOut', string[]> = {
   history: ['M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
   transactions: ['M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'],
   bankImport: ['M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
@@ -24,17 +27,19 @@ const ICONS: Record<ModalName | 'signOut', string[]> = {
     'M15 12a3 3 0 11-6 0 3 3 0 016 0z',
   ],
   merchantGraph: ['M3 9l1.5-5h15L21 9M3 9h18M3 9v11h18V9M9 20v-6h6v6'],
+  dataCheck: ['M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'],
   dataPortability: ['M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12'],
   signOut: ['M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1'],
 };
 
-const MENU: { modal: ModalName; label: string }[] = [
+const MENU: { modal: MenuModal; label: string }[] = [
   { modal: 'history', label: 'Recently added' },
   { modal: 'transactions', label: 'Transactions' },
   { modal: 'bankImport', label: 'Import bank statement' },
   { modal: 'household', label: 'Household' },
   { modal: 'categories', label: 'Categories' },
   { modal: 'merchantGraph', label: 'Shops & rules' },
+  { modal: 'dataCheck', label: 'Data check' },
   { modal: 'dataPortability', label: 'Backup & restore' },
 ];
 

@@ -10,6 +10,7 @@ import type { Category, KgNode } from '@/db/types';
 
 interface MerchantGraphProps {
   onClose: () => void;
+  startOn?: 'shops' | 'past';
 }
 
 const input = 'px-2.5 py-1.5 text-sm border border-rule rounded-md focus:outline-none focus:ring-2 focus:ring-ink focus:border-transparent bg-white';
@@ -22,7 +23,7 @@ type Pending =
   | { kind: 'merge'; from: KgNode; into: KgNode }
   | { kind: 'delete'; node: KgNode };
 
-export function MerchantGraph({ onClose }: MerchantGraphProps) {
+export function MerchantGraph({ onClose, startOn = 'shops' }: MerchantGraphProps) {
   const { categories, getCategoryById } = useCategories();
   const kg = useKnowledgeGraph();
   const { graph } = kg;
@@ -37,7 +38,7 @@ export function MerchantGraph({ onClose }: MerchantGraphProps) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [notice, setNotice] = useState('');
-  const [view, setView] = useState<'shops' | 'past'>('shops');
+  const [view, setView] = useState<'shops' | 'past'>(startOn);
 
   const catName = (id?: string) => (id ? getCategoryById(id)?.name : undefined);
 

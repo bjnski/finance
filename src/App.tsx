@@ -24,6 +24,7 @@ const DataPortability = lazy(() => import('@/components/DataPortability').then((
 const HouseholdModal = lazy(() => import('@/components/HouseholdModal').then((m) => ({ default: m.HouseholdModal })));
 const TransactionsModal = lazy(() => import('@/components/TransactionsModal').then((m) => ({ default: m.TransactionsModal })));
 const MerchantGraph = lazy(() => import('@/components/MerchantGraph').then((m) => ({ default: m.MerchantGraph })));
+const DataCheck = lazy(() => import('@/components/DataCheck').then((m) => ({ default: m.DataCheck })));
 const BankImport = lazy(() => import('@/components/BankImport').then((m) => ({ default: m.BankImport })));
 
 type View = 'overview' | 'analysis';
@@ -142,6 +143,8 @@ function AppContent({
         )}
         {modal === 'transactions' && <TransactionsModal onClose={closeModal} />}
         {modal === 'merchantGraph' && <MerchantGraph onClose={closeModal} />}
+        {modal === 'matchPast' && <MerchantGraph onClose={closeModal} startOn="past" />}
+        {modal === 'dataCheck' && <DataCheck onClose={closeModal} onOpen={openModal} />}
         {modal === 'bankImport' && <BankImport onClose={closeModal} />}
       </Suspense>
     </HouseholdDataProvider>

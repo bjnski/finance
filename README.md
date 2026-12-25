@@ -96,6 +96,12 @@ works.
 - **Not spending** — shops marked "not spending" in Shops & rules (a broker, a
   savings account) are left out of every total, chart and analysis. The summary
   lists them on their own line, and "actually saved" includes them.
+- **Data check** (menu) — goes through every entry and lists what's worth
+  fixing, each with a button: entries not linked to a shop and repeated memos
+  no shop knows, likely double entries, entries filed unlike the rest at the
+  same shop, transfers and cash counted as spending, limits far from the usual
+  spend, and amounts far above the usual at a shop. Nothing changes until a
+  button is pressed.
 - **History** — a live feed of recently added items across the household, with an
   unread badge for entries added by your partner.
 - **Backup / Restore** — export all data as JSON; import to restore.
