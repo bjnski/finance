@@ -46,7 +46,7 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
   const [scanning, setScanning] = useState(false);
   const [scanNote, setScanNote] = useState('');
   const [scannedMerchant, setScannedMerchant] = useState<string | null>(null);
-  const [online, setOnline] = useState(() => navigator.onLine);
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
   const [serverStatus, setServerStatus] = useState<ReceiptServerStatus>('checking');
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [pendingDuplicate, setPendingDuplicate] = useState<{ entry: NewEntry; match: Candidate } | null>(null);
