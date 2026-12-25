@@ -65,7 +65,7 @@ export function WhereItWent({ categories, spending, pace, onSelectCategory, onMa
                           : total > 0 && <span className="text-xs text-ink-soft"> {Math.round((r.amount / total) * 100)}%</span>}
                       </span>
                     </div>
-                    {r.limit && <ProgressBar pct={pct} tone={tone === 'credit' ? 'ink' : tone} marker={pace} className="mt-2" />}
+                    {r.limit && <ProgressBar pct={pct} tone={tone === 'credit' ? 'ink' : tone} marker={pace} needle className="mt-2.5 mb-1" label={`${n(r.amount)} of ${n(r.limit)} spent`} />}
                     {note && <p className={`mt-1.5 text-xs ${tone ? toneText[tone] : 'text-ink-soft'}`}>{note}</p>}
                   </button>
                 </li>
@@ -77,7 +77,7 @@ export function WhereItWent({ categories, spending, pace, onSelectCategory, onMa
             <span className="fig whitespace-nowrap text-xl font-semibold">{formatMKD(total)}</span>
           </div>
           {pace !== undefined && rows.some((r) => r.limit) && (
-            <p className="mt-2 text-xs text-ink-soft">The tick on each limit marks an even pace for today.</p>
+            <p className="mt-2 text-xs text-ink-soft">The needle is what’s spent; the faint mark behind it is where an even pace would be today.</p>
           )}
         </>
       )}
