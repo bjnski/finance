@@ -1,7 +1,8 @@
-import { SummaryCards } from './SummaryCards';
-import { SpendingChart } from './SpendingChart';
 import { QuickAddForm } from './QuickAddForm';
-import { CategoryBudgets } from './CategoryBudgets';
+import { AllowanceNote } from './overview/AllowanceNote';
+import { WhereItWent } from './overview/WhereItWent';
+import { Latest } from './overview/Latest';
+import { BudgetPanel } from './overview/BudgetPanel';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { sumAmounts } from '@/utils/aggregate';
 import { monthProgress, pacePct } from '@/utils/analysis';
@@ -13,42 +14,49 @@ interface DashboardProps {
   onSaveBudget: (income: number, savingsGoal: number) => Promise<void>;
   onSelectCategory: (id: string) => void;
   onManageCategories: () => void;
+  onShowTransactions: () => void;
 }
 
-export function Dashboard({ month, budget, onSaveBudget, onSelectCategory, onManageCategories }: DashboardProps) {
+// Phones read top to bottom: the allowance, a new entry, where it went, the
+// latest entries, the budget. On wide screens the two column wrappers become
+// columns; on phones they're `contents`, so `order` interleaves their children.
+export function Dashboard({ month, budget, onSaveBudget, onSelectCategory, onManageCategories, onShowTransactions }: DashboardProps) {
   const { forMonth, categories } = useHouseholdData();
-  const { spending, notSpending } = forMonth(month);
+  const { all, spending, notSpending } = forMonth(month);
 
-  // Phones: new entry first (it's what the app is opened for), then the summary,
-  // chart and limits. Desktop: summary across the top, chart and limits on the
-  // left, new entry on the right.
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
-      <div className="order-2 lg:order-1 lg:col-span-2">
-        <SummaryCards
-          budget={budget}
-          totalSpent={sumAmounts(spending)}
-          notSpendingTotal={sumAmounts(notSpending)}
-          month={month}
-          onSave={onSaveBudget}
-        />
-      </div>
-
-      <div className="order-3 lg:order-2 space-y-6 lg:space-y-8">
-        <div className="bg-white border border-rule rounded-lg p-5">
-          <SpendingChart expenses={spending} categories={categories} onSelectCategory={onSelectCategory} />
+    <div className="flex flex-col gap-7 lg:grid lg:grid-cols-12 lg:items-start lg:gap-8">
+      <div className="contents lg:col-span-7 lg:flex lg:flex-col lg:gap-8">
+        <div className="order-1 lg:order-none">
+          <AllowanceNote month={month} budget={budget} spending={spending} />
         </div>
-        <CategoryBudgets
-          categories={categories}
-          expenses={spending}
-          pace={pacePct(monthProgress(month))}
-          onSelectCategory={onSelectCategory}
-          onManageCategories={onManageCategories}
-        />
+        <div className="order-3 lg:order-none">
+          <WhereItWent
+            categories={categories}
+            spending={spending}
+            pace={pacePct(monthProgress(month))}
+            onSelectCategory={onSelectCategory}
+            onManageCategories={onManageCategories}
+          />
+        </div>
+        <div className="order-5 lg:order-none">
+          <BudgetPanel
+            budget={budget}
+            totalSpent={sumAmounts(spending)}
+            notSpendingTotal={sumAmounts(notSpending)}
+            month={month}
+            onSave={onSaveBudget}
+          />
+        </div>
       </div>
 
-      <div className="order-1 lg:order-3">
-        <QuickAddForm month={month} />
+      <div className="contents lg:col-span-5 lg:flex lg:flex-col lg:gap-8 lg:sticky lg:top-20">
+        <div className="order-2 lg:order-none">
+          <QuickAddForm month={month} />
+        </div>
+        <div className="order-4 lg:order-none">
+          <Latest expenses={all} onSelectCategory={onSelectCategory} onShowAll={onShowTransactions} />
+        </div>
       </div>
     </div>
   );

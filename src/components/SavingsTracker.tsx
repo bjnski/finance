@@ -47,11 +47,11 @@ export function SavingsTracker({ month }: { month: string }) {
   const fillFor = (d: SavingsPoint) => {
     if (d.saved === null || d.goal === null) return colors.ruleBold;
     if (d.saved < 0) return colors.debit;
-    return d.saved >= d.goal ? colors.credit : colors.caution;
+    return d.saved >= d.goal ? colors.noteSoft : colors.brass;
   };
 
   return (
-    <Panel title="Savings tracker" aside={`Actual vs goal · ${MONTHS_BACK}mo`}>
+    <Panel title="Savings" aside={`Last ${MONTHS_BACK} months`}>
       {expensesLoading && !hasData ? (
         <Spinner />
       ) : !hasData ? (
@@ -65,7 +65,7 @@ export function SavingsTracker({ month }: { month: string }) {
               <ReferenceLine y={0} stroke={colors.ruleBold} />
               <Tooltip
                 cursor={chart.cursor}
-                contentStyle={chart.tooltip}
+                contentStyle={chart.tooltip} labelStyle={chart.tooltipLabel} itemStyle={chart.tooltipItem}
                 formatter={(value: number, name: string, item: { payload?: SavingsPoint }) => [
                   formatMKD(value),
                   name === 'saved' ? (item.payload?.complete ? 'Saved' : 'Saved so far') : 'Goal',
@@ -86,7 +86,7 @@ export function SavingsTracker({ month }: { month: string }) {
                 dataKey="goal"
                 type="monotone"
                 stroke={colors.ink}
-                strokeWidth={1.5}
+                strokeWidth={1.25}
                 strokeDasharray="4 3"
                 dot={{ r: 2.5, fill: colors.ink }}
                 connectNulls
@@ -94,10 +94,10 @@ export function SavingsTracker({ month }: { month: string }) {
             </ComposedChart>
           </ResponsiveContainer>
 
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-credit" /> Met goal</span>
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-caution" /> Short</span>
-            <span className="flex items-center gap-1.5"><span className="w-4 border-t border-dashed border-ink" /> Goal</span>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-note-soft" /> Met the goal</span>
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-brass" /> Short of it</span>
+            <span className="flex items-center gap-1.5"><span className="w-4 border-t border-dashed border-ink" /> The goal</span>
             {data.some((d) => !d.complete && d.saved !== null) && (
               <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 border border-dashed border-ink-soft" /> In progress</span>
             )}
@@ -119,7 +119,7 @@ export function SavingsTracker({ month }: { month: string }) {
               <Stat label={`Saved in ${formatMonthShort(month)}`} value="—" sub="no budget set" />
             )}
             <Stat
-              label={done.length ? `Saved over ${done.length} complete mo` : 'Saved, complete months'}
+              label={done.length ? `Saved over ${done.length} full months` : 'Saved over full months'}
               value={done.length ? formatMKD(cumulative) : '—'}
               sub={done.length ? 'cumulative actual' : 'none in this window yet'}
               tone={done.length ? (cumulative >= 0 ? 'credit' : 'debit') : undefined}

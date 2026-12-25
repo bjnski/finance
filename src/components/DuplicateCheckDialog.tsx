@@ -34,7 +34,7 @@ export function ReasonList({ reasons, compact = false }: { reasons: Reason[]; co
     <ul className={compact ? 'flex flex-wrap gap-x-3 gap-y-0.5' : 'space-y-1'}>
       {reasons.map((r) => (
         <li key={r.label} className={`flex items-baseline gap-1.5 ${compact ? 'text-[11px]' : 'text-xs'} text-ink`}>
-          <span className={`font-mono font-semibold ${MARK_COLOR[r.verdict]}`} aria-label={r.verdict}>{MARK[r.verdict]}</span>
+          <span className={`font-semibold ${MARK_COLOR[r.verdict]}`} aria-label={r.verdict}>{MARK[r.verdict]}</span>
           {r.label}
         </li>
       ))}
@@ -59,7 +59,7 @@ export function DuplicateCheckDialog({ question, left, right, actions, progress,
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onDismiss} />
-      <div role="dialog" aria-modal="true" className="relative bg-white rounded-md border border-rule-bold shadow-xl w-full max-w-lg p-5">
+      <div role="dialog" aria-modal="true" className="relative bg-panel rounded-md border border-rule-bold shadow-xl w-full max-w-lg p-5">
         <div className="flex items-baseline justify-between gap-3 mb-4">
           <p className="text-sm font-semibold text-ink leading-snug">{question}</p>
           {progress && <span className="eyebrow shrink-0">{progress}</span>}
@@ -69,8 +69,8 @@ export function DuplicateCheckDialog({ question, left, right, actions, progress,
           {[left, right].map((side) => (
             <div key={side.label} className="border border-rule p-3 bg-paper min-w-0">
               <p className="eyebrow mb-2">{side.label}</p>
-              <p className="font-mono text-lg font-semibold text-ink">{formatMKD(side.amount)}</p>
-              <p className="font-mono text-xs text-ink-soft mt-0.5">{formatDotDate(side.date)}</p>
+              <p className="fig text-lg font-semibold text-ink">{formatMKD(side.amount)}</p>
+              <p className="fig text-xs text-ink-soft mt-0.5">{formatDotDate(side.date)}</p>
               <p className="text-sm text-ink mt-2 break-words">{side.description || <span className="text-ink-soft">No description</span>}</p>
               {side.note && <p className="text-xs text-ink-soft mt-1">{side.note}</p>}
             </div>
@@ -91,8 +91,8 @@ export function DuplicateCheckDialog({ question, left, right, actions, progress,
               onClick={action.onClick}
               className={
                 action.primary
-                  ? 'px-4 py-2 bg-ink hover:bg-black text-paper font-mono text-xs uppercase tracking-wider rounded-md transition-colors'
-                  : 'px-4 py-2 border border-rule-bold text-ink hover:bg-ledgerbar font-mono text-xs uppercase tracking-wider rounded-md transition-colors'
+                  ? 'px-4 h-10 bg-note hover:bg-note-soft text-white text-sm font-semibold rounded-xl transition-colors'
+                  : 'px-4 h-10 border border-rule-bold text-ink hover:bg-ledgerbar text-sm rounded-xl transition-colors'
               }
             >
               {action.label}

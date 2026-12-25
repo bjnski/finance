@@ -67,66 +67,54 @@ export function Header({ month, onMonthChange, unseenCount, onOpen, onSignOut }:
   }
 
   return (
-    <header className="bg-paper/95 backdrop-blur border-b-2 border-ink sticky top-0 z-40 safe-top">
-      <div className="max-w-6xl mx-auto px-3 sm:px-4 h-14 flex items-center gap-2">
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="w-8 h-8 rounded-full border-[1.5px] border-ink flex items-center justify-center font-mono font-semibold text-ink">
-            $
-          </div>
-          <span className="font-semibold text-ink text-sm hidden sm:block tracking-tight">Finance</span>
+    <header className="sticky top-0 z-40 safe-top bg-paper/90 backdrop-blur-md">
+      <div className="max-w-6xl mx-auto px-3 sm:px-4 h-14 grid grid-cols-[2.5rem_1fr_2.5rem] items-center">
+        <div className="w-8 h-8 rounded-[9px] bg-note flex items-center justify-center fig text-[17px] leading-none text-brass" aria-hidden>
+          д
         </div>
 
-        <div className="flex items-center gap-0.5 mx-auto">
+        <div className="flex items-center justify-center gap-1">
           <button
             onClick={() => onMonthChange(prevMonth(month))}
-            className="w-8 h-8 flex items-center justify-center rounded-md text-ink-soft hover:text-ink hover:bg-ledgerbar transition-colors"
+            className="w-9 h-9 flex items-center justify-center rounded-full text-note hover:bg-ledgerbar transition-colors"
             aria-label="Previous month"
           >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
           </button>
           <button
             onClick={() => onMonthChange(currentMonth())}
-            className={`px-2 h-8 font-mono text-sm font-medium rounded-md transition-colors w-[128px] text-center ${
-              isCurrentMonth ? 'text-ink' : 'text-ink-soft hover:text-ink hover:bg-ledgerbar'
-            }`}
+            title={isCurrentMonth ? undefined : 'Back to this month'}
+            className="fig min-w-[10.5rem] px-2 h-9 text-[20px] font-medium text-ink rounded-lg hover:bg-ledgerbar transition-colors"
           >
             {formatMonthLabel(month)}
           </button>
           <button
             onClick={() => onMonthChange(nextMonth(month))}
-            className="w-8 h-8 flex items-center justify-center rounded-md text-ink-soft hover:text-ink hover:bg-ledgerbar transition-colors"
+            className="w-9 h-9 flex items-center justify-center rounded-full text-note hover:bg-ledgerbar transition-colors"
             aria-label="Next month"
           >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            </svg>
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
           </button>
         </div>
 
-        <div className="relative shrink-0" ref={menuRef}>
+        <div className="relative justify-self-end" ref={menuRef}>
           <button
             onClick={() => setMenuOpen((o) => !o)}
-            className={`w-8 h-8 flex items-center justify-center rounded-md transition-colors ${
-              menuOpen ? 'text-ink bg-ledgerbar' : 'text-ink-soft hover:text-ink hover:bg-ledgerbar'
-            }`}
-            aria-label="Menu"
+            className={`relative w-10 h-10 flex items-center justify-center rounded-full text-note transition-colors ${menuOpen ? 'bg-ledgerbar' : 'hover:bg-ledgerbar'}`}
+            aria-label={unseenCount > 0 ? `Menu, ${unseenCount} new from your household` : 'Menu'}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeWidth={2} d="M4 7h16M4 12h16M4 17h16" /></svg>
             {unseenCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full bg-debit text-paper font-mono text-[10px] font-semibold leading-none">
+              <span className="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 flex items-center justify-center rounded-full bg-debit text-white text-[10px] font-semibold leading-none ring-2 ring-paper">
                 {unseenCount > 9 ? '9+' : unseenCount}
               </span>
             )}
           </button>
 
           {menuOpen && (
-            <div role="menu" className="absolute right-0 mt-1.5 w-52 bg-white rounded-md shadow-lg border border-rule-bold py-1.5 z-50">
+            <div role="menu" className="absolute right-0 mt-2 w-60 bg-panel rounded-2xl shadow-[0_12px_32px_rgba(18,62,51,0.18)] border border-rule-bold py-2 z-50">
               {MENU.map(({ modal, label }) => (
                 <MenuItem
                   key={modal}
@@ -136,7 +124,7 @@ export function Header({ month, onMonthChange, unseenCount, onOpen, onSignOut }:
                   onClick={() => runAndClose(() => onOpen(modal))}
                 />
               ))}
-              <div className="my-1 border-t border-rule" />
+              <div className="my-1.5 mx-4 border-t border-rule" />
               <MenuItem label="Sign out" icon={ICONS.signOut} onClick={() => runAndClose(onSignOut)} />
             </div>
           )}
@@ -156,14 +144,14 @@ function MenuItem({ label, onClick, icon, badge = 0 }: {
     <button
       role="menuitem"
       onClick={onClick}
-      className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-ink hover:bg-ledgerbar active:bg-rule transition-colors"
+      className="w-full flex items-center gap-3 px-4 py-2.5 text-[15px] text-ink hover:bg-ledgerbar active:bg-rule transition-colors"
     >
-      <svg className="w-4 h-4 text-ink-soft shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+      <svg className="w-[18px] h-[18px] text-note shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
         {icon.map((d) => <path key={d} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />)}
       </svg>
       {label}
       {badge > 0 && (
-        <span className="ml-auto min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-debit text-paper font-mono text-[10px] font-semibold leading-none">
+        <span className="ml-auto min-w-[20px] h-5 px-1.5 flex items-center justify-center rounded-full bg-debit text-white text-[11px] font-semibold leading-none">
           {badge > 9 ? '9+' : badge}
         </span>
       )}

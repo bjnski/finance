@@ -31,13 +31,13 @@ function Row({ name, amount, total, max, muted }: { name: string; amount: number
     <div>
       <div className="flex items-center justify-between mb-1">
         <span className={`text-sm ${muted ? 'text-ink-soft italic' : 'text-ink'}`}>{name}</span>
-        <span className="font-mono text-sm">
-          <span className={`font-semibold ${muted ? 'text-ink-soft' : 'text-ink'}`}>{formatMKD(amount)}</span>
+        <span className="whitespace-nowrap">
+          <span className={`fig text-lg ${muted ? 'text-ink-soft' : 'text-ink'}`}>{formatMKD(amount)}</span>
           <span className="text-ink-soft ml-1.5 text-xs">{pct}%</span>
         </span>
       </div>
-      <div className="h-2 bg-ledgerbar border border-rule overflow-hidden">
-        <div className={`h-full ${muted ? 'bg-rule-bold' : 'bg-ink'}`} style={{ width: `${Math.round((amount / max) * 100)}%` }} />
+      <div className="h-[5px] rounded-full bg-rule overflow-hidden">
+        <div className={`h-full rounded-full ${muted ? 'bg-rule-bold' : 'bg-note'}`} style={{ width: `${Math.round((amount / max) * 100)}%` }} />
       </div>
     </div>
   );

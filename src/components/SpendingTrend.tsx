@@ -60,16 +60,16 @@ export function SpendingTrend({ month }: { month: string }) {
               <YAxis hide />
               <Tooltip
                 cursor={chart.cursor}
-                contentStyle={chart.tooltip}
+                contentStyle={chart.tooltip} labelStyle={chart.tooltipLabel} itemStyle={chart.tooltipItem}
                 formatter={(value: number, name: string, item: { payload?: TrendPoint }) =>
                   name === 'rest'
                     ? [formatMKD((item.payload?.value ?? 0) + value), 'On pace for']
                     : [formatMKD(value), item.payload?.inProgress ? 'Spent so far' : 'Spent']}
                 labelFormatter={(_label, payload) => (payload?.[0] ? formatMonthLabel(payload[0].payload.month) : '')}
               />
-              <Bar dataKey="value" stackId="m" barSize={34}>
+              <Bar dataKey="value" stackId="m" barSize={34} radius={[3, 3, 0, 0]}>
                 {data.map((d) => (
-                  <Cell key={d.month} fill={d.selected ? colors.ink : colors.ruleBold} />
+                  <Cell key={d.month} fill={d.selected ? colors.note : colors.ruleBold} />
                 ))}
               </Bar>
               <Bar dataKey="rest" stackId="m" barSize={34} radius={[2, 2, 0, 0]} fill="transparent"
@@ -78,9 +78,9 @@ export function SpendingTrend({ month }: { month: string }) {
           </ResponsiveContainer>
 
           {live && !!live.rest && (
-            <p className="mt-2 font-mono text-[10px] uppercase tracking-wider text-ink-soft flex items-center gap-1.5">
+            <p className="mt-2 text-xs text-ink-soft flex items-center gap-1.5">
               <span className="inline-block w-3 h-2.5 border border-dashed border-ink-soft" />
-              {formatMonthShort(live.month)} in progress · on pace for {formatMKD(live.value + (live.rest ?? 0))}
+              {formatMonthLabel(live.month).split(' ')[0]} is in progress, on pace for {formatMKD(live.value + (live.rest ?? 0))}
             </p>
           )}
 

@@ -21,5 +21,12 @@ describe('palette', () => {
   it('keeps body ink readable on paper', () => {
     expect(contrast(colors.ink, colors.paper)).toBeGreaterThanOrEqual(7);
     expect(contrast(colors.inkSoft, colors.paper)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.inkSoft, colors.panel)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.debit, colors.panel)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.caution, colors.panel)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('keeps text readable on the green note', () => {
+    expect(contrast('#FFFFFF', colors.note)).toBeGreaterThanOrEqual(7);
+    expect(contrast(colors.brass, colors.note)).toBeGreaterThanOrEqual(3);
   });
 });

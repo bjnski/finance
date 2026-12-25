@@ -36,7 +36,7 @@ export function HouseholdSetup({ uid, status, onCreate, onSignOut }: HouseholdSe
 
   return (
     <div className="min-h-screen bg-ledgerbar flex items-center justify-center px-4">
-      <div className="bg-white rounded-md border border-rule-bold p-8 w-full max-w-md">
+      <div className="bg-panel rounded-md border border-rule-bold p-8 w-full max-w-md">
         {status === 'none' ? (
           <>
             <h2 className="text-lg font-semibold text-ink">Set up your shared household</h2>
@@ -48,7 +48,7 @@ export function HouseholdSetup({ uid, status, onCreate, onSignOut }: HouseholdSe
             <button
               onClick={handleCreate}
               disabled={creating}
-              className="w-full py-2.5 bg-ink hover:bg-black disabled:opacity-60 text-white text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+              className="w-full py-2.5 bg-note hover:bg-note-soft disabled:opacity-60 text-white text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
             >
               {creating && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
               {creating ? 'Setting up…' : 'Create shared household'}
@@ -70,7 +70,7 @@ export function HouseholdSetup({ uid, status, onCreate, onSignOut }: HouseholdSe
               <button
                 onClick={copyCode}
                 className={`px-3 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
-                  copied ? 'bg-credit text-white' : 'bg-ink hover:bg-ink text-white'
+                  copied ? 'bg-credit text-white' : 'bg-note hover:bg-note-soft text-white'
                 }`}
               >
                 {copied ? '✓ Copied' : 'Copy'}

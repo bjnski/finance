@@ -20,25 +20,25 @@ export function RecurringPayments({ items, inProgress, categoryName }: {
         </p>
       ) : (
         <>
-          <ul className="divide-y divide-ledgerbar">
+          <ul className="-my-1 divide-y divide-rule">
             {items.map((r) => (
-              <li key={r.key} className="py-2 flex items-baseline gap-3">
+              <li key={r.key} className="py-2.5 flex items-baseline gap-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-ink truncate">{r.label}</p>
-                  <p className="font-mono text-[10px] text-ink-soft">
-                    {categoryName(r.categoryId)} · around the {ordinal(r.day)} · {r.monthsSeen} of {RECURRING_LOOKBACK} months
+                  <p className="text-xs text-ink-soft">
+                    {categoryName(r.categoryId)}, usually around the {ordinal(r.day)}
                   </p>
                 </div>
-                <span className="font-mono text-sm font-medium text-ink whitespace-nowrap">{formatMKD(r.monthly)}</span>
-                <span className={`w-16 text-right font-mono text-[10px] uppercase tracking-wider ${r.paidThisMonth ? 'text-credit' : inProgress ? 'text-caution' : 'text-ink-soft'}`}>
-                  {r.paidThisMonth ? '✓ paid' : inProgress ? 'to come' : 'not paid'}
+                <span className="fig text-lg text-ink whitespace-nowrap">{formatMKD(r.monthly)}</span>
+                <span className={`w-16 text-right text-xs ${r.paidThisMonth ? 'text-note-soft' : inProgress ? 'text-caution' : 'text-ink-soft'}`}>
+                  {r.paidThisMonth ? 'Paid ✓' : inProgress ? 'To come' : 'Not paid'}
                 </span>
               </li>
             ))}
           </ul>
           {inProgress && due.length > 0 && (
             <p className="mt-3 text-xs text-ink-soft">
-              Still to come this month: about <span className="font-mono text-ink">{formatMKD(due.reduce((s, r) => s + r.monthly, 0))}</span>.
+              Still to come this month: about <span className="fig text-ink">{formatMKD(due.reduce((s, r) => s + r.monthly, 0))}</span>.
             </p>
           )}
         </>

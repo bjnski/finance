@@ -25,7 +25,7 @@ export function MonthSetup({ month }: MonthSetupProps) {
 
   return (
     <div className="flex items-center justify-center min-h-[60vh]">
-      <div className="bg-white rounded-md border border-rule-bold p-8 w-full max-w-md">
+      <div className="bg-panel rounded-md border border-rule-bold p-8 w-full max-w-md">
         <div className="mb-6">
           <h2 className="text-lg font-semibold text-ink">Set up {formatMonthLabel(month)}</h2>
           <p className="text-sm text-ink-soft mt-1">Enter your income and savings goal to get started.</p>
@@ -48,7 +48,7 @@ export function MonthSetup({ month }: MonthSetupProps) {
             </div>
           </div>
           {error && <p className="text-xs text-debit">{error}</p>}
-          <button type="submit" className="w-full py-2.5 bg-ink hover:bg-black text-white text-sm font-medium rounded-lg transition-colors">
+          <button type="submit" className="w-full py-2.5 bg-note hover:bg-note-soft text-white text-sm font-medium rounded-lg transition-colors">
             Get started
           </button>
         </form>

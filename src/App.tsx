@@ -36,8 +36,8 @@ function TabButton({ active, onClick, children }: {
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`flex-1 py-1.5 font-mono text-xs uppercase tracking-wider transition-colors ${
-        active ? 'bg-ink text-paper' : 'text-ink-soft hover:text-ink'
+      className={`flex-1 h-9 rounded-[10px] text-[15px] transition-colors ${
+        active ? 'bg-panel text-ink font-medium shadow-[0_1px_3px_rgba(18,62,51,0.15)]' : 'text-ink-soft hover:text-ink'
       }`}
     >
       {children}
@@ -90,14 +90,14 @@ function AppContent({
         onSignOut={onSignOut}
       />
 
-      <main className="max-w-6xl mx-auto px-4 py-6">
+      <main className="max-w-6xl mx-auto px-3 sm:px-4 pt-3 pb-10">
         {budget === undefined ? (
           <Spinner height="h-64" />
         ) : budget === null ? (
           <MonthSetup month={month} />
         ) : (
           <div className="space-y-6">
-            <div className="flex border border-rule-bold rounded-md overflow-hidden w-full max-w-xs mx-auto">
+            <div className="flex gap-1 p-1 rounded-[13px] bg-[#DCE3D7] w-full max-w-xs mx-auto">
               <TabButton active={view === 'overview'} onClick={() => setView('overview')}>Overview</TabButton>
               <TabButton active={view === 'analysis'} onClick={() => setView('analysis')}>Analysis</TabButton>
             </div>
@@ -108,6 +108,7 @@ function AppContent({
                 onSaveBudget={saveBudget}
                 onSelectCategory={setSelectedCategoryId}
                 onManageCategories={() => openModal('categories')}
+                onShowTransactions={() => openModal('transactions')}
               />
             ) : (
               <Suspense fallback={<Spinner height="h-64" />}>

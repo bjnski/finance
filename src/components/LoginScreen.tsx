@@ -1,3 +1,5 @@
+import { Guilloche } from './overview/Guilloche';
+
 interface LoginScreenProps {
   onSignIn: () => void;
   error?: string | null;
@@ -7,27 +9,19 @@ export function LoginScreen({ onSignIn, error }: LoginScreenProps) {
   return (
     <div className="min-h-screen bg-paper font-sans flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
-        <div className="bg-white border border-rule-bold rounded-md px-7 pt-7 pb-6">
-          {/* Statement masthead */}
-          <div className="flex items-end justify-between">
-            <div>
-              <p className="eyebrow">Shared household ledger</p>
-              <h1 className="text-xl font-bold text-ink tracking-tight mt-1.5">Personal Finance</h1>
+        <div className="relative overflow-hidden rounded-[22px] bg-note px-7 pt-7 pb-6 text-white shadow-[0_20px_50px_rgba(14,43,35,0.28)]">
+          <Guilloche className="pointer-events-none absolute -right-20 -top-16 h-72 w-72 text-[#6FA08A] opacity-50" />
+          <div className="relative">
+            <div className="w-10 h-10 rounded-[11px] bg-white/10 flex items-center justify-center fig text-[22px] leading-none text-brass" aria-hidden>
+              д
             </div>
-            <div className="w-9 h-9 rounded-full border-[1.5px] border-ink flex items-center justify-center font-mono font-semibold text-lg text-ink shrink-0">
-              $
-            </div>
-          </div>
-
-          <div className="border-t-2 border-ink mt-3.5" />
-
-          <p className="text-sm text-ink-soft leading-relaxed mt-4">
-            One budget for the two of you — income, spending and savings, kept in sync.
-          </p>
-
+            <h1 className="fig text-[34px] font-medium leading-tight mt-5">Our budget</h1>
+            <p className="text-[15px] text-[#CFE0D7] leading-relaxed mt-2">
+              One budget for the two of you: income, spending and savings, in denars and always in sync.
+            </p>
           <button
             onClick={onSignIn}
-            className="mt-6 w-full flex items-center justify-center gap-3 px-4 py-3 bg-white border border-ink text-ink text-sm font-medium rounded-md hover:bg-ledgerbar transition-colors"
+            className="mt-7 w-full flex items-center justify-center gap-3 px-4 h-12 bg-panel text-ink text-[15px] font-medium rounded-xl hover:bg-white transition-colors"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden>
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -39,15 +33,16 @@ export function LoginScreen({ onSignIn, error }: LoginScreenProps) {
           </button>
 
           {error && (
-            <div className="mt-4 border border-debit/25 bg-debit/5 rounded-md px-3.5 py-3 text-left">
-              <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-debit mb-1">Sign-in error</p>
-              <p className="text-xs text-debit break-words leading-relaxed">{error}</p>
+            <div className="mt-4 rounded-xl bg-[#F2B8C1]/15 px-3.5 py-3 text-left">
+              <p className="text-sm text-[#F6CBD2] mb-1">Sign-in didn’t work. Try again, or check you’re using a household member’s Google account.</p>
+              <p className="text-xs text-[#F6CBD2]/80 break-words leading-relaxed">{error}</p>
             </div>
           )}
+          </div>
         </div>
 
-        <p className="text-center font-mono text-[10.5px] uppercase tracking-[0.18em] text-ink-soft mt-4">
-          Access limited to household members
+        <p className="text-center text-xs text-ink-soft mt-4">
+          Only household members can sign in.
         </p>
       </div>
     </div>

@@ -88,36 +88,23 @@ export function CategoryDrillDown({ categoryId, month, onClose }: CategoryDrillD
   return (
     <>
       <Modal title={category?.name ?? 'Category'} onClose={onClose} maxWidth="max-w-2xl">
-        <div className="p-6 space-y-5">
-          {/* Statement summary — the category's standing for the month at a glance. */}
-          <section className="bg-ledgerbar border border-rule rounded-md px-4 pt-3.5 pb-4">
-            <div className="flex items-baseline justify-between mb-2.5">
-              <span className="eyebrow">Category statement</span>
-              <span className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-ink-soft">
-                {formatMonthLabel(month)}
-              </span>
-            </div>
-
-            {hasLimit ? (
+        <div className="px-5 sm:px-6 py-5 space-y-6">
+          {/* The category's month at a glance: what's spent, against the limit if there is one. */}
+          <section>
+            <p className="text-[13px] text-ink-soft">Spent in {formatMonthLabel(month)}</p>
+            <p className="mt-0.5 flex items-baseline gap-2 flex-wrap">
+              <span className={`fig text-[40px] leading-none font-medium ${isOver ? 'text-debit' : 'text-ink'}`}>{Math.round(total).toLocaleString('de-DE')}</span>
+              <span className="fig text-lg text-ink-soft">{hasLimit ? `of ${Math.round(limit).toLocaleString('de-DE')} ден` : 'ден'}</span>
+            </p>
+            {hasLimit && (
               <>
-                <Line label="Monthly limit" value={formatMKD(limit)} />
-                <Line label="Spent" value={`−${formatMKD(total)}`} tone="debit" rule />
-                <Line
-                  label={isOver ? 'Over by' : 'Remaining'}
-                  value={`${isOver ? '−' : ''}${formatMKD(Math.abs(remaining))}`}
-                  grand
-                  tone={isOver ? 'debit' : 'credit'}
-                />
-                <div className="mt-3.5">
-                  <ProgressBar pct={isOver ? 100 : spentPct} tone={isOver ? 'debit' : 'ink'} track="bg-white" />
-                  <div className="flex justify-between mt-1.5">
-                    <span className="font-mono text-[11px] text-ink-soft">{spentPct}% of limit used</span>
-                    <span className="font-mono text-[11px] text-ink-soft">{formatMKD(limit)}</span>
-                  </div>
-                </div>
+                <ProgressBar pct={spentPct} tone={isOver ? 'debit' : spentPct >= 80 ? 'caution' : 'ink'} className="mt-3" />
+                <p className={`mt-2 text-sm ${isOver ? 'text-debit' : 'text-ink-soft'}`}>
+                  {isOver
+                    ? `${formatMKD(-remaining)} over the limit, ${Math.round((total / limit) * 100)}% of it.`
+                    : `${formatMKD(remaining)} left, ${spentPct}% of the limit used.`}
+                </p>
               </>
-            ) : (
-              <Line label="Total spent" value={formatMKD(total)} grand />
             )}
           </section>
 
@@ -130,13 +117,13 @@ export function CategoryDrillDown({ categoryId, month, onClose }: CategoryDrillD
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-rule-bold">
-                      <th className="text-left py-2 pr-4 font-mono uppercase text-[10px] tracking-wider font-normal text-ink-soft cursor-pointer hover:text-ink select-none whitespace-nowrap" onClick={() => toggleSort('date')}>
+                      <th className="text-left py-2 pr-4 text-xs font-normal text-ink-soft cursor-pointer hover:text-ink select-none whitespace-nowrap" onClick={() => toggleSort('date')}>
                         Date <SortIcon field="date" />
                       </th>
-                      <th className="text-left py-2 pr-4 font-mono uppercase text-[10px] tracking-wider font-normal text-ink-soft cursor-pointer hover:text-ink select-none whitespace-nowrap w-full" onClick={() => toggleSort('description')}>
+                      <th className="text-left py-2 pr-4 text-xs font-normal text-ink-soft cursor-pointer hover:text-ink select-none whitespace-nowrap w-full" onClick={() => toggleSort('description')}>
                         Description <SortIcon field="description" />
                       </th>
-                      <th className="text-left py-2 pr-4 font-mono uppercase text-[10px] tracking-wider font-normal text-ink-soft cursor-pointer hover:text-ink select-none whitespace-nowrap" onClick={() => toggleSort('amount')}>
+                      <th className="text-left py-2 pr-4 text-xs font-normal text-ink-soft cursor-pointer hover:text-ink select-none whitespace-nowrap" onClick={() => toggleSort('amount')}>
                         Amount <SortIcon field="amount" />
                       </th>
                       <th className="py-2 w-10" />
@@ -149,12 +136,12 @@ export function CategoryDrillDown({ categoryId, month, onClose }: CategoryDrillD
                           onSave={() => saveEdit(exp.id!)} onCancel={() => { setEditingId(null); setEditError(''); }} />
                       ) : (
                         <tr key={exp.id} className="border-b border-ledgerbar hover:bg-ledgerbar group">
-                          <td className="py-2.5 pr-4 text-ink-soft whitespace-nowrap font-mono text-sm">{formatShortDate(exp.date)}</td>
+                          <td className="py-2.5 pr-4 text-ink-soft whitespace-nowrap fig text-sm">{formatShortDate(exp.date)}</td>
                           <td className="py-2.5 pr-4 text-ink truncate max-w-[200px]">
                             {exp.description || <span className="text-rule-bold italic">—</span>}
                             {!isSpending(exp, graph) && <span className="ml-1.5 eyebrow">not counted</span>}
                           </td>
-                          <td className="py-2.5 pr-4 text-left font-mono font-medium text-ink whitespace-nowrap">{formatMKD(exp.amount)}</td>
+                          <td className="py-2.5 pr-4 text-left fig font-medium text-ink whitespace-nowrap">{formatMKD(exp.amount)}</td>
                           <td className="py-2.5">
                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                               <button onClick={() => startEdit(exp)} title="Edit"
@@ -177,10 +164,10 @@ export function CategoryDrillDown({ categoryId, month, onClose }: CategoryDrillD
                   </tbody>
                   <tfoot>
                     <tr className="border-t-2 border-double border-ink">
-                      <td colSpan={2} className="pt-3 font-mono text-[11px] uppercase tracking-wider text-ink-soft">
+                      <td colSpan={2} className="pt-3 text-xs text-ink-soft">
                         {categoryExpenses.length} entr{categoryExpenses.length !== 1 ? 'ies' : 'y'}
                       </td>
-                      <td className="pt-3 pr-4 text-left font-mono font-semibold text-ink whitespace-nowrap">{formatMKD(total)}</td>
+                      <td className="pt-3 pr-4 text-left fig font-semibold text-ink whitespace-nowrap">{formatMKD(total)}</td>
                       <td />
                     </tr>
                   </tfoot>
@@ -200,26 +187,6 @@ export function CategoryDrillDown({ categoryId, month, onClose }: CategoryDrillD
   );
 }
 
-/* Leader-dot statement line — label, dotted rule, mono right-aligned figure. */
-function Line({ label, value, rule, grand, tone }: {
-  label: string;
-  value: string;
-  rule?: boolean;
-  grand?: boolean;
-  tone?: 'debit' | 'credit';
-}) {
-  const toneClass = tone === 'debit' ? 'text-debit' : tone === 'credit' ? 'text-credit' : 'text-ink';
-  return (
-    <div className={`flex items-baseline py-1 ${rule ? 'border-t border-rule mt-1 pt-2' : ''} ${grand ? 'border-t-2 border-double border-ink mt-1 pt-2.5' : ''}`}>
-      <span className={`text-sm ${grand ? 'text-ink font-medium' : 'text-ink'}`}>{label}</span>
-      <span className="flex-1 mx-2 border-b border-dotted border-rule-bold translate-y-[-3px]" />
-      <span className={`font-mono tabular-nums whitespace-nowrap ${grand ? `text-lg font-semibold ${toneClass}` : tone ? toneClass : 'text-ink'}`}>
-        {value}
-      </span>
-    </div>
-  );
-}
-
 function EditRow({ state, error, categories, onChange, onSave, onCancel }: {
   state: EditState; error: string; categories: Category[];
   onChange: (s: EditState) => void; onSave: () => void; onCancel: () => void;
@@ -233,7 +200,7 @@ function EditRow({ state, error, categories, onChange, onSave, onCancel }: {
       <td className="py-1.5 pr-3 align-top">
         <div className="space-y-1.5">
           <select value={state.categoryId} onChange={(e) => onChange({ ...state, categoryId: e.target.value })}
-            className="w-full px-2 py-1 text-xs border border-rule rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-ink"
+            className="w-full px-2 py-1 text-xs border border-rule rounded-md bg-panel focus:outline-none focus:ring-1 focus:ring-ink"
             title="Move to category">
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>

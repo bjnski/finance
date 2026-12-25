@@ -223,7 +223,7 @@ export function BankImport({ onClose }: BankImportProps) {
               <input ref={fileInput} type="file" accept="application/pdf,.pdf" onChange={handleFile} className="hidden" />
               <button
                 onClick={() => fileInput.current?.click()} disabled={phase === 'reading'}
-                className="w-full py-3 border-2 border-dashed border-rule-bold font-mono text-xs uppercase tracking-wider text-ink hover:bg-ledgerbar disabled:cursor-wait disabled:opacity-60"
+                className="w-full py-3 border-2 border-dashed border-rule-bold fig text-xs text-ink hover:bg-ledgerbar disabled:cursor-wait disabled:opacity-60"
               >
                 {phase === 'reading' ? 'Reading statement…' : 'Choose statement PDF'}
               </button>
@@ -233,7 +233,7 @@ export function BankImport({ onClose }: BankImportProps) {
 
           {(phase === 'review' || phase === 'saving') && (
             <>
-              <div className="border border-rule bg-paper p-3 font-mono text-xs text-ink space-y-1">
+              <div className="border border-rule bg-paper p-3 fig text-xs text-ink space-y-1">
                 <Leader label="Outgoing payments on the statement" value={results.length} />
                 <Leader label="Already in the app" value={entered.length + unsure.filter((r) => decisions.get(r.row.id) === 'link').length} />
                 <Leader label="Missing — to add" value={toAdd.length} />
@@ -247,10 +247,10 @@ export function BankImport({ onClose }: BankImportProps) {
                     const d = decisions.get(r.row.id);
                     return (
                       <Row key={r.row.id} row={r.row}>
-                        <span className={`font-mono text-[10px] uppercase tracking-wider ${d ? 'text-ink-soft' : 'text-debit'}`}>
+                        <span className={`text-xs ${d ? 'text-ink-soft' : 'text-debit'}`}>
                           {d === 'link' ? 'Same as entered' : d === 'add' ? 'Will add' : d === 'skip' ? 'Skipped' : 'Not decided'}
                         </span>
-                        <button className="font-mono text-[10px] uppercase tracking-wider underline text-ink" onClick={() => { setAskingOne(true); setAsking(i); }}>
+                        <button className="text-xs underline text-ink" onClick={() => { setAskingOne(true); setAsking(i); }}>
                           {d ? 'Change' : 'Decide'}
                         </button>
                       </Row>
@@ -302,7 +302,7 @@ export function BankImport({ onClose }: BankImportProps) {
                       </Row>
                       <div className="ml-[5.75rem] -mt-1 pb-1 space-y-0.5">
                         <p className="text-xs text-ink-soft truncate">
-                          = {formatMKD(e.amount)} · {formatDate(e.date)}{e.description ? ` · ${e.description}` : ''}
+                          = {formatMKD(e.amount)} on {formatDate(e.date)}{e.description ? `, ${e.description}` : ''}
                         </p>
                         <ReasonList reasons={r.match!.reasons} compact />
                       </div>
@@ -315,9 +315,9 @@ export function BankImport({ onClose }: BankImportProps) {
                 <Section title={`In the app but not on the statement (${cashEntries.length}) — probably cash`} collapsed>
                   {cashEntries.map((e) => (
                     <div key={e.id} className="flex items-baseline gap-3 py-1.5 text-xs">
-                      <span className="font-mono text-ink-soft w-20 shrink-0">{formatDate(e.date)}</span>
+                      <span className="fig text-ink-soft w-20 shrink-0">{formatDate(e.date)}</span>
                       <span className="flex-1 truncate text-ink">{e.description || getCategoryById(e.categoryId)?.name}</span>
-                      <span className="font-mono text-ink">{formatMKD(e.amount)}</span>
+                      <span className="fig text-ink">{formatMKD(e.amount)}</span>
                     </div>
                   ))}
                 </Section>
@@ -326,7 +326,7 @@ export function BankImport({ onClose }: BankImportProps) {
               {error && <p className="text-xs text-debit">{error}</p>}
               <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
                 {undecided.length > 0 && (
-                  <button className="font-mono text-[11px] text-debit underline" onClick={() => { setAskingOne(false); setAsking(unsure.indexOf(undecided[0])); }}>
+                  <button className="text-xs text-debit underline" onClick={() => { setAskingOne(false); setAsking(unsure.indexOf(undecided[0])); }}>
                     Decide {undecided.length} unsure first
                   </button>
                 )}
@@ -336,7 +336,7 @@ export function BankImport({ onClose }: BankImportProps) {
                 <button
                   onClick={save}
                   disabled={phase === 'saving' || undecided.length > 0 || needCategory.length > 0}
-                  className="px-4 py-2.5 bg-ink text-paper font-mono text-xs uppercase tracking-wider rounded-md hover:bg-black disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="px-4 py-2.5 bg-note text-white fig text-xs rounded-xl hover:bg-note-soft disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {phase === 'saving' ? 'Saving…' : `Add ${toAdd.length} & finish`}
                 </button>
@@ -347,7 +347,7 @@ export function BankImport({ onClose }: BankImportProps) {
           {phase === 'done' && (
             <div className="space-y-4">
               <p className="text-sm text-credit">{summary}</p>
-              <button onClick={onClose} className="px-4 py-2.5 bg-ink text-paper font-mono text-xs uppercase tracking-wider rounded-md hover:bg-black">Close</button>
+              <button onClick={onClose} className="px-4 py-2.5 bg-note text-white fig text-xs rounded-xl hover:bg-note-soft">Close</button>
             </div>
           )}
         </div>
@@ -365,7 +365,7 @@ export function BankImport({ onClose }: BankImportProps) {
             amount: current.match.expense.amount,
             description: current.match.expense.description,
             note: [getCategoryById(current.match.expense.categoryId)?.name, current.match.expense.createdByName && `added by ${current.match.expense.createdByName}`]
-              .filter(Boolean).join(' · ') || undefined,
+              .filter(Boolean).join(', ') || undefined,
           }}
           actions={[
             { label: 'Skip', onClick: () => decide(current.row.id, 'skip') },
@@ -403,7 +403,7 @@ function Section({ title, children, collapsed = false }: { title: string; childr
   return (
     <section>
       <button onClick={() => setOpen(!open)} className="w-full flex items-center gap-2 border-b-2 border-ink pb-1.5 text-left" aria-expanded={open}>
-        <span className="font-mono text-[10px] text-ink-soft w-3">{open ? '▾' : '▸'}</span>
+        <span className="text-xs text-ink-soft w-3">{open ? '▾' : '▸'}</span>
         <span className="eyebrow text-ink">{title}</span>
       </button>
       {open && <div className="divide-y divide-rule">{children}</div>}
@@ -414,9 +414,9 @@ function Section({ title, children, collapsed = false }: { title: string; childr
 function Row({ row, children }: { row: BankRow; children?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1 py-2">
-      <span className="font-mono text-xs text-ink-soft w-20 shrink-0">{formatDate(row.date)}</span>
+      <span className="fig text-xs text-ink-soft w-20 shrink-0">{formatDate(row.date)}</span>
       <span className="flex-1 min-w-0 text-xs text-ink truncate" title={bankText(row)}>{bankText(row) || '—'}</span>
-      <span className="font-mono text-sm text-ink shrink-0 w-24 text-right">{formatMKD(row.amount)}</span>
+      <span className="fig text-sm text-ink shrink-0 w-24 text-right">{formatMKD(row.amount)}</span>
       {children}
     </div>
   );
@@ -438,12 +438,12 @@ function AddRow({ result, tag, checked, onCheck, categoryId, onCategory, categor
     <div className="py-2">
       <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1">
         <input type="checkbox" checked={checked} onChange={onCheck} aria-label="Add this payment" />
-        <span className="font-mono text-xs text-ink-soft w-20 shrink-0">{formatDate(result.row.date)}</span>
+        <span className="fig text-xs text-ink-soft w-20 shrink-0">{formatDate(result.row.date)}</span>
         <span className="flex-1 min-w-0 text-xs text-ink truncate" title={bankText(result.row)}>
           {bankText(result.row) || '—'}
           {tag && <span className="ml-1.5 eyebrow">{tag}</span>}
         </span>
-        <span className="font-mono text-sm text-ink shrink-0 w-24 text-right">{formatMKD(result.row.amount)}</span>
+        <span className="fig text-sm text-ink shrink-0 w-24 text-right">{formatMKD(result.row.amount)}</span>
         <select value={categoryId} onChange={(e) => onCategory(e.target.value)} className={`${select} ${checked && !categoryId ? 'border-debit' : ''}`}>
           <option value="">Category…</option>
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

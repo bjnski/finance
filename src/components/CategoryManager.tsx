@@ -76,7 +76,7 @@ export function CategoryManager({ onClose, spendable }: CategoryManagerProps) {
               placeholder="New category name…" maxLength={50}
               className="flex-1 px-3 py-2.5 text-sm border border-rule rounded-lg focus:outline-none focus:ring-2 focus:ring-ink focus:border-transparent transition"
             />
-            <button type="submit" className="px-4 py-2.5 bg-ink hover:bg-black text-white text-sm font-semibold rounded-lg transition-colors">
+            <button type="submit" className="px-4 py-2.5 bg-note hover:bg-note-soft text-white text-sm font-semibold rounded-lg transition-colors">
               Add
             </button>
           </form>
@@ -111,7 +111,7 @@ export function CategoryManager({ onClose, spendable }: CategoryManagerProps) {
                     <div className="flex gap-2">
                       <button
                         onClick={() => handleSaveEdit(cat.id!)}
-                        className="px-3 py-1.5 bg-ink hover:bg-black text-white text-xs font-semibold rounded-lg transition-colors"
+                        className="px-3 py-1.5 bg-note hover:bg-note-soft text-white text-xs font-semibold rounded-lg transition-colors"
                       >
                         Save
                       </button>

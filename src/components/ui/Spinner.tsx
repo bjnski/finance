@@ -5,7 +5,7 @@ export function Spinner({ variant = 'block', height = 'h-40' }: { variant?: 'pag
     <div
       role="status"
       aria-label="Loading"
-      className={`${variant === 'page' ? 'w-6 h-6' : 'w-5 h-5'} border-2 border-ink border-t-transparent rounded-full animate-spin`}
+      className={`${variant === 'page' ? 'w-6 h-6' : 'w-5 h-5'} border-2 border-note border-t-transparent rounded-full animate-spin`}
     />
   );
   if (variant === 'page') {

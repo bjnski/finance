@@ -1,5 +1,5 @@
 import { Panel } from '@/components/ui/Panel';
-import { formatMKD, formatMonthLabel, formatMonthShort, prevMonth } from '@/utils/format';
+import { formatMKD, formatMonthLabel, prevMonth } from '@/utils/format';
 import type { MonthComparison as Comparison } from '@/utils/analysis';
 import { Delta } from './Delta';
 
@@ -14,8 +14,8 @@ export function MonthComparison({ month, comparison, categoryName }: {
   const { total, prevTotal, cutoffDay, movers } = comparison;
   const delta = total - prevTotal;
   const pct = prevTotal > 0 ? Math.round((delta / prevTotal) * 100) : null;
-  const title = `Compared to ${formatMonthLabel(prev)}`;
-  const aside = cutoffDay ? `1–${cutoffDay} ${formatMonthShort(month)} vs 1–${cutoffDay} ${formatMonthShort(prev)}` : 'Whole months';
+  const title = `Against ${formatMonthLabel(prev).split(' ')[0]}`;
+  const aside = cutoffDay ? `Days 1–${cutoffDay} of each` : 'Whole months';
 
   return (
     <Panel title={title} aside={aside}>
@@ -27,14 +27,14 @@ export function MonthComparison({ month, comparison, categoryName }: {
         <>
           <div className="flex items-baseline justify-between border-b border-rule pb-3 mb-3">
             <span className="text-sm text-ink">{cutoffDay ? 'Spent so far' : 'Total spend'}</span>
-            <span className="font-mono text-sm">
-              <span className="font-semibold text-ink">{formatMKD(total)}</span>
+            <span className="whitespace-nowrap">
+              <span className="fig text-lg font-semibold text-ink">{formatMKD(total)}</span>
               <Delta value={delta} pct={pct} className="ml-2" />
             </span>
           </div>
           {movers.length > 0 && (
             <>
-              <p className="eyebrow mb-2">Biggest changes</p>
+              <p className="eyebrow mb-1.5">Biggest changes</p>
               <ul className="space-y-1.5">
                 {movers.map(({ categoryId, delta: d }) => (
                   <li key={categoryId} className="flex items-center justify-between text-sm">

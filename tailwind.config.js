@@ -6,12 +6,17 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['IBM Plex Sans', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
-        mono: ['IBM Plex Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        // Interface text: Golos Text, drawn for Cyrillic and Latin alike.
+        sans: ['Golos Text', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        // Figures and headings: Spectral, a serif with Cyrillic.
+        fig: ['Spectral', 'Georgia', 'serif'],
       },
-      // Ledger / statement palette, from src/theme/palette.js.
+      // "Denar" palette, from src/theme/palette.js.
       colors: {
         paper: colors.paper,
+        panel: colors.panel,
+        note: { DEFAULT: colors.note, soft: colors.noteSoft },
+        brass: colors.brass,
         ledgerbar: colors.ledgerbar,
         ink: { DEFAULT: colors.ink, soft: colors.inkSoft },
         rule: { DEFAULT: colors.rule, bold: colors.ruleBold },

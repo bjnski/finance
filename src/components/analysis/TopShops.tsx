@@ -22,23 +22,23 @@ export function TopShops({ rows, shopCount, unlinked, unlinkedCount, total }: {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-rule-bold">
-              <th className="text-left pb-2 font-mono uppercase text-[10px] tracking-wider font-normal text-ink-soft">Shop</th>
-              <th className="text-right pb-2 font-mono uppercase text-[10px] tracking-wider font-normal text-ink-soft">Spent</th>
-              <th className="text-right pb-2 pl-3 font-mono uppercase text-[10px] tracking-wider font-normal text-ink-soft hidden sm:table-cell">vs last mo</th>
+              <th className="text-left pb-2 text-xs font-normal text-ink-soft">Shop</th>
+              <th className="text-right pb-2 text-xs font-normal text-ink-soft">Spent</th>
+              <th className="text-right pb-2 pl-3 text-xs font-normal text-ink-soft hidden sm:table-cell">Against last month</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.key} className="border-b border-ledgerbar">
-                <td className="py-2 pr-2">
+              <tr key={r.key} className="border-b border-rule last:border-b-0">
+                <td className="py-2.5 pr-2">
                   <span className="text-ink">{r.label}</span>
-                  <span className="block font-mono text-[10px] text-ink-soft">
-                    {r.count} visit{r.count === 1 ? '' : 's'} · {Math.round(r.share * 100)}%
+                  <span className="block text-xs text-ink-soft">
+                    {r.count} visit{r.count === 1 ? '' : 's'}, {Math.round(r.share * 100)}% of spending
                   </span>
                 </td>
-                <td className="py-2 text-right font-mono font-medium text-ink whitespace-nowrap align-top">{formatMKD(r.amount)}</td>
-                <td className="py-2 pl-3 text-right align-top hidden sm:table-cell">
-                  {r.prevAmount > 0 ? <Delta value={r.amount - r.prevAmount} /> : <span className="font-mono text-[10px] text-ink-soft">new</span>}
+                <td className="py-2.5 text-right fig text-lg text-ink whitespace-nowrap align-top">{formatMKD(r.amount)}</td>
+                <td className="py-3 pl-3 text-right align-top hidden sm:table-cell">
+                  {r.prevAmount > 0 ? <Delta value={r.amount - r.prevAmount} /> : <span className="text-xs text-ink-soft">New</span>}
                 </td>
               </tr>
             ))}

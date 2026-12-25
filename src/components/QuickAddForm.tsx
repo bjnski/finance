@@ -4,7 +4,7 @@ import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { addExpense } from '@/db/expenses';
 import { DuplicateCheckDialog } from '@/components/DuplicateCheckDialog';
-import { defaultDateForMonth, formatDotDate, monthDateBounds, formatMKD, prevMonth, nextMonth } from '@/utils/format';
+import { defaultDateForMonth, formatDotDate, formatShortDate, monthDateBounds, formatMKD, prevMonth, nextMonth, todayISO, toISODate } from '@/utils/format';
 import { findLikelyDuplicate, type Candidate } from '@/utils/reconcile';
 import type { Expense } from '@/db/types';
 import { sumAmounts } from '@/utils/aggregate';
@@ -14,13 +14,21 @@ interface QuickAddFormProps {
   month: string;
 }
 
-const fieldLabel = 'block font-mono text-[10px] uppercase tracking-[0.14em] text-ink-soft mb-1.5';
-const underline = 'w-full bg-transparent border-0 border-b border-rule-bold px-0.5 py-1.5 text-ink focus:outline-none focus:border-ink transition-colors';
+const TOP_CHIPS = 5;
+
+// "Today", "Yesterday" or "23 Dec".
+function friendlyDate(iso: string): string {
+  const today = todayISO();
+  if (iso === today) return 'Today';
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  if (iso === toISODate(y)) return 'Yesterday';
+  return formatShortDate(iso);
+}
 
 export function QuickAddForm({ month }: QuickAddFormProps) {
   const { categories, getCategoryById } = useCategories();
   const { graph, rememberMerchant } = useKnowledgeGraph();
-  const { forMonth } = useHouseholdData();
+  const { forMonth, expenses: allLoaded } = useHouseholdData();
   const expenses = forMonth(month).all;
   // Neighbouring months too: a duplicate can sit a few days across a month boundary.
   const nearbyExpenses = useMemo(
@@ -40,6 +48,7 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
   const [scannedMerchant, setScannedMerchant] = useState<string | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
   const [serverStatus, setServerStatus] = useState<ReceiptServerStatus>('checking');
+  const [showAllCategories, setShowAllCategories] = useState(false);
   const [pendingDuplicate, setPendingDuplicate] = useState<{ entry: NewEntry; match: Candidate } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -227,107 +236,125 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
     }
   }
 
+  // Category chips: the most used first, the rest behind "More".
+  const usage = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const e of allLoaded) counts.set(e.categoryId, (counts.get(e.categoryId) ?? 0) + 1);
+    return counts;
+  }, [allLoaded]);
+  const byUse = [...categories].sort((a, b) => (usage.get(b.id!) ?? 0) - (usage.get(a.id!) ?? 0) || a.name.localeCompare(b.name));
+  const chips = showAllCategories ? byUse : byUse.slice(0, TOP_CHIPS);
+  if (selectedCat && !chips.includes(selectedCat)) chips.push(selectedCat);
+
   return (
     <>
-      <form onSubmit={handleSubmit} className="relative border-[1.5px] border-ink bg-white p-5 pt-6">
-        <span className="absolute -top-2 left-4 bg-white px-2 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
-          New entry
-        </span>
-        {isDirty && !scanning && (
-          <button
-            type="button" onClick={clearForm}
-            className="absolute -top-2 right-4 bg-white px-2 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft hover:text-ink transition-colors"
-          >
-            Clear
-          </button>
-        )}
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="entry-amount" className={fieldLabel}>Amount</label>
-            <div className="relative">
-              <input
-                id="entry-amount" type="number" inputMode="decimal" min="1" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0"
-                className={`${underline} font-mono text-2xl font-semibold pr-8`}
-              />
-              <span className="absolute right-0 bottom-2 font-mono text-[11px] text-ink-soft pointer-events-none">ДЕН</span>
+      <section>
+        <div className="flex items-baseline justify-between px-2 mb-2.5">
+          <h2 className="section-title">New entry</h2>
+          {isDirty && !scanning && (
+            <button type="button" onClick={clearForm} className="text-[13px] text-ink-soft hover:text-ink transition-colors">Clear</button>
+          )}
+        </div>
+        <form onSubmit={handleSubmit} className="bg-panel rounded-2xl border border-rule-bold p-4 sm:p-5">
+          <div className="flex items-end gap-4">
+            <div className="flex-1 min-w-0">
+              <label htmlFor="entry-amount" className="sr-only">Amount in denars</label>
+              <div className="relative border-b-[1.5px] border-note">
+                <input
+                  id="entry-amount" type="number" inputMode="decimal" min="1" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0"
+                  className="fig w-full bg-transparent pb-1 pr-12 text-[40px] leading-none text-ink placeholder:text-[#9AA79F] focus:outline-none"
+                />
+                <span className="fig pointer-events-none absolute bottom-2 right-0 text-base text-ink-soft">ден</span>
+              </div>
             </div>
+            <label className="relative pb-2 text-sm font-semibold text-note whitespace-nowrap cursor-pointer">
+              <span aria-hidden>{friendlyDate(date)}</span>
+              <input
+                id="entry-date" type="date" value={date} min={dateBounds.min} max={dateBounds.max} onChange={(e) => e.target.value && setDate(e.target.value)}
+                aria-label="Date" className="absolute inset-0 w-full cursor-pointer opacity-0"
+              />
+            </label>
           </div>
-          <div>
-            <label htmlFor="entry-date" className={fieldLabel}>Date</label>
-            <input id="entry-date" type="date" value={date} min={dateBounds.min} max={dateBounds.max} onChange={(e) => setDate(e.target.value)} className={`${underline} font-mono text-lg sm:text-2xl`} />
+
+          <div className="mt-4">
+            <label htmlFor="entry-memo" className="sr-only">What was it?</label>
+            <input
+              id="entry-memo" type="text" value={description} onChange={(e) => handleMemo(e.target.value)}
+              placeholder="What was it? e.g. Ramstore" maxLength={200}
+              className="w-full border-0 border-b border-rule-bold bg-transparent px-0 py-2 text-ink placeholder:text-[#8D9992] focus:border-note focus:outline-none transition-colors"
+            />
+            {memoShop && (
+              <p className="mt-1.5 text-xs text-ink-soft">
+                {memoCategory && memoCategory.id === categoryId ? (
+                  <><span className="text-note">✓</span> {memoShop.label}, filed under {memoCategory.name}</>
+                ) : memoCategory ? (
+                  <>
+                    {memoShop.label} is filed under {memoCategory.name}.{' '}
+                    <button type="button" onClick={() => { setCategoryId(memoCategory.id!); setCategoryAuto(false); }} className="font-medium text-note underline">
+                      Use {memoCategory.name}
+                    </button>
+                  </>
+                ) : (
+                  <>{memoShop.label} has no category yet in Shops &amp; rules.</>
+                )}
+              </p>
+            )}
           </div>
-        </div>
 
-        <div className="mt-4">
-          <label htmlFor="entry-category" className={fieldLabel}>Category</label>
-          <select id="entry-category" value={categoryId} onChange={(e) => { setCategoryId(e.target.value); setCategoryAuto(false); }} className={`${underline} text-sm`}>
-            <option value="">Select category…</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-          {limitWarning && (
-            <p className="mt-1.5 flex items-start gap-1.5 text-xs text-debit">
-              <span aria-hidden>⚠</span>
-              <span>{limitWarning}</span>
-            </p>
-          )}
-        </div>
-
-        <div className="mt-4">
-          <label htmlFor="entry-memo" className={fieldLabel}>Memo <span className="normal-case tracking-normal text-ink-soft">(optional)</span></label>
-          <input
-            id="entry-memo" type="text" value={description} onChange={(e) => handleMemo(e.target.value)}
-            placeholder="e.g. Lidl groceries" maxLength={200}
-            className={`${underline} text-sm`}
-          />
-          {memoShop && (
-            <p className="mt-1.5 text-xs text-ink-soft">
-              {memoCategory && memoCategory.id === categoryId ? (
-                <><span className="text-credit">✓</span> {memoShop.label} · {memoCategory.name}</>
-              ) : memoCategory ? (
-                <>
-                  {memoShop.label} is filed under {memoCategory.name}.{' '}
-                  <button type="button" onClick={() => { setCategoryId(memoCategory.id!); setCategoryAuto(false); }} className="underline text-ink">
-                    Use it
-                  </button>
-                </>
-              ) : (
-                <>{memoShop.label} has no category yet in Shops &amp; rules.</>
+          <fieldset className="mt-4">
+            <legend className="sr-only">Category</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {chips.map((c) => (
+                <button
+                  key={c.id} type="button" aria-pressed={c.id === categoryId}
+                  onClick={() => { setCategoryId(c.id === categoryId ? '' : c.id!); setCategoryAuto(false); }}
+                  className={`h-9 rounded-lg border px-3 text-sm transition-colors ${
+                    c.id === categoryId ? 'border-note bg-note text-white' : 'border-rule-bold text-ink hover:border-note'
+                  }`}
+                >
+                  {c.name}
+                </button>
+              ))}
+              {categories.length > TOP_CHIPS && (
+                <button type="button" onClick={() => setShowAllCategories((v) => !v)} className="h-9 rounded-lg px-3 text-sm text-ink-soft hover:text-ink">
+                  {showAllCategories ? 'Fewer' : 'More…'}
+                </button>
               )}
-            </p>
+            </div>
+            {limitWarning && <p className="mt-2 text-xs text-debit">{limitWarning}</p>}
+          </fieldset>
+
+          {scanNote && <p className="mt-3 text-sm text-note">{scanNote}</p>}
+          {error && <p className="mt-3 text-sm text-debit">{error}</p>}
+
+          <button
+            type="submit"
+            className={`mt-4 h-12 w-full rounded-xl text-base font-semibold transition-colors ${
+              success ? 'bg-note-soft text-white' : 'bg-ink text-white hover:bg-note'
+            }`}
+          >
+            {success ? 'Recorded ✓' : 'Record'}
+          </button>
+
+          {receiptScanEnabled && online && (
+            <>
+              <input ref={fileInput} type="file" accept="image/*" onChange={handlePicture} className="hidden" />
+              <button
+                type="button" onClick={pickPicture} disabled={scanning || serverStatus === 'checking'}
+                className={`mt-2 h-11 w-full rounded-xl border border-rule-bold text-sm transition-colors hover:bg-ledgerbar disabled:cursor-wait disabled:opacity-60 ${
+                  serverStatus === 'ready' ? 'text-ink' : 'text-ink-soft'
+                }`}
+              >
+                {scanning ? 'Reading the receipt…'
+                  : serverStatus === 'ready' ? 'Add from a receipt photo'
+                  : serverStatus === 'checking' ? 'Checking the home PC…'
+                  : serverStatus === 'not-ready' ? 'Receipt reader is starting. Tap to retry'
+                  : 'Home PC is offline. Tap to retry'}
+              </button>
+            </>
           )}
-        </div>
-
-        {scanNote && <p className="text-xs text-credit mt-3">{scanNote}</p>}
-        {error && <p className="text-xs text-debit mt-3">{error}</p>}
-
-        <button
-          type="submit"
-          className={`mt-5 w-full py-3 font-mono text-xs uppercase tracking-[0.1em] transition-colors ${
-            success ? 'bg-credit text-white' : 'bg-ink text-paper hover:bg-black'
-          }`}
-        >
-          {success ? '✓ Recorded' : 'Record expense'}
-        </button>
-
-        {receiptScanEnabled && online && (
-          <>
-            <input ref={fileInput} type="file" accept="image/*" onChange={handlePicture} className="hidden" />
-            <button
-              type="button" onClick={pickPicture} disabled={scanning || serverStatus === 'checking'}
-              className={`mt-2 w-full py-2.5 border border-rule-bold font-mono text-xs uppercase tracking-[0.1em] hover:bg-ledgerbar transition-colors disabled:opacity-60 disabled:cursor-wait ${
-                serverStatus === 'ready' ? 'text-ink' : 'text-ink-soft'
-              }`}
-            >
-              {scanning ? 'Reading receipt…'
-                : serverStatus === 'ready' ? 'Add from picture'
-                : serverStatus === 'checking' ? 'Checking home PC…'
-                : serverStatus === 'not-ready' ? 'Receipt reader starting · tap to retry'
-                : 'Home PC offline · tap to retry'}
-            </button>
-          </>
-        )}
-      </form>
+        </form>
+      </section>
 
       {pendingDuplicate && (
         <DuplicateCheckDialog

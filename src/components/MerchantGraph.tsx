@@ -14,8 +14,8 @@ interface MerchantGraphProps {
 
 const input = 'px-2.5 py-1.5 text-sm border border-rule rounded-md focus:outline-none focus:ring-2 focus:ring-ink focus:border-transparent bg-white';
 const select = 'text-xs border border-rule rounded-md px-1.5 py-1 bg-white text-ink focus:outline-none focus:ring-2 focus:ring-ink max-w-[11rem]';
-const smallBtn = 'px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider border border-rule-bold rounded-md text-ink hover:bg-ledgerbar transition-colors';
-const darkBtn = 'px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider bg-ink text-paper rounded-md hover:bg-black transition-colors';
+const smallBtn = 'px-3 h-8 text-[13px] border border-rule-bold rounded-lg text-ink hover:bg-ledgerbar transition-colors';
+const darkBtn = 'px-3.5 h-9 text-[13px] font-semibold bg-note text-white rounded-lg hover:bg-note-soft transition-colors';
 
 type Pending =
   | { kind: 'move'; message: string; shopIds: string[]; categoryId: string }
@@ -152,9 +152,9 @@ export function MerchantGraph({ onClose }: MerchantGraphProps) {
             <input
               value={test} onChange={(e) => setTest(e.target.value)}
               placeholder="e.g. POS 4321 TINEX MARKET 05 SKOPJE"
-              className={`${input} w-full font-mono text-xs`}
+              className={`${input} w-full text-sm`}
             />
-            {testResult && <p className="mt-1.5 font-mono text-xs text-ink">{testResult}</p>}
+            {testResult && <p className="mt-1.5 fig text-xs text-ink">{testResult}</p>}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -276,9 +276,9 @@ function ShopRow({ shop, expanded, onToggle, categories, kg, onCategory, onMerge
     <li className="py-2">
       <div className="flex items-center gap-2">
         <button onClick={onToggle} className="flex-1 min-w-0 text-left flex items-baseline gap-2" aria-expanded={expanded}>
-          <span className="font-mono text-[10px] text-ink-soft w-3">{expanded ? '▾' : '▸'}</span>
+          <span className="text-xs text-ink-soft w-3">{expanded ? '▾' : '▸'}</span>
           <span className="text-sm text-ink truncate">{shop.label}</span>
-          <span className="font-mono text-[10px] text-ink-soft shrink-0">{aliases.length} alias{aliases.length === 1 ? '' : 'es'}</span>
+          <span className="text-xs text-ink-soft shrink-0">{aliases.length} alias{aliases.length === 1 ? '' : 'es'}</span>
           {shop.notSpending && <span className="eyebrow shrink-0">not spending</span>}
         </button>
         <CategorySelect
@@ -291,7 +291,7 @@ function ShopRow({ shop, expanded, onToggle, categories, kg, onCategory, onMerge
         <div className="ml-5 mt-2 space-y-2.5">
           <div className="flex flex-wrap gap-1.5">
             {aliases.map((a) => (
-              <span key={a.id} className="inline-flex items-center gap-1 border border-rule bg-paper pl-2 pr-1 py-0.5 font-mono text-[11px] text-ink">
+              <span key={a.id} className="inline-flex items-center gap-1 border border-rule bg-paper pl-2 pr-1 py-0.5 text-xs text-ink">
                 {a.label}
                 <button onClick={() => kg.removeAlias(a.id)} title="Remove alias" className="px-1 text-ink-soft hover:text-debit">×</button>
               </span>
@@ -302,7 +302,7 @@ function ShopRow({ shop, expanded, onToggle, categories, kg, onCategory, onMerge
             <input
               value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={200}
               placeholder="Add text that identifies this shop, e.g. TINEX MARKET"
-              className={`${input} flex-1 font-mono text-xs`}
+              className={`${input} flex-1 text-sm`}
             />
             <button type="submit" className={smallBtn}>Add</button>
           </form>
@@ -329,7 +329,7 @@ function ShopRow({ shop, expanded, onToggle, categories, kg, onCategory, onMerge
               <option value="">Merge into…</option>
               {graph.shops.filter((s) => s.id !== shop.id).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
-            <button onClick={onDelete} className="px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-debit hover:bg-debit/10 rounded-md transition-colors">
+            <button onClick={onDelete} className="px-2.5 py-1 text-xs text-debit hover:bg-debit/10 rounded-md transition-colors">
               Delete shop
             </button>
           </div>

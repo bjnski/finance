@@ -46,19 +46,21 @@ const text = (html: string) => html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g,
 describe('screens render', () => {
   it('Overview leaves investments out of spending and shows the daily allowance', () => {
     const t = text(render(
-      <Dashboard month="2026-12" budget={budgets[6]} onSaveBudget={async () => {}} onSelectCategory={() => {}} onManageCategories={() => {}} />,
+      <Dashboard month="2026-12" budget={budgets[6]} onSaveBudget={async () => {}} onSelectCategory={() => {}} onManageCategories={() => {}} onShowTransactions={() => {}} />,
     ));
     // 1.499 + 4.200 + 1.200 + 2.500 = 9.399 spent; the 10.000 broker payment is shown, not counted.
-    expect(t).toContain('−9.399 ден');
-    expect(t).toContain('10.000 ден · not counted');
-    expect(t).toContain('Daily allowance · 20 days left');
-    expect(t).toContain('≈ 1.780 ден/day'); // (45.000 − 9.399) / 20
-    expect(t).toContain('ahead of pace'); // transport 2.500 of 4.000 on day 12
+    expect(t).toContain('Spent this month 9.399 ден');
+    expect(t).toContain('Invested, not counted 10.000 ден');
+    expect(t).toContain('You can spend today 1.780 ден'); // (45.000 − 9.399) / 20
+    expect(t).toContain('35.601 ден left for the last 20 days');
+    expect(t).toContain('Ahead of pace for the month'); // transport 2.500 of 4.000 on day 12
+    expect(t).toContain('Latest');
   });
 
   it('Analysis renders every section', () => {
     const t = text(render(<Analysis month="2026-12" budget={budgets[6]} />));
-    expect(t).toContain('1–12 Dec vs 1–12 Nov');
+    expect(t).toContain('Days 1–12 of each');
+    expect(t).toContain('higher than at this point in November');
     expect(t).toContain('Categories vs usual');
     expect(t).toContain('Top shops');
     expect(t).toContain('Vero');
@@ -71,7 +73,8 @@ describe('screens render', () => {
   it('Analysis renders a past month', () => {
     const t = text(render(<Analysis month="2026-10" budget={budgets[4]} />));
     expect(t).toContain('Whole months');
-    expect(t).toContain('Avg of 4 months'); // June–September; nothing earlier
-    expect(t).not.toContain('to come'); // only said while a month is in progress
+    expect(t).toContain('Against 4 months'); // June–September; nothing earlier
+    expect(t).not.toMatch(/to come/i); // only said while a month is in progress
+    expect(t).toContain('spent out of 45.000 ден to spend in October');
   });
 });

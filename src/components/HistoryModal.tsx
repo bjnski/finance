@@ -38,23 +38,23 @@ export function HistoryModal({ recent, currentUid, seenThreshold, onClose }: His
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-ink flex items-center gap-2">
                       <span>
-                        {category?.name ?? UNCATEGORISED}
+                        {exp.description || (category?.name ?? UNCATEGORISED)}
                         {exp.description && (
-                          <span className="text-ink-soft"> · {exp.description}</span>
+                          <span className="text-ink-soft">, {category?.name ?? UNCATEGORISED}</span>
                         )}
                       </span>
                       {isNew && (
-                        <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-debit border border-debit rounded px-1 leading-tight">
+                        <span className="shrink-0 text-xs text-debit border border-debit rounded px-1 leading-tight">
                           New
                         </span>
                       )}
                     </p>
                     <p className="text-xs text-ink-soft mt-0.5">
-                      {exp.createdByName ?? 'Someone'}
-                      {when && <> · {formatRelativeTime(when)}</>}
+                      Added by {exp.createdByName ?? 'someone'}
+                      {when && <>, {formatRelativeTime(when)}</>}
                     </p>
                   </div>
-                  <span className="font-mono text-sm font-medium text-ink whitespace-nowrap">
+                  <span className="fig text-sm font-medium text-ink whitespace-nowrap">
                     {formatMKD(exp.amount)}
                   </span>
                 </li>

@@ -17,7 +17,7 @@ export function CategoryVsAverage({ rows, monthsCounted, inProgress, categoryNam
   const flagged = shown.filter((r) => r.flagged).length;
 
   return (
-    <Panel title="Categories vs usual" aside={monthsCounted ? `Avg of ${monthsCounted} month${monthsCounted === 1 ? '' : 's'}` : undefined}>
+    <Panel title="Categories vs usual" aside={monthsCounted ? `Against ${monthsCounted} month${monthsCounted === 1 ? '' : 's'}` : undefined}>
       {monthsCounted === 0 ? (
         <p className="text-sm text-ink-soft">Needs at least one earlier month with spending to compare against.</p>
       ) : shown.length === 0 ? (
@@ -36,23 +36,23 @@ export function CategoryVsAverage({ rows, monthsCounted, inProgress, categoryNam
                   <div className="flex items-baseline justify-between gap-2 mb-1">
                     <span className={`text-sm truncate ${r.flagged ? 'text-debit font-medium' : 'text-ink'}`}>
                       {categoryName(r.categoryId)}
-                      {r.flagged && <span className="ml-1.5 font-mono text-[10px] uppercase tracking-wider">unusual</span>}
+                      {r.flagged && <span className="ml-1.5 text-xs">unusual</span>}
                     </span>
-                    <span className="font-mono text-xs text-ink-soft whitespace-nowrap">
-                      <span className="text-ink font-medium">{formatMKD(r.current)}</span>
-                      {' · usually '}{formatMKD(r.usual)}
+                    <span className="text-xs text-ink-soft whitespace-nowrap">
+                      <span className="fig text-base text-ink">{formatMKD(r.current)}</span>
+                      {', usually '}{formatMKD(r.usual)}
                     </span>
                   </div>
-                  <div className="relative h-2 bg-ledgerbar border border-rule">
-                    <div className={`h-full ${r.flagged ? 'bg-debit' : diff > 0 ? 'bg-caution' : 'bg-credit'}`}
+                  <div className="relative h-[5px] rounded-full bg-rule">
+                    <div className={`h-full rounded-full ${r.flagged ? 'bg-debit' : diff > 0 ? 'bg-brass' : 'bg-note-soft'}`}
                       style={{ width: `${(r.current / scale) * 100}%` }} />
                     {r.usual > 0 && (
-                      <div className="absolute -inset-y-0.5 w-0.5 bg-ink" style={{ left: `calc(${(r.usual / scale) * 100}% - 1px)` }}
+                      <div className="absolute -inset-y-1 w-[2px] rounded-full bg-ink" style={{ left: `calc(${(r.usual / scale) * 100}% - 1px)` }}
                         title={`Usual: ${formatMKD(r.usual)}`} />
                     )}
                   </div>
-                  {inProgress && r.fullMonthAverage > 0 && (
-                    <p className="mt-0.5 font-mono text-[10px] text-ink-soft">whole month usually {formatMKD(r.fullMonthAverage)}</p>
+                  {inProgress && r.flagged && r.fullMonthAverage > 0 && (
+                    <p className="mt-1 text-xs text-ink-soft">Whole month usually {formatMKD(r.fullMonthAverage)}</p>
                   )}
                 </li>
               );

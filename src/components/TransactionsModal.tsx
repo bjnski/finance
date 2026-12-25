@@ -98,12 +98,12 @@ export function TransactionsModal({ onClose }: TransactionsModalProps) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-rule-bold">
-                  <th className="text-left py-2 pr-4 font-mono uppercase text-[10px] tracking-wider font-normal text-ink-soft cursor-pointer hover:text-ink select-none whitespace-nowrap" onClick={() => toggleSort('date')}>
+                  <th className="text-left py-2 pr-4 text-xs font-normal text-ink-soft cursor-pointer hover:text-ink select-none whitespace-nowrap" onClick={() => toggleSort('date')}>
                     Date <SortIcon field="date" />
                   </th>
-                  <th className="text-left py-2 pr-4 font-mono uppercase text-[10px] tracking-wider font-normal text-ink-soft whitespace-nowrap">Category</th>
-                  <th className="text-left py-2 pr-4 font-mono uppercase text-[10px] tracking-wider font-normal text-ink-soft w-full">Memo</th>
-                  <th className="text-left py-2 pr-4 font-mono uppercase text-[10px] tracking-wider font-normal text-ink-soft cursor-pointer hover:text-ink select-none whitespace-nowrap" onClick={() => toggleSort('amount')}>
+                  <th className="text-left py-2 pr-4 text-xs font-normal text-ink-soft whitespace-nowrap">Category</th>
+                  <th className="text-left py-2 pr-4 text-xs font-normal text-ink-soft w-full">Memo</th>
+                  <th className="text-left py-2 pr-4 text-xs font-normal text-ink-soft cursor-pointer hover:text-ink select-none whitespace-nowrap" onClick={() => toggleSort('amount')}>
                     Amount <SortIcon field="amount" />
                   </th>
                 </tr>
@@ -111,23 +111,23 @@ export function TransactionsModal({ onClose }: TransactionsModalProps) {
               <tbody>
                 {filtered.map((e) => (
                   <tr key={e.id} className="border-b border-ledgerbar hover:bg-ledgerbar">
-                    <td className="py-2.5 pr-4 text-ink-soft whitespace-nowrap font-mono text-xs">
+                    <td className="py-2.5 pr-4 text-ink-soft whitespace-nowrap fig text-xs">
                       {formatShortDate(e.date)} <span className="text-rule-bold">'{e.date.slice(2, 4)}</span>
                     </td>
                     <td className="py-2.5 pr-4 text-ink whitespace-nowrap">{getCategoryById(e.categoryId)?.name ?? UNCATEGORISED}</td>
                     <td className="py-2.5 pr-4 text-ink-soft truncate max-w-[220px]">
                       {e.description || <span className="text-rule-bold italic">—</span>}
                     </td>
-                    <td className="py-2.5 pr-4 text-left font-mono font-medium text-ink whitespace-nowrap">{formatMKD(e.amount)}</td>
+                    <td className="py-2.5 pr-4 text-left fig font-medium text-ink whitespace-nowrap">{formatMKD(e.amount)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr className="border-t-2 border-double border-ink">
-                  <td colSpan={3} className="pt-3 font-mono text-[11px] uppercase tracking-wider text-ink-soft">
+                  <td colSpan={3} className="pt-3 text-xs text-ink-soft">
                     {filtered.length} transaction{filtered.length !== 1 ? 's' : ''}
                   </td>
-                  <td className="pt-3 pr-4 text-left font-mono font-semibold text-ink whitespace-nowrap">{formatMKD(total)}</td>
+                  <td className="pt-3 pr-4 text-left fig font-semibold text-ink whitespace-nowrap">{formatMKD(total)}</td>
                 </tr>
               </tfoot>
             </table>

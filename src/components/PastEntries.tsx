@@ -13,8 +13,8 @@ interface PastEntriesProps {
 
 const input = 'px-2.5 py-1.5 text-sm border border-rule rounded-md focus:outline-none focus:ring-2 focus:ring-ink focus:border-transparent bg-white';
 const select = 'text-xs border border-rule rounded-md px-1.5 py-1 bg-white text-ink focus:outline-none focus:ring-2 focus:ring-ink max-w-[11rem]';
-const smallBtn = 'px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider border border-rule-bold rounded-md text-ink hover:bg-ledgerbar transition-colors disabled:opacity-40';
-const darkBtn = 'px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider bg-ink text-paper rounded-md hover:bg-black transition-colors disabled:opacity-40';
+const smallBtn = 'px-3 h-8 text-[13px] border border-rule-bold rounded-lg text-ink hover:bg-ledgerbar transition-colors disabled:opacity-40';
+const darkBtn = 'px-3.5 h-9 text-[13px] font-semibold bg-note text-white rounded-lg hover:bg-note-soft transition-colors disabled:opacity-40';
 
 const entries = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`;
 const total = (list: Expense[]) => list.reduce((sum, e) => sum + e.amount, 0);
@@ -87,7 +87,7 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
         <p className="text-sm text-ink">
           Checked {`${entries(expenses.length)}`} from every month against the shops.
         </p>
-        <dl className="font-mono text-xs text-ink-soft grid grid-cols-[1fr_auto] gap-x-4 max-w-sm">
+        <dl className="fig text-xs text-ink-soft grid grid-cols-[1fr_auto] gap-x-4 max-w-sm">
           <dt>Already linked to a shop</dt><dd className="text-right">{result.linked}</dd>
           <dt>Memo matches a shop</dt><dd className="text-right">{result.matched.reduce((n, g) => n + g.expenses.length, 0)}</dd>
           <dt>Memo no shop knows</dt><dd className="text-right">{result.unmatched.reduce((n, g) => n + g.expenses.length, 0)}</dd>
@@ -118,7 +118,7 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
                 />
               ))}
             </ul>
-            <div className="sticky bottom-0 bg-white border-t border-rule pt-3 mt-1 flex items-center justify-end gap-3">
+            <div className="sticky bottom-0 bg-panel border-t border-rule pt-3 mt-1 flex items-center justify-end gap-3">
               {moveCount > 0 && <span className="text-xs text-ink-soft">{moveCount} also change category</span>}
               <button onClick={apply} disabled={busy || updates.length === 0} className={darkBtn}>
                 {busy ? 'Saving…' : `Link ${entries(updates.length)}`}
@@ -186,14 +186,14 @@ function MatchedRow({ group, chainLabel, catName, movable, included, onInclude, 
         <input type="checkbox" checked={included} onChange={onInclude} className="mt-1" aria-label={`Link ${group.shop.label}`} />
         <button onClick={onExpand} className="flex-1 min-w-0 text-left" aria-expanded={expanded}>
           <div className="flex items-baseline gap-2">
-            <span className="font-mono text-[10px] text-ink-soft w-3">{expanded ? '▾' : '▸'}</span>
+            <span className="text-xs text-ink-soft w-3">{expanded ? '▾' : '▸'}</span>
             <span className="text-sm text-ink truncate">{group.shop.label}</span>
             {chainLabel && <span className="eyebrow shrink-0">{chainLabel}</span>}
             {group.notSpending && <span className="eyebrow shrink-0">not spending</span>}
-            <span className="ml-auto font-mono text-xs text-ink shrink-0">{group.expenses.length}× · {formatMKD(total(group.expenses))}</span>
+            <span className="ml-auto fig text-xs text-ink shrink-0">{group.expenses.length}×, {formatMKD(total(group.expenses))}</span>
           </div>
-          <p className="ml-5 font-mono text-[11px] text-ink-soft truncate">
-            {memos.slice(0, 4).join(' · ')}{memos.length > 4 ? ` · +${memos.length - 4}` : ''}
+          <p className="ml-5 text-xs text-ink-soft truncate">
+            {memos.slice(0, 4).join(', ')}{memos.length > 4 ? ` and ${memos.length - 4} more` : ''}
           </p>
         </button>
       </div>
@@ -212,7 +212,7 @@ function MatchedRow({ group, chainLabel, catName, movable, included, onInclude, 
         <ul className="ml-6 mt-2 space-y-1">
           {group.expenses.map((e) => (
             <li key={e.id}>
-              <label className="flex items-baseline gap-2 font-mono text-[11px] text-ink">
+              <label className="flex items-baseline gap-2 text-xs text-ink">
                 <input type="checkbox" checked={!excluded.has(e.id!)} onChange={() => onExclude(e.id!)} disabled={!included} />
                 <span className="text-ink-soft w-16 shrink-0">{formatShortDate(e.date)} {e.date.slice(2, 4)}</span>
                 <span className="flex-1 truncate">{e.description}</span>
@@ -271,9 +271,9 @@ function UnmatchedRow({ group, kg, categories, catName, expanded, onExpand, onDo
     <li className="py-2">
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={onExpand} className="flex-1 min-w-[10rem] text-left flex items-baseline gap-2" aria-expanded={expanded}>
-          <span className="font-mono text-[10px] text-ink-soft w-3">{expanded ? '▾' : '▸'}</span>
+          <span className="text-xs text-ink-soft w-3">{expanded ? '▾' : '▸'}</span>
           <span className="text-sm text-ink truncate">{group.label}</span>
-          <span className="font-mono text-[10px] text-ink-soft shrink-0">{group.expenses.length}× · {categoryBreakdown}</span>
+          <span className="text-xs text-ink-soft shrink-0">{group.expenses.length}×, {categoryBreakdown}</span>
         </button>
         {group.suggestion && (
           <button onClick={() => addTo(group.suggestion!.id)} disabled={busy} className={smallBtn} title="Add this memo to that shop">
@@ -301,7 +301,7 @@ function UnmatchedRow({ group, kg, categories, catName, expanded, onExpand, onDo
       {expanded && (
         <ul className="ml-5 mt-2 space-y-1">
           {group.expenses.map((e) => (
-            <li key={e.id} className="flex items-baseline gap-2 font-mono text-[11px] text-ink">
+            <li key={e.id} className="flex items-baseline gap-2 text-xs text-ink">
               <span className="text-ink-soft w-16 shrink-0">{formatShortDate(e.date)} {e.date.slice(2, 4)}</span>
               <span className="flex-1 truncate">{e.description}</span>
               <span className="text-ink-soft shrink-0">{catName(e.categoryId) ?? '—'}</span>

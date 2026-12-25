@@ -45,7 +45,7 @@ export function HouseholdModal({ uid, members, onAddMember, onClose }: Household
     <Modal title="Household" onClose={onClose} maxWidth="max-w-sm">
       <div className="p-6 space-y-6">
         <div className="space-y-2">
-          <h3 className="text-xs font-semibold text-ink uppercase tracking-wide">Members</h3>
+          <h3 className="text-xs font-semibold text-ink">Members</h3>
           <ul className="space-y-1">
             {members.map((m) => (
               <li key={m} className="flex items-center gap-2 text-sm text-ink">
@@ -60,7 +60,7 @@ export function HouseholdModal({ uid, members, onAddMember, onClose }: Household
         <hr className="border-rule" />
 
         <form onSubmit={handleAdd} className="space-y-2">
-          <h3 className="text-xs font-semibold text-ink uppercase tracking-wide">Add your partner</h3>
+          <h3 className="text-xs font-semibold text-ink">Add your partner</h3>
           <p className="text-xs text-ink-soft">
             Ask your partner to sign in, copy the link code shown on their screen, and paste it here.
           </p>
@@ -75,7 +75,7 @@ export function HouseholdModal({ uid, members, onAddMember, onClose }: Household
           <button
             type="submit"
             disabled={busy}
-            className="w-full py-2.5 bg-ink hover:bg-black disabled:opacity-60 text-white text-sm font-medium rounded-lg transition-colors"
+            className="w-full py-2.5 bg-ink hover:bg-note-soft disabled:opacity-60 text-white text-sm font-medium rounded-lg transition-colors"
           >
             {busy ? 'Adding…' : 'Add member'}
           </button>
@@ -84,7 +84,7 @@ export function HouseholdModal({ uid, members, onAddMember, onClose }: Household
         <hr className="border-rule" />
 
         <div className="space-y-2">
-          <h3 className="text-xs font-semibold text-ink uppercase tracking-wide">Your link code</h3>
+          <h3 className="text-xs font-semibold text-ink">Your link code</h3>
           <p className="text-xs text-ink-soft">Share this if your partner needs to add you instead.</p>
           <div className="flex gap-2">
             <code className="flex-1 px-3 py-2 text-xs bg-ledgerbar border border-rule rounded-lg text-ink break-all select-all">
@@ -93,7 +93,7 @@ export function HouseholdModal({ uid, members, onAddMember, onClose }: Household
             <button
               onClick={copyCode}
               className={`px-3 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
-                copied ? 'bg-credit text-white' : 'bg-ink hover:bg-ink text-white'
+                copied ? 'bg-credit text-white' : 'bg-note hover:bg-note-soft text-white'
               }`}
             >
               {copied ? '✓ Copied' : 'Copy'}

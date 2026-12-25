@@ -4,8 +4,8 @@ import { toneText, type Tone } from '@/theme';
 export function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: Tone }) {
   return (
     <div>
-      <p className="eyebrow mb-1">{label}</p>
-      <p className={`font-mono tabular-nums text-lg font-semibold ${tone ? toneText[tone] : 'text-ink'}`}>{value}</p>
+      <p className="eyebrow">{label}</p>
+      <p className={`fig text-[22px] font-medium leading-tight mt-0.5 ${tone ? toneText[tone] : 'text-ink'}`}>{value}</p>
       {sub && <p className="text-xs text-ink-soft mt-0.5">{sub}</p>}
     </div>
   );

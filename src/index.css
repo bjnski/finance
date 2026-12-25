@@ -10,17 +10,22 @@
 
   body {
     @apply bg-paper text-ink;
-    /* Money is columnar data — keep digits a fixed width so amounts line up. */
-    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+    line-height: 1.45;
+    /* Money is columnar data: keep digits a fixed width so amounts line up. */
+    font-variant-numeric: tabular-nums lining-nums;
     /* Clear the iOS home indicator when installed as a PWA. */
     padding-bottom: env(safe-area-inset-bottom);
   }
 
-  /* Uppercase mono eyebrow/label used across the statement UI. */
+  /* A small secondary label: sentence case, soft ink. */
   .eyebrow {
-    @apply font-mono uppercase text-ink-soft;
-    font-size: 10.5px;
-    letter-spacing: 0.16em;
+    @apply text-[13px] leading-snug text-ink-soft;
+  }
+
+  /* Section heading above a panel. */
+  .section-title {
+    @apply font-fig text-[22px] font-medium leading-tight text-ink;
   }
 
   /* Visible keyboard focus for controls that otherwise only style :hover.
@@ -28,7 +33,7 @@
   button:focus-visible,
   a:focus-visible,
   [tabindex]:focus-visible {
-    outline: 2px solid #23261d;
+    outline: 2px solid #123E33;
     outline-offset: 2px;
   }
 
@@ -37,7 +42,7 @@
   input[type='date'] {
     -webkit-appearance: none;
     appearance: none;
-    background-color: #fff;
+    background-color: transparent;
   }
   input[type='date']::-webkit-date-and-time-value {
     text-align: left;
@@ -50,12 +55,21 @@
 @layer utilities {
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
+    scrollbar-color: #CBD5C8 transparent;
+  }
+
+  /* Serif figures: lining and tabular so columns of amounts line up. */
+  .fig {
+    @apply font-fig;
+    font-variant-numeric: lining-nums tabular-nums;
   }
 
   /* Extends a sticky top bar's background up behind the status bar / notch. */
   .safe-top {
     padding-top: env(safe-area-inset-top);
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }
 

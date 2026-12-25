@@ -1,22 +1,24 @@
 import type { ReactNode } from 'react';
 
-// The white statement card used across the app, with an eyebrow title and an
-// optional note or action on the right.
-export function Panel({ title, aside, children, className = '' }: {
+// A section of a screen: a serif heading on the page, with an optional note or
+// action on its right, above a light panel holding the content.
+export function Panel({ title, aside, children, className = '', bare = false }: {
   title?: ReactNode;
   aside?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Content sits straight on the page, without the light panel. */
+  bare?: boolean;
 }) {
   return (
-    <section className={`bg-white rounded-lg border border-rule p-5 ${className}`}>
+    <section className={className}>
       {(title || aside) && (
-        <div className="flex items-baseline justify-between gap-3 mb-4">
-          {title && <h2 className="eyebrow">{title}</h2>}
-          {aside && <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-ink-soft text-right">{aside}</div>}
+        <div className="flex items-baseline justify-between gap-3 px-2 mb-2.5">
+          {title && <h2 className="section-title">{title}</h2>}
+          {aside && <div className="text-[13px] text-ink-soft text-right">{aside}</div>}
         </div>
       )}
-      {children}
+      {bare ? children : <div className="bg-panel rounded-2xl border border-rule-bold p-4 sm:p-5">{children}</div>}
     </section>
   );
 }
