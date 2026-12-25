@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { useAuth } from '@/hooks/useAuth';
 import { useHousehold } from '@/hooks/useHousehold';
@@ -6,22 +6,28 @@ import { UpdatePrompt } from '@/components/UpdatePrompt';
 import { Header, type ModalName } from '@/components/Header';
 import { Spinner } from '@/components/ui/Spinner';
 import { Dashboard } from '@/components/Dashboard';
-import { Analysis } from '@/components/Analysis';
 import { MonthSetup } from '@/components/MonthSetup';
 import { CategoryDrillDown } from '@/components/CategoryDrillDown';
-import { CategoryManager } from '@/components/CategoryManager';
-import { DataPortability } from '@/components/DataPortability';
 import { LoginScreen } from '@/components/LoginScreen';
 import { HouseholdSetup } from '@/components/HouseholdSetup';
-import { HouseholdModal } from '@/components/HouseholdModal';
 import { HistoryModal } from '@/components/HistoryModal';
-import { TransactionsModal } from '@/components/TransactionsModal';
-import { MerchantGraph } from '@/components/MerchantGraph';
-import { BankImport } from '@/components/BankImport';
+import { HouseholdDataProvider } from '@/context/HouseholdData';
 import { useMonthBudget } from '@/hooks/useMonthBudget';
 import { useRecentExpenses } from '@/hooks/useRecentExpenses';
 import { useSeenHistory } from '@/hooks/useSeenHistory';
 import { currentMonth } from '@/utils/format';
+
+// Loaded on first use: the Analysis tab (charts) and the menu's screens.
+const Analysis = lazy(() => import('@/components/Analysis').then((m) => ({ default: m.Analysis })));
+const CategoryManager = lazy(() => import('@/components/CategoryManager').then((m) => ({ default: m.CategoryManager })));
+const DataPortability = lazy(() => import('@/components/DataPortability').then((m) => ({ default: m.DataPortability })));
+const HouseholdModal = lazy(() => import('@/components/HouseholdModal').then((m) => ({ default: m.HouseholdModal })));
+const TransactionsModal = lazy(() => import('@/components/TransactionsModal').then((m) => ({ default: m.TransactionsModal })));
+const MerchantGraph = lazy(() => import('@/components/MerchantGraph').then((m) => ({ default: m.MerchantGraph })));
+const BankImport = lazy(() => import('@/components/BankImport').then((m) => ({ default: m.BankImport })));
+
+type View = 'overview' | 'analysis';
+const VIEW_KEY = 'view';
 
 function TabButton({ active, onClick, children }: {
   active: boolean; onClick: () => void; children: React.ReactNode;
@@ -29,6 +35,7 @@ function TabButton({ active, onClick, children }: {
   return (
     <button
       onClick={onClick}
+      aria-pressed={active}
       className={`flex-1 py-1.5 font-mono text-xs uppercase tracking-wider transition-colors ${
         active ? 'bg-ink text-paper' : 'text-ink-soft hover:text-ink'
       }`}
@@ -50,14 +57,19 @@ function AppContent({
   onSignOut: () => void;
 }) {
   const [month, setMonth] = useState(currentMonth);
-  const { budget } = useMonthBudget(month);
+  const { budget, saveBudget } = useMonthBudget(month);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [modal, setModal] = useState<ModalName | null>(null);
   const [historyThreshold, setHistoryThreshold] = useState(0);
-  const [view, setView] = useState<'overview' | 'analysis'>('overview');
+  const [view, setViewState] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'analysis' ? 'analysis' : 'overview'));
 
   const recent = useRecentExpenses();
   const { unseenCount, lastSeenAt, markAllSeen } = useSeenHistory(recent, user.uid);
+
+  function setView(next: View) {
+    setViewState(next);
+    localStorage.setItem(VIEW_KEY, next);
+  }
 
   function openModal(name: ModalName) {
     if (name === 'history') {
@@ -69,7 +81,7 @@ function AppContent({
   const closeModal = () => setModal(null);
 
   return (
-    <>
+    <HouseholdDataProvider month={month}>
       <Header
         month={month}
         onMonthChange={setMonth}
@@ -80,7 +92,7 @@ function AppContent({
 
       <main className="max-w-6xl mx-auto px-4 py-6">
         {budget === undefined ? (
-<Spinner height="h-64" />
+          <Spinner height="h-64" />
         ) : budget === null ? (
           <MonthSetup month={month} />
         ) : (
@@ -93,11 +105,14 @@ function AppContent({
               <Dashboard
                 month={month}
                 budget={budget}
+                onSaveBudget={saveBudget}
                 onSelectCategory={setSelectedCategoryId}
                 onManageCategories={() => openModal('categories')}
               />
             ) : (
-              <Analysis month={month} budget={budget} />
+              <Suspense fallback={<Spinner height="h-64" />}>
+                <Analysis month={month} budget={budget} />
+              </Suspense>
             )}
           </div>
         )}
@@ -110,23 +125,25 @@ function AppContent({
           onClose={() => setSelectedCategoryId(null)}
         />
       )}
-      {modal === 'categories' && (
-        <CategoryManager
-          onClose={closeModal}
-          spendable={budget ? budget.income - budget.savingsGoal : undefined}
-        />
-      )}
-      {modal === 'dataPortability' && <DataPortability onClose={closeModal} />}
-      {modal === 'household' && (
-        <HouseholdModal uid={user.uid} members={members} onAddMember={addMember} onClose={closeModal} />
-      )}
       {modal === 'history' && (
         <HistoryModal recent={recent} currentUid={user.uid} seenThreshold={historyThreshold} onClose={closeModal} />
       )}
-      {modal === 'transactions' && <TransactionsModal onClose={closeModal} />}
-      {modal === 'merchantGraph' && <MerchantGraph onClose={closeModal} />}
-      {modal === 'bankImport' && <BankImport onClose={closeModal} />}
-    </>
+      <Suspense fallback={null}>
+        {modal === 'categories' && (
+          <CategoryManager
+            onClose={closeModal}
+            spendable={budget ? budget.income - budget.savingsGoal : undefined}
+          />
+        )}
+        {modal === 'dataPortability' && <DataPortability onClose={closeModal} />}
+        {modal === 'household' && (
+          <HouseholdModal uid={user.uid} members={members} onAddMember={addMember} onClose={closeModal} />
+        )}
+        {modal === 'transactions' && <TransactionsModal onClose={closeModal} />}
+        {modal === 'merchantGraph' && <MerchantGraph onClose={closeModal} />}
+        {modal === 'bankImport' && <BankImport onClose={closeModal} />}
+      </Suspense>
+    </HouseholdDataProvider>
   );
 }
 

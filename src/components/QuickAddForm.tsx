@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCategories } from '@/hooks/useCategories';
-import { useExpenses } from '@/hooks/useExpenses';
-import { useExpensesInRange } from '@/hooks/useExpensesInRange';
 import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
+import { useHouseholdData } from '@/context/householdDataContext';
+import { addExpense } from '@/db/expenses';
 import { DuplicateCheckDialog } from '@/components/DuplicateCheckDialog';
 import { defaultDateForMonth, formatDotDate, monthDateBounds, formatMKD, prevMonth, nextMonth } from '@/utils/format';
 import { findLikelyDuplicate, type Candidate } from '@/utils/reconcile';
@@ -19,11 +19,14 @@ const underline = 'w-full bg-transparent border-0 border-b border-rule-bold px-0
 
 export function QuickAddForm({ month }: QuickAddFormProps) {
   const { categories, getCategoryById } = useCategories();
-  const { expenses, addExpense } = useExpenses(month);
   const { graph, rememberMerchant } = useKnowledgeGraph();
+  const { forMonth } = useHouseholdData();
+  const expenses = forMonth(month).all;
   // Neighbouring months too: a duplicate can sit a few days across a month boundary.
-  const nearbyMonths = useMemo(() => [prevMonth(month), month, nextMonth(month)], [month]);
-  const { expenses: nearbyExpenses } = useExpensesInRange(nearbyMonths);
+  const nearbyExpenses = useMemo(
+    () => [prevMonth(month), month, nextMonth(month)].flatMap((m) => forMonth(m).all),
+    [forMonth, month],
+  );
 
   const [amount, setAmount] = useState('');
   const [categoryId, setCategoryId] = useState('');

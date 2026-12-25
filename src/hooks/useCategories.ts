@@ -1,22 +1,16 @@
-import { useState, useEffect } from 'react';
 import {
-  collection, query, orderBy, where, onSnapshot,
+  collection, query, where,
   addDoc, updateDoc, deleteDoc, doc, getDocs, deleteField, type WriteBatch,
 } from 'firebase/firestore';
 import { firestore } from '@/db/firebase';
 import { HOUSEHOLD_ID } from '@/config/household';
 import type { Category } from '@/db/types';
 import { commitInChunks } from '@/db/batch';
+import { useHouseholdData } from '@/context/householdDataContext';
 
+// The household's categories (from the shared listener) and their writes.
 export function useCategories() {
-  const [categories, setCategories] = useState<Category[]>([]);
-
-  useEffect(() => {
-    const q = query(collection(firestore, 'households', HOUSEHOLD_ID, 'categories'), orderBy('name'));
-    return onSnapshot(q, (snap) => {
-      setCategories(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Category)));
-    });
-  }, []);
+  const { categories, categoryById, categoryName } = useHouseholdData();
 
   async function addCategory(name: string) {
     await addDoc(collection(firestore, 'households', HOUSEHOLD_ID, 'categories'), {
@@ -56,8 +50,8 @@ export function useCategories() {
   }
 
   function getCategoryById(id: string): Category | undefined {
-    return categories.find((c) => c.id === id);
+    return categoryById.get(id);
   }
 
-  return { categories, addCategory, renameCategory, deleteCategory, getCategoryById, setCategoryLimit };
+  return { categories, addCategory, renameCategory, deleteCategory, getCategoryById, categoryName, setCategoryLimit };
 }

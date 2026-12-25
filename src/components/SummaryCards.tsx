@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { formatMKD, isCurrentMonth, daysInMonth, currentDayOfMonth } from '@/utils/format';
-import { useMonthBudget } from '@/hooks/useMonthBudget';
 import type { Budget } from '@/db/types';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -8,10 +7,10 @@ interface SummaryCardsProps {
   budget: Budget;
   totalSpent: number;
   month: string;
+  onSave: (income: number, savingsGoal: number) => Promise<void>;
 }
 
-export function SummaryCards({ budget, totalSpent, month }: SummaryCardsProps) {
-  const { saveBudget } = useMonthBudget(month);
+export function SummaryCards({ budget, totalSpent, month, onSave }: SummaryCardsProps) {
   const [editing, setEditing] = useState(false);
   const [income, setIncome] = useState(String(budget.income));
   const [savingsGoal, setSavingsGoal] = useState(String(budget.savingsGoal));
@@ -41,7 +40,7 @@ export function SummaryCards({ budget, totalSpent, month }: SummaryCardsProps) {
     if (isNaN(inc) || inc < 0) { setError('Invalid income.'); return; }
     if (isNaN(sav) || sav < 0) { setError('Invalid savings goal.'); return; }
     if (sav > inc) { setError('Savings goal cannot exceed income.'); return; }
-    saveBudget(Math.round(inc), Math.round(sav));
+    onSave(Math.round(inc), Math.round(sav)).catch((err) => console.error('Failed to save budget', err));
     setEditing(false);
     setError('');
   }

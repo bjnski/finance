@@ -1,5 +1,5 @@
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Cell, ResponsiveContainer } from 'recharts';
-import { useExpensesInRange } from '@/hooks/useExpensesInRange';
+import { useHouseholdData } from '@/context/householdDataContext';
 import { formatMKD, formatMonthShort, formatMonthLabel, recentMonths } from '@/utils/format';
 
 const MONTHS_BACK = 6;
@@ -10,7 +10,8 @@ interface SpendingTrendProps {
 
 export function SpendingTrend({ month }: SpendingTrendProps) {
   const months = recentMonths(MONTHS_BACK, month);
-  const { expenses, loading } = useExpensesInRange(months);
+  const { forMonth, expensesLoading: loading } = useHouseholdData();
+  const expenses = months.flatMap((m) => forMonth(m).all);
 
   const totalByMonth = new Map<string, number>(months.map((m) => [m, 0]));
   for (const e of expenses) {

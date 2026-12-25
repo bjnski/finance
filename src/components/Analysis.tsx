@@ -1,5 +1,5 @@
-import { useExpenses } from '@/hooks/useExpenses';
 import { useCategories } from '@/hooks/useCategories';
+import { useHouseholdData } from '@/context/householdDataContext';
 import { formatMKD, formatShortDate, formatMonthLabel, prevMonth } from '@/utils/format';
 import { SpendingTrend } from './SpendingTrend';
 import { SavingsTracker } from './SavingsTracker';
@@ -11,8 +11,9 @@ interface AnalysisProps {
 }
 
 export function Analysis({ month, budget }: AnalysisProps) {
-  const { expenses } = useExpenses(month);
-  const { expenses: prevExpenses } = useExpenses(prevMonth(month));
+  const { forMonth } = useHouseholdData();
+  const expenses = forMonth(month).all;
+  const prevExpenses = forMonth(prevMonth(month)).all;
   const { getCategoryById } = useCategories();
 
   if (expenses.length === 0) {

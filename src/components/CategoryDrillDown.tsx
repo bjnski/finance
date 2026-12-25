@@ -3,8 +3,9 @@ import { Modal } from './Modal';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ProgressBar } from './ui/ProgressBar';
 import { sumAmounts } from '@/utils/aggregate';
-import { useExpenses } from '@/hooks/useExpenses';
 import { useCategories } from '@/hooks/useCategories';
+import { useHouseholdData } from '@/context/householdDataContext';
+import { deleteExpense, updateExpense } from '@/db/expenses';
 import { formatMKD, formatShortDate, formatMonthLabel } from '@/utils/format';
 import type { Category, Expense } from '@/db/types';
 
@@ -25,7 +26,7 @@ interface EditState {
 }
 
 export function CategoryDrillDown({ categoryId, month, onClose }: CategoryDrillDownProps) {
-  const { expenses, updateExpense, deleteExpense } = useExpenses(month);
+  const expenses = useHouseholdData().forMonth(month).all;
   const { categories, getCategoryById } = useCategories();
 
   const [sortField, setSortField] = useState<SortField>('date');
@@ -188,7 +189,7 @@ export function CategoryDrillDown({ categoryId, month, onClose }: CategoryDrillD
 
       {deleteTargetId !== null && (
         <ConfirmDialog message="Delete this expense? This cannot be undone." confirmLabel="Delete"
-          onConfirm={() => { deleteExpense(deleteTargetId); setDeleteTargetId(null); }}
+          onConfirm={() => { deleteExpense(deleteTargetId).catch((err) => console.error('Failed to delete expense', err)); setDeleteTargetId(null); }}
           onCancel={() => setDeleteTargetId(null)} />
       )}
     </>

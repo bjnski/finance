@@ -1,6 +1,5 @@
 import { ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, ReferenceLine, Cell, ResponsiveContainer } from 'recharts';
-import { useExpensesInRange } from '@/hooks/useExpensesInRange';
-import { useAllBudgets } from '@/hooks/useAllBudgets';
+import { useHouseholdData } from '@/context/householdDataContext';
 import { formatMKD, formatMonthShort, formatMonthLabel, recentMonths } from '@/utils/format';
 
 const MONTHS_BACK = 6;
@@ -15,8 +14,8 @@ interface SavingsTrackerProps {
 // on its own.
 export function SavingsTracker({ month }: SavingsTrackerProps) {
   const months = recentMonths(MONTHS_BACK, month);
-  const { expenses, loading } = useExpensesInRange(months);
-  const budgets = useAllBudgets();
+  const { forMonth, expensesLoading: loading, budgets } = useHouseholdData();
+  const expenses = months.flatMap((m) => forMonth(m).all);
 
   const spentByMonth = new Map<string, number>(months.map((m) => [m, 0]));
   for (const e of expenses) {

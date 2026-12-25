@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect } from 'react';
 import {
-  collection, doc, getDocs, onSnapshot, query, serverTimestamp, where, type WriteBatch,
+  collection, doc, getDocs, query, serverTimestamp, where, type WriteBatch,
 } from 'firebase/firestore';
 import { firestore } from '@/db/firebase';
 import { HOUSEHOLD_ID } from '@/config/household';
 import { commitInChunks, type BatchOp } from '@/db/batch';
-import type { Category, KgEdge, KgNode, KgNodeType, KgRel, KgSource } from '@/db/types';
+import type { Category, KgNode, KgNodeType, KgRel, KgSource } from '@/db/types';
 import { merchantKey } from '@/utils/merchant';
-import { aliasId, buildGraphIndex, edgeId, type GraphFile } from '@/utils/graph';
+import { aliasId, edgeId, type GraphFile } from '@/utils/graph';
+import { useHouseholdData } from '@/context/householdDataContext';
 
 const col = (name: string) => collection(firestore, 'households', HOUSEHOLD_ID, name);
 const nodeRef = (id: string) => doc(col('kgNodes'), id);
@@ -72,25 +73,16 @@ async function migrateMerchantMemory() {
   await commitInChunks(ops);
 }
 
+// The merchant graph (from the shared listener) and its writes.
 export function useKnowledgeGraph() {
-  const [nodes, setNodes] = useState<KgNode[] | undefined>(undefined);
-  const [edges, setEdges] = useState<KgEdge[] | undefined>(undefined);
+  const { graph, graphLoading } = useHouseholdData();
 
   useEffect(() => {
-    const unsubNodes = onSnapshot(col('kgNodes'), (snap) => {
-      setNodes(snap.docs.map((d) => ({ id: d.id, ...d.data() } as KgNode)));
-    });
-    const unsubEdges = onSnapshot(col('kgEdges'), (snap) => {
-      setEdges(snap.docs.map((d) => ({ id: d.id, ...d.data() } as KgEdge)));
-    });
     migrateMerchantMemory().catch((err) => {
       migrationStarted = false;
       console.warn('Merchant memory migration skipped', err);
     });
-    return () => { unsubNodes(); unsubEdges(); };
   }, []);
-
-  const graph = useMemo(() => buildGraphIndex(nodes ?? [], edges ?? []), [nodes, edges]);
 
   const run = (fill: BatchOp) => commitInChunks([fill]);
 
@@ -304,7 +296,7 @@ export function useKnowledgeGraph() {
 
   return {
     graph,
-    loading: nodes === undefined || edges === undefined,
+    loading: graphLoading,
     createChain,
     createShop,
     addAlias,
