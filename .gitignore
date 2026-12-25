@@ -8,3 +8,6 @@ dist
 # receipt-server (home PC)
 receipt-server/.env
 receipt-server/logs/
+
+# IDE
+.idea/
