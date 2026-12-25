@@ -14,6 +14,7 @@ import { learnCategories, type CategoryGuess } from '@/utils/categoryGuess';
 import { merchantKey, shopName } from '@/utils/merchant';
 import { formatDotDate as formatDate, formatMKD, formatShortDate, nextMonth, prevMonth } from '@/utils/format';
 import type { Expense } from '@/db/types';
+import { useHouseholdData } from '@/context/householdDataContext';
 
 interface BankImportProps {
   onClose: () => void;
@@ -23,6 +24,7 @@ type Phase = 'pick' | 'reading' | 'review' | 'saving' | 'done';
 type Decision = 'link' | 'add' | 'skip';
 
 const select = 'h-8 text-[13px] border border-rule-bold rounded-lg px-2 bg-panel text-ink focus:outline-none focus:border-note max-w-[10.5rem]';
+const OWNER_KEY = 'finance.statementOwner';
 const KIND_LABEL = { atm: 'Cash withdrawal', transfer: 'Transfer', fee: 'Bank fee', purchase: 'Purchase' } as const;
 
 const expensesCol = () => collection(firestore, 'households', HOUSEHOLD_ID, 'expenses');
@@ -65,6 +67,19 @@ export function BankImport({ onClose }: BankImportProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [categoryOf, setCategoryOf] = useState<Map<string, string>>(new Map());
   const [guesses, setGuesses] = useState<Map<string, CategoryGuess>>(new Map());
+  const [likelyOf, setLikelyOf] = useState<Map<string, string[]>>(new Map()); // places used for more than one category
+  // Whose card the statement is from: their habits guide the categories, and
+  // the new entries are added as theirs. '' is a joint account.
+  const { expenses: loaded } = useHouseholdData();
+  const people = useMemo(() => {
+    const m = new Map<string, string>();
+    const me = auth.currentUser;
+    if (me) m.set(me.uid, (me.displayName ?? me.email ?? 'Me').split(' ')[0]);
+    for (const e of loaded) if (e.createdBy && e.createdByName && !m.has(e.createdBy)) m.set(e.createdBy, e.createdByName.split(' ')[0]);
+    return m;
+  }, [loaded]);
+  const [owner, setOwner] = useState<string>(() => localStorage.getItem(OWNER_KEY) ?? auth.currentUser?.uid ?? '');
+  const chooseOwner = (uid: string) => { setOwner(uid); localStorage.setItem(OWNER_KEY, uid); };
   const [rememberShops, setRememberShops] = useState(true);
   const [useBankAmount, setUseBankAmount] = useState<Set<string>>(new Set());
   const [summary, setSummary] = useState('');
@@ -116,16 +131,23 @@ export function BankImport({ onClose }: BankImportProps) {
       }
       const [expenses, history] = await Promise.all([fetchExpenses(monthsAround(debits)), fetchExpenses()]);
       const { results: res, unmatchedExpenses } = reconcile(debits, expenses, graph);
-      const guess = learnCategories(history, graph);
+      const learner = learnCategories(history, graph);
       const known = (id: string) => !!getCategoryById(id);
 
       const cats = new Map<string, string>();
       const found = new Map<string, CategoryGuess>();
+      const split = new Map<string, string[]>();
       const sel = new Set<string>();
       for (const r of res) {
         if (r.status !== 'missing' && r.status !== 'unsure') continue;
-        const g = guess(bankText(r.row), known);
-        if (g) { found.set(r.row.id, g); cats.set(r.row.id, g.categoryId); }
+        const row = debits.find((d) => d.id === r.row.id);
+        const { pick, likely } = learner.suggest(bankText(r.row), {
+          who: owner || null,
+          amount: r.row.amount,
+          paidAt: row?.time ? new Date(`${row.date}T${row.time}`) : null,
+        }, known);
+        if (pick) { found.set(r.row.id, pick); cats.set(r.row.id, pick.categoryId); }
+        else if (likely.length >= 2) split.set(r.row.id, likely.slice(0, 2));
         const kind = debits.find((d) => d.id === r.row.id)?.kind;
         if (r.status === 'missing' && kind === 'purchase' && !graph.resolve(bankText(r.row))?.notSpending) sel.add(r.row.id);
       }
@@ -135,6 +157,7 @@ export function BankImport({ onClose }: BankImportProps) {
       setCashEntries(unmatchedExpenses);
       setCategoryOf(cats);
       setGuesses(found);
+      setLikelyOf(split);
       setSelected(sel);
       setDecisions(new Map());
       setUseBankAmount(new Set());
@@ -155,6 +178,10 @@ export function BankImport({ onClose }: BankImportProps) {
   async function save() {
     setPhase('saving');
     const user = auth.currentUser;
+    // New entries are added as the statement owner's; a joint statement's as yours.
+    const addedBy = owner && people.has(owner) && owner !== user?.uid
+      ? { createdBy: owner, createdByName: people.get(owner)! }
+      : { createdBy: user?.uid ?? null, createdByName: user?.displayName ?? user?.email ?? null };
     const ops: BatchOp[] = [];
     const remembered = new Map<string, string | undefined>(); // shop name key → shop, so repeats share one shop
     let newShops = 0;
@@ -193,8 +220,7 @@ export function BankImport({ onClose }: BankImportProps) {
         month: row.date.slice(0, 7),
         bankRef: r.ref,
         ...(shopId ? { shopId } : {}),
-        createdBy: user?.uid ?? null,
-        createdByName: user?.displayName ?? user?.email ?? null,
+        ...addedBy,
         createdAt: serverTimestamp(),
       }));
     }
@@ -246,6 +272,24 @@ export function BankImport({ onClose }: BankImportProps) {
                 are recognised and linked, the rest get a category from how you file your own entries, and you see everything on one
                 screen before anything is saved.
               </p>
+              {people.size > 1 && (
+                <fieldset>
+                  <legend className="text-sm text-ink mb-2">Whose statement is it?</legend>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[...people, ['', 'Joint account'] as const].map(([uid, name]) => (
+                      <button
+                        key={uid || 'joint'} type="button" aria-pressed={owner === uid} onClick={() => chooseOwner(uid)}
+                        className={`h-9 rounded-lg border px-3 text-sm transition-colors ${owner === uid ? 'border-note bg-note text-white' : 'border-rule-bold text-ink hover:border-note'}`}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-1.5 text-xs text-ink-soft">
+                    {owner ? `Categories follow how ${people.get(owner) ?? 'they'} usually files, and new payments are added as theirs.` : 'Categories follow how the household files.'}
+                  </p>
+                </fieldset>
+              )}
               <input ref={fileInput} type="file" accept="application/pdf,.pdf" onChange={handleFile} className="hidden" />
               <button
                 onClick={() => fileInput.current?.click()} disabled={phase === 'reading'}
@@ -307,7 +351,7 @@ export function BankImport({ onClose }: BankImportProps) {
                         </div>
                         {d === 'add' && (
                           <div className="mt-2">
-                            <CategoryPick id={r.row.id} value={categoryOf.get(r.row.id) ?? ''} onChange={setCategory} categories={categories} guess={guesses.get(r.row.id)} />
+                            <CategoryPick id={r.row.id} value={categoryOf.get(r.row.id) ?? ''} onChange={setCategory} categories={categories} guess={guesses.get(r.row.id)} likely={likelyOf.get(r.row.id)} />
                           </div>
                         )}
                       </div>
@@ -323,7 +367,7 @@ export function BankImport({ onClose }: BankImportProps) {
                     key={r.row.id} result={r} tag={tagOf(r)}
                     checked={selected.has(r.row.id)} onCheck={() => setSelected((s) => toggle(s, r.row.id))}
                   >
-                    <CategoryPick id={r.row.id} value={categoryOf.get(r.row.id) ?? ''} onChange={setCategory} categories={categories} guess={guesses.get(r.row.id)} required={selected.has(r.row.id)} />
+                    <CategoryPick id={r.row.id} value={categoryOf.get(r.row.id) ?? ''} onChange={setCategory} categories={categories} guess={guesses.get(r.row.id)} likely={likelyOf.get(r.row.id)} required={selected.has(r.row.id)} />
                   </AddRow>
                 ))}
               </Section>
@@ -333,7 +377,7 @@ export function BankImport({ onClose }: BankImportProps) {
                   {otherMissing.map((r) => (
                     <AddRow key={r.row.id} result={r} tag={tagOf(r)} checked={selected.has(r.row.id)} onCheck={() => setSelected((s) => toggle(s, r.row.id))}>
                       {selected.has(r.row.id) && (
-                        <CategoryPick id={r.row.id} value={categoryOf.get(r.row.id) ?? ''} onChange={setCategory} categories={categories} guess={guesses.get(r.row.id)} required />
+                        <CategoryPick id={r.row.id} value={categoryOf.get(r.row.id) ?? ''} onChange={setCategory} categories={categories} guess={guesses.get(r.row.id)} likely={likelyOf.get(r.row.id)} required />
                       )}
                     </AddRow>
                   ))}
@@ -477,17 +521,27 @@ function AddRow({ result, tag, checked, onCheck, children }: {
   );
 }
 
-function CategoryPick({ id, value, onChange, categories, guess, required }: {
+function CategoryPick({ id, value, onChange, categories, guess, likely, required }: {
   id: string;
   value: string;
   onChange: (id: string, v: string) => void;
   categories: { id?: string; name: string }[];
   guess?: CategoryGuess;
+  likely?: string[]; // a place filed under more than one category: offer those as taps
   required?: boolean;
 }) {
   const showGuess = guess && value === guess.categoryId;
+  const options = (likely ?? []).map((c) => categories.find((x) => x.id === c)).filter((c): c is { id?: string; name: string } => !!c);
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {options.length >= 2 && options.map((c) => (
+        <button
+          key={c.id} type="button" aria-pressed={value === c.id} onClick={() => onChange(id, c.id!)}
+          className={`h-9 rounded-lg border px-3 text-sm transition-colors ${value === c.id ? 'border-note bg-note text-white' : 'border-rule-bold text-ink hover:border-note'}`}
+        >
+          {c.name}
+        </button>
+      ))}
       <select
         value={value} onChange={(e) => onChange(id, e.target.value)} aria-label="Category"
         className={`${select} ${required && !value ? 'border-debit text-debit' : ''}`}
@@ -497,7 +551,8 @@ function CategoryPick({ id, value, onChange, categories, guess, required }: {
       </select>
       {showGuess && (
         <span className="text-xs text-ink-soft">
-          {guess.basis === 'shop' ? 'from the shop' : `guessed from “${guess.words.slice(0, 2).join('”, “')}”`}
+          {guess.basis === 'shop' ? 'from the shop'
+            : `guessed from “${guess.words.slice(0, 2).join('”, “')}”${guess.reasons.length ? `, ${guess.reasons.join(', ')}` : ''}`}
         </span>
       )}
     </div>

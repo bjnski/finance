@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCategories } from '@/hooks/useCategories';
 import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
 import { useHouseholdData } from '@/context/householdDataContext';
@@ -8,6 +8,8 @@ import { defaultDateForMonth, formatDotDate, formatShortDate, monthDateBounds, f
 import { findLikelyDuplicate, type Candidate } from '@/utils/reconcile';
 import type { Expense } from '@/db/types';
 import { sumAmounts } from '@/utils/aggregate';
+import { learnCategories, type CategoryGuess } from '@/utils/categoryGuess';
+import { auth } from '@/db/firebase';
 import { receiptScanEnabled, scanReceipt, warmReceiptModel, checkReceiptServer, type ReceiptServerStatus } from '@/utils/receiptScan';
 
 interface QuickAddFormProps {
@@ -36,10 +38,13 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
     [forMonth, month],
   );
 
+  const uid = auth.currentUser?.uid ?? null;
+  const learner = useMemo(() => learnCategories(allLoaded, graph), [allLoaded, graph]);
+  const known = useCallback((id: string) => !!getCategoryById(id), [getCategoryById]);
+
   const [amount, setAmount] = useState('');
-  const [categoryId, setCategoryId] = useState('');
+  const [chosenId, setChosenId] = useState(''); // the category tapped, or set from a receipt
   const [description, setDescription] = useState('');
-  const [categoryAuto, setCategoryAuto] = useState(false); // category was filled in from the memo's shop
   const [date, setDate] = useState(defaultDateForMonth(month));
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
@@ -107,11 +112,11 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
       setAmount(String(result.amount));
       setScannedMerchant(result.merchant);
 
-      // The category the shop is filed under in the graph wins over the model's guess.
-      const known = graph.resolve(result.merchant);
-      const rememberedCat = known?.categoryId ? getCategoryById(known.categoryId) : undefined;
+      // How the household files this shop wins over the model's guess.
+      const filed = result.merchant && learner.suggest(result.merchant, { who: uid, amount: result.amount, paidAt: result.date === todayISO() ? new Date() : null }, known).pick;
+      const rememberedCat = filed ? getCategoryById(filed.categoryId) : undefined;
       const scannedCategoryId = rememberedCat?.id ?? result.categoryId;
-      if (scannedCategoryId) { setCategoryId(scannedCategoryId); setCategoryAuto(false); }
+      if (scannedCategoryId) setChosenId(scannedCategoryId);
       const memo = [result.merchant, result.summary].filter(Boolean).join(': ');
       if (memo) setDescription(memo.slice(0, 200));
 
@@ -125,7 +130,7 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
       } else if (result.date) {
         notes.push(`Receipt is dated ${result.date}, outside this month, so the date was left as is.`);
       }
-      if (rememberedCat) notes.push(`${rememberedCat.name}, as filed for ${known!.shop.label}.`);
+      if (rememberedCat) notes.push(`${rememberedCat.name}, as you usually file ${result.merchant}.`);
       if (!scannedCategoryId) notes.push('Pick a category.');
       setScanNote(notes.join(' '));
     } catch (err) {
@@ -136,24 +141,22 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
     }
   }
 
-  // The shop the memo names, if Shops & rules knows it.
-  const memoHit = graph.resolve(description);
-  const memoShop = memoHit?.shop;
-  const memoCategory = memoHit?.categoryId ? getCategoryById(memoHit.categoryId) : undefined;
-
-  // Typing a known shop fills in its category, unless you've picked one yourself.
-  function handleMemo(value: string) {
-    setDescription(value);
-    const hit = graph.resolve(value);
-    const shopCategory = hit?.categoryId && getCategoryById(hit.categoryId) ? hit.categoryId : undefined;
-    if (shopCategory && (!categoryId || categoryAuto)) {
-      setCategoryId(shopCategory);
-      setCategoryAuto(true);
-    } else if (!shopCategory && categoryAuto) {
-      setCategoryId(''); // the memo no longer names that shop
-      setCategoryAuto(false);
-    }
-  }
+  // A category suggested from how you file things: the memo's words, who is
+  // entering, the amount, and for today's entries whether it's working hours.
+  const memoShop = graph.resolve(description)?.shop;
+  const suggestion = useMemo(() => {
+    const num = parseFloat(amount);
+    return learner.suggest(description, {
+      who: uid,
+      amount: isNaN(num) ? undefined : num,
+      paidAt: date === todayISO() ? new Date() : null,
+    }, known);
+  }, [learner, description, amount, date, uid, known]);
+  const pick = suggestion.pick;
+  const likely = suggestion.likely.map((id) => getCategoryById(id)).filter((c): c is NonNullable<typeof c> => !!c);
+  // A category you tapped wins; otherwise the suggestion, when it's sure.
+  const categoryId = chosenId || pick?.categoryId || '';
+  const isSuggested = !chosenId && !!pick;
 
   // Warn if the entered amount would push the chosen category over its monthly limit.
   const selectedCat = categoryId ? getCategoryById(categoryId) : undefined;
@@ -167,12 +170,11 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
     return `This puts ${selectedCat.name} at ${formatMKD(projected)}, over its ${formatMKD(selectedCat.monthlyLimit)} limit.`;
   })();
 
-  const isDirty = amount !== '' || categoryId !== '' || description !== '' || date !== defaultDateForMonth(month) || !!scanNote || !!error;
+  const isDirty = amount !== '' || chosenId !== '' || description !== '' || date !== defaultDateForMonth(month) || !!scanNote || !!error;
 
   function clearForm() {
     setAmount('');
-    setCategoryId('');
-    setCategoryAuto(false);
+    setChosenId('');
     setDescription('');
     setDate(defaultDateForMonth(month));
     setError('');
@@ -223,7 +225,7 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
     setScanNote('');
     setAmount('');
     setDescription('');
-    setCategoryAuto(false);
+    setChosenId('');
     setSuccess(true);
     setTimeout(() => setSuccess(false), 1500);
 
@@ -236,14 +238,18 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
     }
   }
 
-  // Category chips: the most used first, the rest behind "More".
+  // Category chips: the categories the memo points to, then the ones you use
+  // most (or the household, until you have a few entries of your own), the
+  // rest behind "More".
   const usage = useMemo(() => {
+    const mine = uid ? allLoaded.filter((e) => e.createdBy === uid) : [];
     const counts = new Map<string, number>();
-    for (const e of allLoaded) counts.set(e.categoryId, (counts.get(e.categoryId) ?? 0) + 1);
+    for (const e of mine.length >= 10 ? mine : allLoaded) counts.set(e.categoryId, (counts.get(e.categoryId) ?? 0) + 1);
     return counts;
-  }, [allLoaded]);
+  }, [allLoaded, uid]);
   const byUse = [...categories].sort((a, b) => (usage.get(b.id!) ?? 0) - (usage.get(a.id!) ?? 0) || a.name.localeCompare(b.name));
-  const chips = showAllCategories ? byUse : byUse.slice(0, TOP_CHIPS);
+  const ordered = [...new Set([...likely.slice(0, 2), ...byUse])];
+  const chips = showAllCategories ? ordered : ordered.slice(0, TOP_CHIPS);
   if (selectedCat && !chips.includes(selectedCat)) chips.push(selectedCat);
 
   return (
@@ -279,26 +285,16 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
           <div className="mt-4">
             <label htmlFor="entry-memo" className="sr-only">What was it?</label>
             <input
-              id="entry-memo" type="text" value={description} onChange={(e) => handleMemo(e.target.value)}
+              id="entry-memo" type="text" value={description} onChange={(e) => setDescription(e.target.value)}
               placeholder="What was it? e.g. Ramstore" maxLength={200}
               className="w-full border-0 border-b border-rule-bold bg-transparent px-0 py-2 text-ink placeholder:text-[#8D9992] focus:border-note focus:outline-none transition-colors"
             />
-            {memoShop && (
-              <p className="mt-1.5 text-xs text-ink-soft">
-                {memoCategory && memoCategory.id === categoryId ? (
-                  <><span className="text-note">✓</span> {memoShop.label}, filed under {memoCategory.name}</>
-                ) : memoCategory ? (
-                  <>
-                    {memoShop.label} is filed under {memoCategory.name}.{' '}
-                    <button type="button" onClick={() => { setCategoryId(memoCategory.id!); setCategoryAuto(false); }} className="font-medium text-note underline">
-                      Use {memoCategory.name}
-                    </button>
-                  </>
-                ) : (
-                  <>{memoShop.label} has no category yet in Shops &amp; rules.</>
-                )}
-              </p>
-            )}
+            <SuggestionHint
+              pick={pick} isSuggested={isSuggested} chosenId={chosenId} likely={likely} memo={description.trim()}
+              shopWithoutCategory={memoShop && !graph.resolve(description)?.categoryId ? memoShop.label : undefined}
+              categoryName={(id) => getCategoryById(id)?.name ?? ''}
+              onUse={(id) => setChosenId(id)}
+            />
           </div>
 
           <fieldset className="mt-4">
@@ -307,7 +303,7 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
               {chips.map((c) => (
                 <button
                   key={c.id} type="button" aria-pressed={c.id === categoryId}
-                  onClick={() => { setCategoryId(c.id === categoryId ? '' : c.id!); setCategoryAuto(false); }}
+                  onClick={() => setChosenId(c.id === chosenId ? '' : c.id!)}
                   className={`h-9 rounded-lg border px-3 text-sm transition-colors ${
                     c.id === categoryId ? 'border-note bg-note text-white' : 'border-rule-bold text-ink hover:border-note'
                   }`}
@@ -380,3 +376,36 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
 }
 
 type NewEntry = Pick<Expense, 'amount' | 'categoryId' | 'description' | 'date'>;
+
+// The line under the memo saying why a category was picked, or that this
+// place has gone under more than one and you should choose.
+function SuggestionHint({ pick, isSuggested, chosenId, likely, memo, shopWithoutCategory, categoryName, onUse }: {
+  pick: CategoryGuess | null;
+  isSuggested: boolean;
+  chosenId: string;
+  likely: { id?: string; name: string }[];
+  memo: string;
+  shopWithoutCategory?: string;
+  categoryName: (id: string) => string;
+  onUse: (id: string) => void;
+}) {
+  if (pick && isSuggested) {
+    const why = pick.basis === 'shop'
+      ? `as filed for ${pick.words[0]}`
+      : pick.reasons.length ? pick.reasons.join(', ') : `as you usually file “${pick.words[0]}”`;
+    return <p className="mt-1.5 text-xs text-ink-soft"><span className="text-note">✓</span> {categoryName(pick.categoryId)}: {why}</p>;
+  }
+  if (pick && chosenId && chosenId !== pick.categoryId) {
+    return (
+      <p className="mt-1.5 text-xs text-ink-soft">
+        Usually {categoryName(pick.categoryId)} here.{' '}
+        <button type="button" onClick={() => onUse(pick.categoryId)} className="font-medium text-note underline">Use {categoryName(pick.categoryId)}</button>
+      </p>
+    );
+  }
+  if (!pick && !chosenId && likely.length >= 2 && memo) {
+    return <p className="mt-1.5 text-xs text-ink-soft">“{memo}” has gone under {likely[0].name} and {likely[1].name}. Pick one.</p>;
+  }
+  if (shopWithoutCategory) return <p className="mt-1.5 text-xs text-ink-soft">{shopWithoutCategory} has no category yet in Shops &amp; rules.</p>;
+  return null;
+}

@@ -4,6 +4,7 @@ import { merchantKey } from './merchant';
 import { textScore } from './reconcile';
 import { isSpending } from './spending';
 import { median } from './aggregate';
+import { entryTime, learnCategories } from './categoryGuess';
 
 // Checks over the household's entries that point at something worth fixing:
 // memos no shop knows, likely double entries, amounts that look like typos,
@@ -119,8 +120,15 @@ export function transfers(expenses: Expense[], graph: GraphIndex): Expense[] {
 }
 
 // Entries filed in a category the shop is almost never filed under: at a
-// shop with 4+ entries, a category used for at most 1 in 5 of them.
+// shop with 4+ entries, a category used for at most 1 in 5 of them. An entry
+// whose context fits its category better than the usual one (who added it,
+// the amount, the time) is taken as meant, e.g. a work lunch at a restaurant.
 export function misfiled(expenses: Expense[], graph: GraphIndex, categoryName: (id: string) => string): Misfiled[] {
+  let learner: ReturnType<typeof learnCategories> | undefined;
+  const meant = (e: Expense, usualId: string) => {
+    learner ??= learnCategories(expenses, graph);
+    return learner.contextFit(e.categoryId, usualId, { who: e.createdBy, amount: e.amount, paidAt: entryTime(e) }) >= 1;
+  };
   const byShop = new Map<string, { label: string; list: Expense[] }>();
   for (const e of expenses) {
     const shop = shopOf(e, graph);
@@ -138,7 +146,7 @@ export function misfiled(expenses: Expense[], graph: GraphIndex, categoryName: (
     if (usualCount / list.length < 0.6) continue; // no clear habit to compare with
     for (const e of list) {
       const n = counts.get(e.categoryId)!;
-      if (e.categoryId !== usualId && n / list.length <= 0.2) {
+      if (e.categoryId !== usualId && n / list.length <= 0.2 && !meant(e, usualId)) {
         out.push({ expense: e, shop: label, usualId, usual: categoryName(usualId), usualCount, count: list.length });
       }
     }

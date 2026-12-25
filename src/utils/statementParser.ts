@@ -11,6 +11,7 @@ export type RowKind = 'purchase' | 'atm' | 'transfer' | 'fee';
 export interface StatementRow extends BankRow {
   direction: 'debit' | 'credit';
   kind: RowKind;
+  time?: string; // "HH:MM", when the statement prints one with the payment
 }
 
 export interface PositionedText { x: number; y: number; width: number; height: number; str: string }
@@ -76,7 +77,8 @@ export function parseAmount(token: string): number | null {
 
 // Money columns always show decimals ("178,00"); reference numbers don't.
 const moneyAmount = (str: string) => (/[.,]\d{2}$/.test(str) ? parseAmount(str) : null);
-const isTime = (token: string) => /^\d{1,2}:\d{2}(:\d{2})?$/.test(token);
+const isTime = (token: string) => /^([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(token);
+const clockTime = (token: string) => token.split(':').slice(0, 2).map((p) => p.padStart(2, '0')).join(':');
 const center = (item: TextItem) => (item.x + item.right) / 2;
 
 function classify(text: string): RowKind {
@@ -191,6 +193,8 @@ function parseTableLayout(lines: StatementLine[]): StatementRow[] | null {
       const party: string[] = [];
       const description: string[] = [];
       let debit = 0, credit = 0;
+      let time: string | undefined;
+      const noteTime = (t: string) => { if (!time && isTime(t)) time = clockTime(t); };
       // Main line first for dates and money; then all lines top to bottom for text.
       for (const item of anchor.items) {
         const money = moneyAmount(item.str);
@@ -200,13 +204,14 @@ function parseTableLayout(lines: StatementLine[]): StatementRow[] | null {
           if (col === 'credit') credit += Math.abs(money);
           continue;
         }
-        for (const t of item.str.split(/\s+/)) { const d = parseDate(t); if (d) dates.push(d); }
+        for (const t of item.str.split(/\s+/)) { const d = parseDate(t); if (d) dates.push(d); else noteTime(t); }
       }
       const textItems = members.get(anchor)!
         .sort((a, b) => b.y - a.y)
         .flatMap((l) => l.items)
         .filter((i) => moneyAmount(i.str) === null && center(i) < firstMoney - 20);
       for (const item of textItems) {
+        item.str.split(/\s+/).forEach(noteTime);
         const tokens = item.str.split(/\s+/).filter((t) => !parseDate(t) && !isTime(t));
         if (tokens.length === 0) continue;
         if (item === anchor.items[0] && /^\d{1,4}$/.test(item.str)) continue; // row number
@@ -226,6 +231,7 @@ function parseTableLayout(lines: StatementLine[]): StatementRow[] | null {
         amount: Math.round((debit || credit) * 100) / 100,
         description: desc,
         ...(recipient ? { recipient } : {}),
+        ...(time ? { time } : {}),
         direction: debit ? 'debit' : 'credit',
         kind: classify(`${recipient} ${desc}`),
       });

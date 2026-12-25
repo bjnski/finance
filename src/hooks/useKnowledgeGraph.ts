@@ -196,7 +196,9 @@ export function useKnowledgeGraph() {
     if (!merchantKey(text)) return { saved: Promise.resolve() };
     const hit = graph.resolve(text);
     if (hit) {
-      const saved = hit.categoryId === categoryId ? Promise.resolve() : setCategory(hit.shop.id, categoryId);
+      // A known shop keeps its category: one work lunch at a restaurant
+      // doesn't move the restaurant to Work. Only a shop without one gets it.
+      const saved = hit.categoryId ? Promise.resolve() : setCategory(hit.shop.id, categoryId);
       return { shopId: hit.shop.id, saved };
     }
     // Bank lines carry terminal numbers and towns that change between

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupLines, parseAmount, parseDate } from './statementParser';
+import { groupLines, parseAmount, parseDate, parseStatement } from './statementParser';
 
 describe('parseDate', () => {
   it('reads day-first and year-first dates', () => {
@@ -41,5 +41,23 @@ describe('groupLines', () => {
     const lines = groupLines(1, [t(200, 700, '178,00'), t(10, 701, '01.12.2026'), t(80, 700, 'TINEX'), t(10, 680, 'Next'), t(50, 690, '  ')]);
     expect(lines.map((l) => l.text)).toEqual(['01.12.2026 TINEX 178,00', 'Next']);
     expect(lines[0].page).toBe(1);
+  });
+});
+
+describe('parseStatement (table layout)', () => {
+  // A made-up statement page: a header row, then two payments, one with a time.
+  const t = (x: number, y: number, str: string) => ({ x, y, width: str.length * 5, height: 8, str });
+  const page = groupLines(1, [
+    t(10, 800, 'Датум'), t(80, 800, 'Примач'), t(200, 800, 'Опис'), t(360, 800, 'Одлив'), t(420, 800, 'Прилив'), t(480, 800, 'Состојба'),
+    t(10, 760, '14.12.2026'), t(80, 760, 'KAFE PRIMER'), t(200, 760, 'POS 1234 14:05'), t(360, 760, '150,00'), t(480, 760, '9.850,00'),
+    t(10, 730, '15.12.2026'), t(80, 730, 'MARKET PRIMER'), t(200, 730, 'POS 5678'), t(360, 730, '420,00'), t(480, 730, '9.430,00'),
+  ]);
+
+  it('keeps the payment time when the row prints one, and leaves it out of the text', () => {
+    const rows = parseStatement(page);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ date: '2026-12-14', amount: 150, time: '14:05', direction: 'debit' });
+    expect(rows[0].description).not.toContain('14:05');
+    expect(rows[1].time).toBeUndefined();
   });
 });

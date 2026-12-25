@@ -67,6 +67,13 @@ describe('data check', () => {
     expect(out[0].usual).toBe('dining');
   });
 
+  it('takes an odd category as meant when its context fits it, like a work lunch', () => {
+    const dinners = [1, 2, 3, 4].map((i) => expense({ amount: 900, date: `2026-11-0${i}`, description: 'Tinex', categoryId: 'dining', createdBy: 'b' }));
+    const lunches = [1, 2, 3].map((i) => expense({ amount: 200, date: `2026-11-1${i}`, description: 'Gricko', categoryId: 'work', createdBy: 'a' }));
+    const workAtTinex = expense({ amount: 220, date: '2026-11-20', description: 'Tinex', categoryId: 'work', createdBy: 'a' });
+    expect(misfiled([...dinners, ...lunches, workAtTinex], g, name)).toEqual([]);
+  });
+
   it('compares limits with the usual spend of complete months', () => {
     const cats: Category[] = [
       { id: 'clothing', name: 'Clothing', isDefault: true, monthlyLimit: 10000 },

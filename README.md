@@ -102,7 +102,15 @@ works.
   when nothing else could be meant), the rest get a category guessed from how
   the household filed its own entries, and new shops are remembered. Everything
   shows on one screen and nothing is saved until Import; only payments it
-  can't decide are asked about.
+  can't decide are asked about. It asks whose statement it is (their habits
+  guide the categories and new payments are added as theirs) and uses the
+  payment time when the statement prints one.
+- **Category suggestions** — typing a memo suggests a category from how the
+  household filed it before. When a place has gone under more than one category
+  (coffee at work vs out), who is entering, the amount and, for today's entries,
+  weekday working hours (08:00–16:30) decide; when they don't, the form asks.
+  Each person's most used categories come first on their own phone, and a known
+  shop keeps its category when one entry is filed differently.
 - **Extra income** — bonuses, gifts or refunds are added to a month in the
   Budget panel ("+ Add extra income"). They raise that month's income and what
   there is to spend; the savings goal stays as set.
