@@ -96,6 +96,13 @@ works.
 - **Not spending** — shops marked "not spending" in Shops & rules (a broker, a
   savings account) are left out of every total, chart and analysis. The summary
   lists them on their own line, and "actually saved" includes them.
+- **Import bank statement** (menu) — choose the statement PDF from e-banking;
+  it's read on the device and never uploaded. Payments already entered by hand
+  are linked (an entry with the same amount within a few days links on its own
+  when nothing else could be meant), the rest get a category guessed from how
+  the household filed its own entries, and new shops are remembered. Everything
+  shows on one screen and nothing is saved until Import; only payments it
+  can't decide are asked about.
 - **Data check** (menu) — goes through every entry and lists what's worth
   fixing, each with a button: entries not linked to a shop and repeated memos
   no shop knows, likely double entries, entries filed unlike the rest at the

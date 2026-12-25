@@ -39,3 +39,21 @@ export function significantWords(text: string): string[] {
     .split(' ')
     .filter((w) => w.length >= 3 && !NOISE.has(w) && !/^\d+$/.test(w));
 }
+
+// Words that describe a kind of place, not one shop: a shop named only by
+// these ("KAFE 22", "APTEKA") would catch every café or pharmacy.
+const GENERIC = new Set([
+  'kafe', 'cafe', 'caffe', 'kafic', 'bar', 'restoran', 'restaurant', 'pekara', 'apteka', 'pharmacy',
+  'trafika', 'kiosk', 'benzinska', 'parking', 'shop', 'market', 'supermarket', 'piljara', 'butik',
+  'online', 'paypal', 'web', 'internet', 'trgovija', 'prodavnica',
+]);
+
+// A readable shop name from a bank line: "POS 1234 ZEGIN APTEKA 23 SKOPJE MK"
+// → "Zegin Apteka". Undefined when nothing specific is left to recognise the
+// shop by, so it isn't remembered as a shop.
+export function shopName(text: string): string | undefined {
+  const words = significantWords(text).slice(0, 3);
+  if (words.length === 0 || words.every((w) => GENERIC.has(w))) return undefined;
+  if (words.length === 1 && words[0].length < 4) return undefined;
+  return words.map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+}

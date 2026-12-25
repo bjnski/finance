@@ -6,7 +6,7 @@ import { firestore } from '@/db/firebase';
 import { HOUSEHOLD_ID } from '@/config/household';
 import { commitInChunks, type BatchOp } from '@/db/batch';
 import type { Category, KgNode, KgNodeType, KgRel, KgSource } from '@/db/types';
-import { merchantKey } from '@/utils/merchant';
+import { merchantKey, shopName } from '@/utils/merchant';
 import { aliasId, edgeId, type GraphFile } from '@/utils/graph';
 import { useHouseholdData } from '@/context/householdDataContext';
 
@@ -199,10 +199,14 @@ export function useKnowledgeGraph() {
       const saved = hit.categoryId === categoryId ? Promise.resolve() : setCategory(hit.shop.id, categoryId);
       return { shopId: hit.shop.id, saved };
     }
+    // Bank lines carry terminal numbers and towns that change between
+    // payments; name and recognise the shop by its own words instead.
+    const name = source === 'import' ? shopName(text) : text;
+    if (!name) return { saved: Promise.resolve() };
     const shopId = newNodeId();
     const saved = run((b) => {
-      putNode(b, shopId, 'shop', text, source);
-      putAlias(b, shopId, text, source);
+      putNode(b, shopId, 'shop', name, source);
+      putAlias(b, shopId, name, source);
       putEdge(b, shopId, 'IN_CATEGORY', categoryId);
     });
     return { shopId, saved };

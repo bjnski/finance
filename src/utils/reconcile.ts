@@ -203,9 +203,28 @@ export function reconcile(rows: BankRow[], expenses: Expense[], graph: GraphInde
     used.add(candidate.expense.id!);
   }
 
+  // How many plausible partners each row and each entry has. A pairing that
+  // is the only one on both sides needs no confirming, even when the memo
+  // says nothing ("Kafe" vs "CAFFE BAR 22"): nothing else could be meant.
+  const plausible = (c: Candidate) => c.amount >= 0.75 && c.date >= 0.5 && c.text >= 0;
+  const rowOptions = new Map<string, number>();
+  const expenseOptions = new Map<string, number>();
+  for (const { rowId, candidate } of pairs) {
+    if (!plausible(candidate)) continue;
+    rowOptions.set(rowId, (rowOptions.get(rowId) ?? 0) + 1);
+    expenseOptions.set(candidate.expense.id!, (expenseOptions.get(candidate.expense.id!) ?? 0) + 1);
+  }
+  const onlyOption = (rowId: string, c: Candidate) =>
+    plausible(c) && rowOptions.get(rowId) === 1 && expenseOptions.get(c.expense.id!) === 1;
+
   for (const { row, ref } of open) {
-    const match = assigned.get(row.id);
-    const status: RowStatus = !match ? 'missing' : isConfident(match) ? 'matched' : 'unsure';
+    let match = assigned.get(row.id);
+    let status: RowStatus = 'missing';
+    if (match && isConfident(match)) status = 'matched';
+    else if (match && onlyOption(row.id, match)) {
+      status = 'matched';
+      match = { ...match, reasons: [...match.reasons, { label: 'The only entry like this around that date', verdict: 'yes' }] };
+    } else if (match) status = 'unsure';
     results.set(row.id, { row, ref, status, match });
   }
 

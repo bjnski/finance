@@ -61,9 +61,26 @@ describe('reconcile', () => {
       expense({ amount: 999, date: '2026-12-03', description: 'Cash at the market' }),
     ];
     const { results, unmatchedExpenses } = reconcile(rows, expenses, graph);
-    expect(results.map((r) => r.status)).toEqual(['matched', 'unsure', 'missing', 'linked']);
+    // r2: no memo to compare, but the only 2.500 entry around that date.
+    expect(results.map((r) => r.status)).toEqual(['matched', 'matched', 'missing', 'linked']);
     expect(results[0].match?.expense.id).toBe(expenses[0].id);
+    expect(results[1].match?.reasons.map((r) => r.label)).toContain('The only entry like this around that date');
     expect(unmatchedExpenses.map((e) => e.id)).toEqual([expenses[3].id]);
+  });
+
+  it('still asks when another entry could be meant', () => {
+    const rows = [row('r', '2026-12-05', 150, 'CAFFE BAR 22')];
+    const expenses = [
+      expense({ amount: 150, date: '2026-12-05', description: 'Kafe', categoryId: 'dining' }),
+      expense({ amount: 150, date: '2026-12-06', description: 'Kafe', categoryId: 'work' }),
+    ];
+    expect(reconcile(rows, expenses, graph).results[0].status).toBe('unsure');
+  });
+
+  it('never auto-links two different shops', () => {
+    const rows = [row('r', '2026-12-05', 640, 'TINEX 05')];
+    const expenses = [expense({ amount: 640, date: '2026-12-05', description: 'Vero' })];
+    expect(reconcile(rows, expenses, graph).results[0].status).not.toBe('matched');
   });
 
   it('never lets two rows claim the same expense', () => {

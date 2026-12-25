@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { collection, doc, getDocs, query, serverTimestamp, where, type WriteBatch } from 'firebase/firestore';
 import { Modal } from './Modal';
-import { DuplicateCheckDialog, ReasonList } from './DuplicateCheckDialog';
+import { ReasonList } from './DuplicateCheckDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { auth, firestore } from '@/db/firebase';
 import { HOUSEHOLD_ID } from '@/config/household';
@@ -10,8 +10,9 @@ import { useCategories } from '@/hooks/useCategories';
 import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
 import { readPdfLines, parseStatement, type StatementRow } from '@/utils/bankStatement';
 import { reconcile, bankText, type BankRow, type RowResult } from '@/utils/reconcile';
-import { merchantKey } from '@/utils/merchant';
-import { formatDotDate as formatDate, formatMKD, nextMonth, prevMonth } from '@/utils/format';
+import { learnCategories, type CategoryGuess } from '@/utils/categoryGuess';
+import { merchantKey, shopName } from '@/utils/merchant';
+import { formatDotDate as formatDate, formatMKD, formatShortDate, nextMonth, prevMonth } from '@/utils/format';
 import type { Expense } from '@/db/types';
 
 interface BankImportProps {
@@ -21,8 +22,10 @@ interface BankImportProps {
 type Phase = 'pick' | 'reading' | 'review' | 'saving' | 'done';
 type Decision = 'link' | 'add' | 'skip';
 
-const select = 'text-xs border border-rule rounded-md px-1.5 py-1 bg-white text-ink focus:outline-none focus:ring-2 focus:ring-ink max-w-[10rem]';
+const select = 'h-8 text-[13px] border border-rule-bold rounded-lg px-2 bg-panel text-ink focus:outline-none focus:border-note max-w-[10.5rem]';
 const KIND_LABEL = { atm: 'Cash withdrawal', transfer: 'Transfer', fee: 'Bank fee', purchase: 'Purchase' } as const;
+
+const expensesCol = () => collection(firestore, 'households', HOUSEHOLD_ID, 'expenses');
 
 // Every month the statement touches, plus one either side for late postings.
 function monthsAround(rows: StatementRow[]): string[] {
@@ -34,21 +37,24 @@ function monthsAround(rows: StatementRow[]): string[] {
   return months;
 }
 
-async function fetchExpenses(months: string[]): Promise<Expense[]> {
-  const ref = collection(firestore, 'households', HOUSEHOLD_ID, 'expenses');
+async function fetchExpenses(months?: string[]): Promise<Expense[]> {
+  const toList = (snap: Awaited<ReturnType<typeof getDocs>>) => snap.docs.map((d) => ({ id: d.id, ...(d.data() as object) } as Expense));
+  if (!months) return toList(await getDocs(expensesCol()));
   const out: Expense[] = [];
   for (let i = 0; i < months.length; i += 30) {
-    const snap = await getDocs(query(ref, where('month', 'in', months.slice(i, i + 30))));
-    out.push(...snap.docs.map((d) => ({ id: d.id, ...d.data() } as Expense)));
+    out.push(...toList(await getDocs(query(expensesCol(), where('month', 'in', months.slice(i, i + 30))))));
   }
   return out;
 }
 
+// Reads a bank statement, works out what's already in the app, guesses
+// categories for the rest from how the household files its own entries, and
+// shows it all on one screen. Nothing is saved until Import is pressed; only
+// payments it can't decide on its own are asked about.
 export function BankImport({ onClose }: BankImportProps) {
   const { categories, getCategoryById } = useCategories();
   const { graph, rememberMerchant } = useKnowledgeGraph();
   const fileInput = useRef<HTMLInputElement>(null);
-
   const [phase, setPhase] = useState<Phase>('pick');
   const [error, setError] = useState('');
   const [results, setResults] = useState<RowResult[]>([]);
@@ -58,35 +64,39 @@ export function BankImport({ onClose }: BankImportProps) {
   const [decisions, setDecisions] = useState<Map<string, Decision>>(new Map());
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [categoryOf, setCategoryOf] = useState<Map<string, string>>(new Map());
-  const [remember, setRemember] = useState<Set<string>>(new Set());
+  const [guesses, setGuesses] = useState<Map<string, CategoryGuess>>(new Map());
+  const [rememberShops, setRememberShops] = useState(true);
   const [useBankAmount, setUseBankAmount] = useState<Set<string>>(new Set());
-  const [asking, setAsking] = useState<number | null>(null); // index into `unsure`
-  const [askingOne, setAskingOne] = useState(false); // re-opened a single row from the list
   const [summary, setSummary] = useState('');
   const [confirmClose, setConfirmClose] = useState(false);
 
   // Closing mid-review throws away the parsed statement and your answers,
   // so ask first. Nothing has been saved at that point either way.
   function requestClose() {
-    if (phase === 'review' && results.length > 0) setConfirmClose(true);
-    else if (phase !== 'saving') onClose();
+    if (phase === 'review') setConfirmClose(true);
+    else onClose();
   }
 
   const unsure = useMemo(() => results.filter((r) => r.status === 'unsure'), [results]);
   // Purchases count as spending unless their shop is marked "not spending" (e.g. a broker).
-  const notSpending = (r: RowResult) => !!graph.resolve(bankText(r.row))?.notSpending;
-  const isSpending = (r: RowResult) => rowsById.get(r.row.id)?.kind === 'purchase' && !notSpending(r);
+  const isPurchase = (r: RowResult) => rowsById.get(r.row.id)?.kind === 'purchase' && !graph.resolve(bankText(r.row))?.notSpending;
   const tagOf = (r: RowResult) => {
     const kind = rowsById.get(r.row.id)?.kind ?? 'purchase';
-    return kind !== 'purchase' ? KIND_LABEL[kind] : notSpending(r) ? 'Not spending' : undefined;
+    if (kind !== 'purchase') return KIND_LABEL[kind];
+    return graph.resolve(bankText(r.row))?.notSpending ? 'Not spending' : undefined;
   };
+
   const entered = results.filter((r) => r.status === 'matched' || r.status === 'linked');
-  const missing = results.filter((r) => r.status === 'missing' && isSpending(r));
-  const otherMissing = results.filter((r) => r.status === 'missing' && !isSpending(r));
+  const missing = results.filter((r) => r.status === 'missing' && isPurchase(r));
+  const otherMissing = results.filter((r) => r.status === 'missing' && !isPurchase(r));
   const decidedAdd = unsure.filter((r) => decisions.get(r.row.id) === 'add');
+  const decidedLink = unsure.filter((r) => decisions.get(r.row.id) === 'link');
   const toAdd = [...missing, ...otherMissing].filter((r) => selected.has(r.row.id)).concat(decidedAdd);
   const needCategory = toAdd.filter((r) => !categoryOf.get(r.row.id));
   const undecided = unsure.filter((r) => !decisions.has(r.row.id));
+  const guessedCount = toAdd.filter((r) => guesses.get(r.row.id)?.basis === 'history' && categoryOf.get(r.row.id) === guesses.get(r.row.id)?.categoryId).length;
+  const needsYou = undecided.length + needCategory.length;
+  const newLinks = entered.filter((r) => r.status === 'matched').length + decidedLink.length;
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -104,42 +114,36 @@ export function BankImport({ onClose }: BankImportProps) {
         setPhase('pick');
         return;
       }
-      const expenses = await fetchExpenses(monthsAround(debits));
+      const [expenses, history] = await Promise.all([fetchExpenses(monthsAround(debits)), fetchExpenses()]);
       const { results: res, unmatchedExpenses } = reconcile(debits, expenses, graph);
+      const guess = learnCategories(history, graph);
+      const known = (id: string) => !!getCategoryById(id);
 
       const cats = new Map<string, string>();
+      const found = new Map<string, CategoryGuess>();
       const sel = new Set<string>();
       for (const r of res) {
-        const hit = graph.resolve(bankText(r.row));
-        if (hit?.categoryId && getCategoryById(hit.categoryId)) cats.set(r.row.id, hit.categoryId);
+        if (r.status !== 'missing' && r.status !== 'unsure') continue;
+        const g = guess(bankText(r.row), known);
+        if (g) { found.set(r.row.id, g); cats.set(r.row.id, g.categoryId); }
         const kind = debits.find((d) => d.id === r.row.id)?.kind;
-        if (r.status === 'missing' && kind === 'purchase' && !hit?.notSpending) sel.add(r.row.id);
+        if (r.status === 'missing' && kind === 'purchase' && !graph.resolve(bankText(r.row))?.notSpending) sel.add(r.row.id);
       }
       setRowsById(new Map(debits.map((d) => [d.id, d])));
       setIncoming(parsed.length - debits.length);
       setResults(res);
       setCashEntries(unmatchedExpenses);
       setCategoryOf(cats);
+      setGuesses(found);
       setSelected(sel);
       setDecisions(new Map());
-      setRemember(new Set());
       setUseBankAmount(new Set());
       setPhase('review');
-      // Walk through the unsure ones straight away.
-      if (res.some((r) => r.status === 'unsure')) { setAskingOne(false); setAsking(0); }
     } catch (err) {
       console.error('Statement import failed', err);
       setError('Could not read that PDF.');
       setPhase('pick');
     }
-  }
-
-  function decide(rowId: string, decision: Decision) {
-    setDecisions((prev) => new Map(prev).set(rowId, decision));
-    if (askingOne || asking === null) { setAsking(null); return; }
-    // Next unsure row without a decision, or close.
-    const next = unsure.findIndex((r, i) => i > asking && !decisions.has(r.row.id) && r.row.id !== rowId);
-    setAsking(next === -1 ? null : next);
   }
 
   const toggle = (set: Set<string>, id: string) => {
@@ -151,27 +155,37 @@ export function BankImport({ onClose }: BankImportProps) {
   async function save() {
     setPhase('saving');
     const user = auth.currentUser;
-    const expensesCol = collection(firestore, 'households', HOUSEHOLD_ID, 'expenses');
     const ops: BatchOp[] = [];
-    const rememberedShops = new Map<string, string | undefined>(); // merchant key → shop, so repeats share one shop
+    const remembered = new Map<string, string | undefined>(); // shop name key → shop, so repeats share one shop
+    let newShops = 0;
+
+    // A bank line no shop knows yet becomes a shop with this category, when
+    // it has a specific enough name (not just "KAFE 22").
+    const shopFor = (row: BankRow, categoryId: string): string | undefined => {
+      const hit = graph.resolve(bankText(row));
+      if (hit) return hit.shop.id;
+      if (!rememberShops) return undefined;
+      const text = row.recipient || row.description;
+      const name = shopName(text);
+      if (!name) return undefined;
+      const key = merchantKey(name);
+      if (!remembered.has(key)) {
+        const r = rememberMerchant(text, categoryId, 'import');
+        r.saved.catch((err) => console.error('Failed to remember shop', err));
+        remembered.set(key, r.shopId);
+        if (r.shopId) newShops++;
+      }
+      return remembered.get(key);
+    };
 
     for (const r of toAdd) {
       const row = r.row;
       const categoryId = categoryOf.get(row.id)!;
       const text = row.recipient || row.description;
-      const hit = graph.resolve(bankText(row));
-      let shopId = hit?.shop.id;
-      if (!hit && remember.has(row.id)) {
-        const key = merchantKey(text);
-        if (!rememberedShops.has(key)) {
-          const remembered = rememberMerchant(text, categoryId, 'import');
-          remembered.saved.catch((err) => console.error('Failed to remember shop', err));
-          rememberedShops.set(key, remembered.shopId);
-        }
-        shopId = rememberedShops.get(key);
-      }
-      const description = (hit?.shop.label ?? text).slice(0, 200);
-      ops.push((b: WriteBatch) => b.set(doc(expensesCol), {
+      const shopId = shopFor(row, categoryId);
+      const shop = shopId ? graph.nodes.get(shopId) : undefined;
+      const description = (shop?.label ?? shopName(text) ?? text).slice(0, 200);
+      ops.push((b: WriteBatch) => b.set(doc(expensesCol()), {
         amount: Math.round(row.amount),
         categoryId,
         description,
@@ -185,21 +199,30 @@ export function BankImport({ onClose }: BankImportProps) {
       }));
     }
 
-    // Tie matched and confirmed expenses to their bank row, so a re-import knows them.
-    const links = [...entered, ...unsure.filter((r) => decisions.get(r.row.id) === 'link')];
+    // Tie matched and confirmed expenses to their bank row, so a re-import
+    // knows them, and to the shop the bank names, so the shop list grows from
+    // the household's own filing.
+    const links = [...entered, ...decidedLink];
     for (const r of links) {
       const expense = r.match!.expense;
       const updates: Record<string, unknown> = {};
       if (expense.bankRef !== r.ref) updates.bankRef = r.ref;
       if (useBankAmount.has(r.row.id)) updates.amount = Math.round(r.row.amount);
-      const shopId = graph.resolve(bankText(r.row))?.shop.id;
-      if (shopId && !expense.shopId) updates.shopId = shopId;
-      if (Object.keys(updates).length) ops.push((b: WriteBatch) => b.update(doc(expensesCol, expense.id!), updates));
+      if (!expense.shopId && r.status !== 'linked') {
+        const shopId = shopFor(r.row, expense.categoryId);
+        if (shopId) updates.shopId = shopId;
+      }
+      if (Object.keys(updates).length) ops.push((b: WriteBatch) => b.update(doc(expensesCol(), expense.id!), updates));
     }
 
     try {
       await commitInChunks(ops);
-      setSummary(`Added ${toAdd.length} expense${toAdd.length === 1 ? '' : 's'}. ${links.length} already in the app ${links.length === 1 ? 'was' : 'were'} matched to the statement.`);
+      const parts = [
+        `Added ${toAdd.length} payment${toAdd.length === 1 ? '' : 's'}`,
+        `linked ${links.length} already in the app`,
+        ...(newShops ? [`learned ${newShops} new shop${newShops === 1 ? '' : 's'}`] : []),
+      ];
+      setSummary(`${parts.join(', ')}.`);
       setPhase('done');
     } catch (err) {
       console.error('Saving the import failed', err);
@@ -208,114 +231,142 @@ export function BankImport({ onClose }: BankImportProps) {
     }
   }
 
-  const current = asking !== null ? unsure[asking] : undefined;
+  const dates = results.map((r) => r.row.date).sort();
+  const span = dates.length ? `${formatShortDate(dates[0])} to ${formatShortDate(dates[dates.length - 1])}` : '';
+  const setCategory = (id: string, v: string) => setCategoryOf((m) => new Map(m).set(id, v));
 
   return (
     <>
       <Modal title="Import bank statement" onClose={requestClose} maxWidth="max-w-3xl">
-        <div className="p-5 space-y-5">
+        <div className="px-5 sm:px-6 py-5 space-y-6">
           {(phase === 'pick' || phase === 'reading') && (
-            <div className="space-y-3">
-              <p className="text-sm text-ink">
-                Choose your bank statement PDF. It's read on this device and never uploaded. Payments already in the app are
-                recognised, even when they were rounded or entered a few days apart. You confirm anything unclear.
+            <div className="space-y-4">
+              <p className="text-[15px] text-ink leading-relaxed">
+                Choose the statement PDF from e-banking. It’s read on this device and never uploaded. Payments you’ve already entered
+                are recognised and linked, the rest get a category from how you file your own entries, and you see everything on one
+                screen before anything is saved.
               </p>
               <input ref={fileInput} type="file" accept="application/pdf,.pdf" onChange={handleFile} className="hidden" />
               <button
                 onClick={() => fileInput.current?.click()} disabled={phase === 'reading'}
-                className="w-full py-3 border-2 border-dashed border-rule-bold fig text-xs text-ink hover:bg-ledgerbar disabled:cursor-wait disabled:opacity-60"
+                className="w-full h-24 rounded-2xl border-2 border-dashed border-rule-bold text-[15px] text-note font-medium hover:bg-ledgerbar disabled:cursor-wait disabled:opacity-60 transition-colors"
               >
-                {phase === 'reading' ? 'Reading statement…' : 'Choose statement PDF'}
+                {phase === 'reading' ? 'Reading the statement…' : 'Choose statement PDF'}
               </button>
-              {error && <p className="text-xs text-debit">{error}</p>}
+              {error && <p className="text-sm text-debit">{error}</p>}
             </div>
           )}
 
           {(phase === 'review' || phase === 'saving') && (
             <>
-              <div className="border border-rule bg-paper p-3 fig text-xs text-ink space-y-1">
-                <Leader label="Outgoing payments on the statement" value={results.length} />
-                <Leader label="Already in the app" value={entered.length + unsure.filter((r) => decisions.get(r.row.id) === 'link').length} />
-                <Leader label="Missing — to add" value={toAdd.length} />
-                {unsure.length > 0 && <Leader label="Asked you about" value={`${unsure.length - undecided.length} / ${unsure.length}`} />}
-                {incoming > 0 && <p className="text-ink-soft">{incoming} incoming payment{incoming === 1 ? '' : 's'} ignored.</p>}
-              </div>
+              <section className="rounded-2xl bg-ledgerbar px-4 py-4">
+                <p className="text-sm text-ink-soft">{results.length} outgoing payments, {span}</p>
+                <ul className="mt-2 space-y-1.5 text-[15px] text-ink">
+                  <SummaryLine mark="✓" tone="text-note-soft"><b className="fig text-lg font-medium">{entered.length + decidedLink.length}</b> already in the app{newLinks ? `, ${newLinks} linked now` : ''}</SummaryLine>
+                  <SummaryLine mark="+" tone="text-note">
+                    <b className="fig text-lg font-medium">{toAdd.length}</b> to add
+                    {guessedCount > 0 && <span className="text-ink-soft">, {guessedCount} with a category guessed from your entries</span>}
+                  </SummaryLine>
+                  {needsYou > 0 && (
+                    <SummaryLine mark="?" tone="text-debit"><b className="fig text-lg font-medium">{needsYou}</b> need{needsYou === 1 ? 's' : ''} you, below</SummaryLine>
+                  )}
+                </ul>
+                {(incoming > 0 || otherMissing.length > 0) && (
+                  <p className="mt-2 text-xs text-ink-soft">
+                    Not added: {[incoming > 0 && `${incoming} incoming`, otherMissing.length > 0 && `${otherMissing.length} transfer${otherMissing.length === 1 ? '' : 's'}, cash or fee${otherMissing.length === 1 ? '' : 's'} (tick to add)`].filter(Boolean).join(', ')}.
+                  </p>
+                )}
+              </section>
 
-              {unsure.length > 0 && (
-                <Section title={`Possibly entered already (${unsure.length})`}>
-                  {unsure.map((r, i) => {
+              {(undecided.length > 0 || unsure.length > 0) && (
+                <Section title="Already entered?" note={`${unsure.length - undecided.length} of ${unsure.length} answered`}>
+                  <p className="text-sm text-ink-soft">These could be entries you typed in, but another entry could be meant too.</p>
+                  {unsure.map((r) => {
                     const d = decisions.get(r.row.id);
+                    const e = r.match!.expense;
                     return (
-                      <Row key={r.row.id} row={r.row}>
-                        <span className={`text-xs ${d ? 'text-ink-soft' : 'text-debit'}`}>
-                          {d === 'link' ? 'Same as entered' : d === 'add' ? 'Will add' : d === 'skip' ? 'Skipped' : 'Not decided'}
-                        </span>
-                        <button className="text-xs underline text-ink" onClick={() => { setAskingOne(true); setAsking(i); }}>
-                          {d ? 'Change' : 'Decide'}
-                        </button>
-                      </Row>
+                      <div key={r.row.id} className="border-b border-rule py-3 last:border-b-0">
+                        <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-sm">
+                          <span className="truncate text-ink">Bank: {bankText(r.row)}</span>
+                          <span className="fig text-ink text-right">{formatMKD(r.row.amount)} <span className="text-xs text-ink-soft">{formatShortDate(r.row.date)}</span></span>
+                          <span className="truncate text-ink-soft">App: {e.description || getCategoryById(e.categoryId)?.name}{e.createdByName ? `, by ${e.createdByName.split(' ')[0]}` : ''}</span>
+                          <span className="fig text-ink-soft text-right">{formatMKD(e.amount)} <span className="text-xs">{formatShortDate(e.date)}</span></span>
+                        </div>
+                        <div className="mt-1.5"><ReasonList reasons={r.match!.reasons} compact /></div>
+                        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Is this the same payment?">
+                          {(['link', 'add', 'skip'] as const).map((k) => (
+                            <button
+                              key={k}
+                              aria-pressed={d === k}
+                              onClick={() => setDecisions((m) => new Map(m).set(r.row.id, k))}
+                              className={`h-8 px-3 rounded-lg border text-[13px] transition-colors ${d === k ? 'border-note bg-note text-white' : 'border-rule-bold text-ink hover:border-note'}`}
+                            >
+                              {k === 'link' ? 'Same payment' : k === 'add' ? 'Add as new' : 'Skip'}
+                            </button>
+                          ))}
+                        </div>
+                        {d === 'add' && (
+                          <div className="mt-2">
+                            <CategoryPick id={r.row.id} value={categoryOf.get(r.row.id) ?? ''} onChange={setCategory} categories={categories} guess={guesses.get(r.row.id)} />
+                          </div>
+                        )}
+                      </div>
                     );
                   })}
                 </Section>
               )}
 
-              <Section title={`Missing from the app (${missing.length})`}>
-                {missing.length === 0 && <p className="py-2 text-xs text-ink-soft">Every purchase on the statement is already in the app.</p>}
-                {missing.map((r) => (
+              <Section title="To add" note={`${toAdd.length - decidedAdd.length} of ${missing.length + otherMissing.length} ticked`}>
+                {missing.length === 0 && <p className="py-1 text-sm text-ink-soft">Every purchase on the statement is already in the app.</p>}
+                {[...missing].sort((a, b) => Number(!!categoryOf.get(a.row.id)) - Number(!!categoryOf.get(b.row.id))).map((r) => (
                   <AddRow
                     key={r.row.id} result={r} tag={tagOf(r)}
                     checked={selected.has(r.row.id)} onCheck={() => setSelected((s) => toggle(s, r.row.id))}
-                    categoryId={categoryOf.get(r.row.id) ?? ''} onCategory={(v) => setCategoryOf((m) => new Map(m).set(r.row.id, v))}
-                    categories={categories} known={!!graph.resolve(bankText(r.row))}
-                    remember={remember.has(r.row.id)} onRemember={() => setRemember((s) => toggle(s, r.row.id))}
-                  />
+                  >
+                    <CategoryPick id={r.row.id} value={categoryOf.get(r.row.id) ?? ''} onChange={setCategory} categories={categories} guess={guesses.get(r.row.id)} required={selected.has(r.row.id)} />
+                  </AddRow>
                 ))}
               </Section>
 
               {otherMissing.length > 0 && (
-                <Section title={`Transfers, cash, fees & not spending (${otherMissing.length}) — not added unless ticked`}>
+                <Section title="Transfers and cash" note="Not added" collapsed>
                   {otherMissing.map((r) => (
-                    <AddRow
-                      key={r.row.id} result={r} tag={tagOf(r)}
-                      checked={selected.has(r.row.id)} onCheck={() => setSelected((s) => toggle(s, r.row.id))}
-                      categoryId={categoryOf.get(r.row.id) ?? ''} onCategory={(v) => setCategoryOf((m) => new Map(m).set(r.row.id, v))}
-                      categories={categories} known={!!graph.resolve(bankText(r.row))}
-                      remember={remember.has(r.row.id)} onRemember={() => setRemember((s) => toggle(s, r.row.id))}
-                    />
+                    <AddRow key={r.row.id} result={r} tag={tagOf(r)} checked={selected.has(r.row.id)} onCheck={() => setSelected((s) => toggle(s, r.row.id))}>
+                      {selected.has(r.row.id) && (
+                        <CategoryPick id={r.row.id} value={categoryOf.get(r.row.id) ?? ''} onChange={setCategory} categories={categories} guess={guesses.get(r.row.id)} required />
+                      )}
+                    </AddRow>
                   ))}
                 </Section>
               )}
 
-              <Section title={`Already in the app (${entered.length})`} collapsed>
+              <Section title="Already in the app" note={`${entered.length}`} collapsed>
                 {entered.map((r) => {
                   const e = r.match!.expense;
                   const differs = Math.round(r.row.amount) !== e.amount;
                   return (
-                    <div key={r.row.id} className="py-1">
-                      <Row row={r.row}>
-                        {differs && (
-                          <label className="flex items-center gap-1 text-[11px] text-ink shrink-0">
-                            <input type="checkbox" checked={useBankAmount.has(r.row.id)} onChange={() => setUseBankAmount((s) => toggle(s, r.row.id))} />
-                            use bank amount
-                          </label>
-                        )}
-                      </Row>
-                      <div className="ml-[5.75rem] -mt-1 pb-1 space-y-0.5">
-                        <p className="text-xs text-ink-soft truncate">
-                          = {formatMKD(e.amount)} on {formatDate(e.date)}{e.description ? `, ${e.description}` : ''}
-                        </p>
-                        <ReasonList reasons={r.match!.reasons} compact />
-                      </div>
+                    <div key={r.row.id} className="border-b border-rule py-2.5 last:border-b-0">
+                      <BankLine row={r.row} />
+                      <p className="mt-0.5 text-xs text-ink-soft truncate">
+                        = {formatMKD(e.amount)} on {formatDate(e.date)}{e.description ? `, ${e.description}` : ''}
+                      </p>
+                      <div className="mt-1"><ReasonList reasons={r.match!.reasons} compact /></div>
+                      {differs && (
+                        <label className="mt-1.5 flex items-center gap-1.5 text-xs text-ink">
+                          <input type="checkbox" checked={useBankAmount.has(r.row.id)} onChange={() => setUseBankAmount((s) => toggle(s, r.row.id))} />
+                          Use the bank’s amount ({formatMKD(r.row.amount)})
+                        </label>
+                      )}
                     </div>
                   );
                 })}
               </Section>
 
               {cashEntries.length > 0 && (
-                <Section title={`In the app but not on the statement (${cashEntries.length}) — probably cash`} collapsed>
+                <Section title="Not on the statement" note="Probably cash" collapsed>
                   {cashEntries.map((e) => (
-                    <div key={e.id} className="flex items-baseline gap-3 py-1.5 text-xs">
-                      <span className="fig text-ink-soft w-20 shrink-0">{formatDate(e.date)}</span>
+                    <div key={e.id} className="flex items-baseline gap-3 border-b border-rule py-2 text-sm last:border-b-0">
+                      <span className="fig text-ink-soft w-16 shrink-0">{formatShortDate(e.date)}</span>
                       <span className="flex-1 truncate text-ink">{e.description || getCategoryById(e.categoryId)?.name}</span>
                       <span className="fig text-ink">{formatMKD(e.amount)}</span>
                     </div>
@@ -323,22 +374,26 @@ export function BankImport({ onClose }: BankImportProps) {
                 </Section>
               )}
 
-              {error && <p className="text-xs text-debit">{error}</p>}
-              <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-                {undecided.length > 0 && (
-                  <button className="text-xs text-debit underline" onClick={() => { setAskingOne(false); setAsking(unsure.indexOf(undecided[0])); }}>
-                    Decide {undecided.length} unsure first
-                  </button>
-                )}
-                {undecided.length === 0 && needCategory.length > 0 && (
-                  <span className="text-[11px] text-debit">{needCategory.length} ticked row{needCategory.length === 1 ? '' : 's'} need a category.</span>
+              <label className="flex items-start gap-2 text-sm text-ink">
+                <input type="checkbox" className="mt-1" checked={rememberShops} onChange={() => setRememberShops((v) => !v)} />
+                <span>Remember new shops for next time <span className="block text-xs text-ink-soft">Shops named on the statement are added to Shops &amp; rules with the category used here, so the next import knows them.</span></span>
+              </label>
+
+              {error && <p className="text-sm text-debit">{error}</p>}
+              <div className="sticky bottom-0 -mx-5 sm:-mx-6 -mb-5 border-t border-rule bg-panel/95 backdrop-blur px-5 sm:px-6 py-3 flex flex-wrap items-center justify-end gap-3">
+                {needsYou > 0 && (
+                  <span className="text-sm text-debit mr-auto">
+                    {undecided.length > 0 ? `Answer ${undecided.length} question${undecided.length === 1 ? '' : 's'}` : ''}
+                    {undecided.length > 0 && needCategory.length > 0 ? ' and ' : ''}
+                    {needCategory.length > 0 ? `${undecided.length > 0 ? 'pick' : 'Pick'} ${needCategory.length} categor${needCategory.length === 1 ? 'y' : 'ies'}` : ''} first.
+                  </span>
                 )}
                 <button
                   onClick={save}
-                  disabled={phase === 'saving' || undecided.length > 0 || needCategory.length > 0}
-                  className="px-4 py-2.5 bg-note text-white fig text-xs rounded-xl hover:bg-note-soft disabled:opacity-40 disabled:cursor-not-allowed"
+                  disabled={phase === 'saving' || needsYou > 0}
+                  className="h-11 px-5 rounded-xl bg-note text-white font-semibold hover:bg-note-soft disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
-                  {phase === 'saving' ? 'Saving…' : `Add ${toAdd.length} & finish`}
+                  {phase === 'saving' ? 'Importing…' : `Import: add ${toAdd.length}, link ${newLinks}`}
                 </button>
               </div>
             </>
@@ -346,35 +401,13 @@ export function BankImport({ onClose }: BankImportProps) {
 
           {phase === 'done' && (
             <div className="space-y-4">
-              <p className="text-sm text-credit">{summary}</p>
-              <button onClick={onClose} className="px-4 py-2.5 bg-note text-white fig text-xs rounded-xl hover:bg-note-soft">Close</button>
+              <p className="text-[15px] text-ink">{summary}</p>
+              <p className="text-sm text-ink-soft">Anything off can be fixed in Transactions, or found with the Data check.</p>
+              <button onClick={onClose} className="h-11 px-5 rounded-xl bg-note text-white font-semibold hover:bg-note-soft">Close</button>
             </div>
           )}
         </div>
       </Modal>
-
-      {current && current.match && (
-        <DuplicateCheckDialog
-          question="Is this bank payment the same as what's already entered?"
-          progress={askingOne ? undefined : `${asking! + 1} of ${unsure.length}`}
-          reasons={current.match.reasons}
-          left={{ label: 'Bank statement', date: current.row.date, amount: current.row.amount, description: bankText(current.row) }}
-          right={{
-            label: 'Already in the app',
-            date: current.match.expense.date,
-            amount: current.match.expense.amount,
-            description: current.match.expense.description,
-            note: [getCategoryById(current.match.expense.categoryId)?.name, current.match.expense.createdByName && `added by ${current.match.expense.createdByName}`]
-              .filter(Boolean).join(', ') || undefined,
-          }}
-          actions={[
-            { label: 'Skip', onClick: () => decide(current.row.id, 'skip') },
-            { label: 'Add as new', onClick: () => decide(current.row.id, 'add') },
-            { label: 'Same item', onClick: () => decide(current.row.id, 'link'), primary: true },
-          ]}
-          onDismiss={() => setAsking(null)}
-        />
-      )}
 
       {confirmClose && (
         <ConfirmDialog
@@ -388,72 +421,84 @@ export function BankImport({ onClose }: BankImportProps) {
   );
 }
 
-function Leader({ label, value }: { label: string; value: number | string }) {
+function SummaryLine({ mark, tone, children }: { mark: string; tone: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline gap-2">
-      <span>{label}</span>
-      <span className="flex-1 border-b border-dotted border-rule-bold translate-y-[-3px]" />
-      <span className="font-semibold">{value}</span>
-    </div>
+    <li className="flex items-baseline gap-2.5">
+      <span aria-hidden className={`w-4 text-center font-semibold ${tone}`}>{mark}</span>
+      <span>{children}</span>
+    </li>
   );
 }
 
-function Section({ title, children, collapsed = false }: { title: string; children: React.ReactNode; collapsed?: boolean }) {
+function Section({ title, note, children, collapsed = false }: { title: string; note?: string; children: ReactNode; collapsed?: boolean }) {
   const [open, setOpen] = useState(!collapsed);
   return (
     <section>
-      <button onClick={() => setOpen(!open)} className="w-full flex items-center gap-2 border-b-2 border-ink pb-1.5 text-left" aria-expanded={open}>
-        <span className="text-xs text-ink-soft w-3">{open ? '▾' : '▸'}</span>
-        <span className="eyebrow text-ink">{title}</span>
+      <button onClick={() => setOpen(!open)} className="w-full flex items-baseline gap-2 border-b border-rule-bold pb-2 text-left" aria-expanded={open}>
+        <span className="text-xs text-note w-3" aria-hidden>{open ? '▾' : '▸'}</span>
+        <span className="fig text-[19px] font-medium text-ink">{title}</span>
+        {note && <span className="ml-auto text-[13px] text-ink-soft">{note}</span>}
       </button>
-      {open && <div className="divide-y divide-rule">{children}</div>}
+      {open && <div className="pt-1">{children}</div>}
     </section>
   );
 }
 
-function Row({ row, children }: { row: BankRow; children?: React.ReactNode }) {
+function BankLine({ row, tag }: { row: BankRow; tag?: string }) {
   return (
-    <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1 py-2">
-      <span className="fig text-xs text-ink-soft w-20 shrink-0">{formatDate(row.date)}</span>
-      <span className="flex-1 min-w-0 text-xs text-ink truncate" title={bankText(row)}>{bankText(row) || '—'}</span>
-      <span className="fig text-sm text-ink shrink-0 w-24 text-right">{formatMKD(row.amount)}</span>
-      {children}
+    <div className="flex items-baseline gap-3 text-sm">
+      <span className="fig text-ink-soft w-14 shrink-0">{formatShortDate(row.date)}</span>
+      <span className="flex-1 min-w-0 truncate text-ink" title={bankText(row)}>
+        {bankText(row) || '—'}
+        {tag && <span className="ml-1.5 text-xs text-ink-soft">{tag}</span>}
+      </span>
+      <span className="fig text-ink shrink-0 text-right">{formatMKD(row.amount)}</span>
     </div>
   );
 }
 
-function AddRow({ result, tag, checked, onCheck, categoryId, onCategory, categories, known, remember, onRemember }: {
+function AddRow({ result, tag, checked, onCheck, children }: {
   result: RowResult;
   tag?: string;
   checked: boolean;
   onCheck: () => void;
-  categoryId: string;
-  onCategory: (v: string) => void;
-  categories: { id?: string; name: string }[];
-  known: boolean;
-  remember: boolean;
-  onRemember: () => void;
+  children?: ReactNode;
 }) {
   return (
-    <div className="py-2">
-      <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1">
-        <input type="checkbox" checked={checked} onChange={onCheck} aria-label="Add this payment" />
-        <span className="fig text-xs text-ink-soft w-20 shrink-0">{formatDate(result.row.date)}</span>
-        <span className="flex-1 min-w-0 text-xs text-ink truncate" title={bankText(result.row)}>
-          {bankText(result.row) || '—'}
-          {tag && <span className="ml-1.5 eyebrow">{tag}</span>}
-        </span>
-        <span className="fig text-sm text-ink shrink-0 w-24 text-right">{formatMKD(result.row.amount)}</span>
-        <select value={categoryId} onChange={(e) => onCategory(e.target.value)} className={`${select} ${checked && !categoryId ? 'border-debit' : ''}`}>
-          <option value="">Category…</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
+    <div className={`border-b border-rule py-2.5 last:border-b-0 ${checked ? '' : 'opacity-55'}`}>
+      <div className="flex items-start gap-2.5">
+        <input type="checkbox" className="mt-1" checked={checked} onChange={onCheck} aria-label="Add this payment" />
+        <div className="flex-1 min-w-0">
+          <BankLine row={result.row} tag={tag} />
+          {children && <div className="mt-1.5 pl-[4.25rem]">{children}</div>}
+        </div>
       </div>
-      {checked && !known && categoryId && (
-        <label className="ml-6 mt-1 flex items-center gap-1.5 text-[11px] text-ink-soft">
-          <input type="checkbox" checked={remember} onChange={onRemember} />
-          Remember this shop for next time
-        </label>
+    </div>
+  );
+}
+
+function CategoryPick({ id, value, onChange, categories, guess, required }: {
+  id: string;
+  value: string;
+  onChange: (id: string, v: string) => void;
+  categories: { id?: string; name: string }[];
+  guess?: CategoryGuess;
+  required?: boolean;
+}) {
+  const showGuess = guess && value === guess.categoryId;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <select
+        value={value} onChange={(e) => onChange(id, e.target.value)} aria-label="Category"
+        className={`${select} ${required && !value ? 'border-debit text-debit' : ''}`}
+      >
+        <option value="">Pick a category…</option>
+        {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
+      {showGuess && (
+        <span className="text-xs text-ink-soft">
+          {guess.basis === 'shop' ? 'from the shop' : `guessed from “${guess.words.slice(0, 2).join('”, “')}”`}
+        </span>
       )}
     </div>
   );
