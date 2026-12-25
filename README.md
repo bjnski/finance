@@ -29,6 +29,18 @@ npm run build
 npm run preview
 ```
 
+## Checks
+
+```bash
+npm run lint        # ESLint
+npm run typecheck   # tsc
+npm test            # Vitest (watch mode; add -- --run for a single run)
+```
+
+The deploy workflow runs all three before building, so a failing check stops the
+deploy. Tests live next to the code (`src/**/*.test.ts`) and use synthetic data
+only: no real statements or household data go in the repo.
+
 ## How data is shared
 
 Data is **not** stored per-user. Both partners share a single household document
@@ -56,7 +68,8 @@ works.
 ## Features
 
 - **Monthly budgets** — set income and savings goal per month; navigate months
-  from the header.
+  from the header. In the current month the summary shows a daily allowance
+  (what's left ÷ days left) and the month-end pace.
 - **Expense tracking** — add expenses with amount, category, memo, and date.
   Edit or delete any entry.
 - **Spending chart** — donut chart of spend per category; click a slice or row to
@@ -65,8 +78,24 @@ works.
   inline edit and delete.
 - **Category management** — add, rename, or delete categories, each with an
   optional monthly limit. Deleting a category moves its expenses to "Other".
-- **Analysis** — headline metrics, who-spent-what, month-over-month movers, and
-  categories over their limit.
+  Limit bars carry a tick for an even pace to the limit, and say "ahead of pace"
+  when spending runs faster than the month.
+- **Analysis**:
+  - 6-month spending trend and savings vs goal. The month in progress is drawn
+    as "so far" and left out of the averages.
+  - Comparison with last month. While a month is in progress both are cut at
+    today's date (1–12 Dec vs 1–12 Nov), so it's like for like.
+  - Categories vs usual: each category against its average over the last 6
+    months with spending, cut at the same day. Flagged when ≥30% and ≥1.000 ден
+    above usual.
+  - Top shops by chain or shop (from Shops & rules), with how much spending
+    isn't linked to a shop yet.
+  - Recurring payments: payees seen in 3 of the last 6 months, at most twice a
+    month, at about the same amount (±15%), and whether this month's is paid.
+  - Who spent what, headline metrics and categories over their limit.
+- **Not spending** — shops marked "not spending" in Shops & rules (a broker, a
+  savings account) are left out of every total, chart and analysis. The summary
+  lists them on their own line, and "actually saved" includes them.
 - **History** — a live feed of recently added items across the household, with an
   unread badge for entries added by your partner.
 - **Backup / Restore** — export all data as JSON; import to restore.
