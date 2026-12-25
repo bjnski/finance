@@ -1,104 +1,96 @@
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Cell, ResponsiveContainer } from 'recharts';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { formatMKD, formatMonthShort, formatMonthLabel, recentMonths } from '@/utils/format';
+import { sumAmounts } from '@/utils/aggregate';
+import { isComplete, monthProgress, projectMonthEnd } from '@/utils/analysis';
+import { chart, colors } from '@/theme';
+import { Panel } from './ui/Panel';
+import { Spinner } from './ui/Spinner';
+import { Stat } from './ui/Stat';
 
 const MONTHS_BACK = 6;
 
-interface SpendingTrendProps {
-  month: string; // the currently selected month — highlighted in the chart
+interface TrendPoint {
+  month: string;
+  label: string;
+  value: number; // spent
+  rest: number | null; // projected still to come (month in progress only; null hides it from the tooltip)
+  selected: boolean;
+  inProgress: boolean;
 }
 
-export function SpendingTrend({ month }: SpendingTrendProps) {
+// Spending per month for the half-year up to the selected month. The month in
+// progress is drawn as spent-so-far plus a dashed outline up to its projected
+// month end, and is left out of the average so a half-finished month doesn't
+// drag it down.
+export function SpendingTrend({ month }: { month: string }) {
+  const { forMonth, expensesLoading } = useHouseholdData();
   const months = recentMonths(MONTHS_BACK, month);
-  const { forMonth, expensesLoading: loading } = useHouseholdData();
-  const expenses = months.flatMap((m) => forMonth(m).all);
 
-  const totalByMonth = new Map<string, number>(months.map((m) => [m, 0]));
-  for (const e of expenses) {
-    if (totalByMonth.has(e.month)) totalByMonth.set(e.month, totalByMonth.get(e.month)! + e.amount);
-  }
+  const data: TrendPoint[] = months.map((m) => {
+    const value = sumAmounts(forMonth(m).spending);
+    const progress = monthProgress(m);
+    return {
+      month: m,
+      label: formatMonthShort(m),
+      value,
+      rest: progress.isCurrent ? Math.max(0, projectMonthEnd(value, progress) - value) : null,
+      selected: m === month,
+      inProgress: progress.isCurrent,
+    };
+  });
 
-  const data = months.map((m) => ({
-    month: m,
-    label: formatMonthShort(m),
-    value: totalByMonth.get(m) ?? 0,
-    current: m === month,
-  }));
-
-  const monthsWithSpend = data.filter((d) => d.value > 0);
-  const avg = monthsWithSpend.length
-    ? Math.round(monthsWithSpend.reduce((s, d) => s + d.value, 0) / monthsWithSpend.length)
-    : 0;
-  const peak = data.reduce((m, d) => (d.value > m.value ? d : m), data[0]);
-  const hasData = monthsWithSpend.length > 0;
+  const complete = data.filter((d) => isComplete(d.month) && d.value > 0);
+  const avg = complete.length ? Math.round(sumAmounts(complete.map((d) => ({ amount: d.value }))) / complete.length) : 0;
+  const peak = complete.reduce<TrendPoint | null>((m, d) => (!m || d.value > m.value ? d : m), null);
+  const hasData = data.some((d) => d.value > 0);
+  const live = data.find((d) => d.inProgress);
 
   return (
-    <div className="bg-white rounded-lg border border-rule p-5">
-      <div className="flex items-baseline justify-between mb-4">
-        <h2 className="eyebrow">Spending trend</h2>
-        <span className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-ink-soft">
-          Last {MONTHS_BACK} months
-        </span>
-      </div>
-
-      {loading ? (
-        <div className="flex items-center justify-center h-40">
-          <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
-        </div>
+    <Panel title="Spending trend" aside={`Last ${MONTHS_BACK} months`}>
+      {expensesLoading && !hasData ? (
+        <Spinner />
       ) : !hasData ? (
         <p className="text-sm text-ink-soft py-8 text-center">No spending recorded in this period yet.</p>
       ) : (
         <>
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 11, fill: '#6A6F60', fontFamily: 'IBM Plex Mono, monospace' }}
-                axisLine={{ stroke: '#B4B2A6' }}
-                tickLine={false}
-              />
+              <XAxis dataKey="label" tick={chart.axisTick} axisLine={chart.axisLine} tickLine={false} />
               <YAxis hide />
               <Tooltip
-                cursor={{ fill: '#F1F0EA' }}
-                formatter={(value: number) => [formatMKD(value), 'Spent']}
-                labelFormatter={(_label, payload) =>
-                  payload?.[0] ? formatMonthLabel(payload[0].payload.month) : ''
-                }
-                contentStyle={{
-                  borderRadius: '6px',
-                  border: '1px solid #B4B2A6',
-                  background: '#F7F6F2',
-                  boxShadow: 'none',
-                  fontSize: '12px',
-                  fontFamily: 'IBM Plex Mono, monospace',
-                  padding: '6px 10px',
-                  color: '#23261D',
-                }}
+                cursor={chart.cursor}
+                contentStyle={chart.tooltip}
+                formatter={(value: number, name: string, item: { payload?: TrendPoint }) =>
+                  name === 'rest'
+                    ? [formatMKD((item.payload?.value ?? 0) + value), 'On pace for']
+                    : [formatMKD(value), item.payload?.inProgress ? 'Spent so far' : 'Spent']}
+                labelFormatter={(_label, payload) => (payload?.[0] ? formatMonthLabel(payload[0].payload.month) : '')}
               />
-              <Bar dataKey="value" radius={[2, 2, 0, 0]} barSize={34}>
+              <Bar dataKey="value" stackId="m" barSize={34}>
                 {data.map((d) => (
-                  <Cell key={d.month} fill={d.current ? '#23261D' : '#B4B2A6'} />
+                  <Cell key={d.month} fill={d.selected ? colors.ink : colors.ruleBold} />
                 ))}
               </Bar>
+              <Bar dataKey="rest" stackId="m" barSize={34} radius={[2, 2, 0, 0]} fill="transparent"
+                stroke={colors.inkSoft} strokeDasharray="3 2" strokeWidth={1} />
             </BarChart>
           </ResponsiveContainer>
 
+          {live && !!live.rest && (
+            <p className="mt-2 font-mono text-[10px] uppercase tracking-wider text-ink-soft flex items-center gap-1.5">
+              <span className="inline-block w-3 h-2.5 border border-dashed border-ink-soft" />
+              {formatMonthShort(live.month)} in progress · on pace for {formatMKD(live.value + (live.rest ?? 0))}
+            </p>
+          )}
+
           <div className="mt-4 grid grid-cols-2 gap-3 border-t border-rule pt-4">
-            <Stat label="Monthly average" value={formatMKD(avg)} sub="across months with spend" />
-            <Stat label="Highest month" value={formatMKD(peak.value)} sub={formatMonthLabel(peak.month)} />
+            <Stat label="Monthly average" value={complete.length ? formatMKD(avg) : '—'}
+              sub={complete.length ? `over ${complete.length} complete month${complete.length === 1 ? '' : 's'}` : 'no complete month yet'} />
+            <Stat label="Highest month" value={peak ? formatMKD(peak.value) : '—'} sub={peak ? formatMonthLabel(peak.month) : ''} />
           </div>
         </>
       )}
-    </div>
-  );
-}
-
-function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
-  return (
-    <div>
-      <p className="eyebrow mb-1">{label}</p>
-      <p className="font-mono tabular-nums text-lg font-semibold text-ink">{value}</p>
-      <p className="text-xs text-ink-soft mt-0.5">{sub}</p>
-    </div>
+    </Panel>
   );
 }

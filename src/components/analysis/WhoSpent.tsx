@@ -1,0 +1,44 @@
+import { Panel } from '@/components/ui/Panel';
+import type { Expense } from '@/db/types';
+import { formatMKD } from '@/utils/format';
+import { sumAmounts, totalsBy } from '@/utils/aggregate';
+
+// Spending per household member (attribution only exists on newer expenses).
+export function WhoSpent({ expenses }: { expenses: Expense[] }) {
+  const total = sumAmounts(expenses);
+  const byName = totalsBy(expenses.filter((e) => e.createdByName), (e) => e.createdByName!);
+  const unattributed = sumAmounts(expenses.filter((e) => !e.createdByName));
+  const spenders = [...byName.entries()].sort((a, b) => b[1] - a[1]);
+  const max = Math.max(unattributed, ...spenders.map(([, amt]) => amt), 1);
+
+  return (
+    <Panel title="Who spent what">
+      {spenders.length === 0 && unattributed === 0 ? (
+        <p className="text-sm text-ink-soft">No attributed spending yet.</p>
+      ) : (
+        <div className="space-y-3">
+          {spenders.map(([name, amt]) => <Row key={name} name={name} amount={amt} total={total} max={max} />)}
+          {unattributed > 0 && <Row name="Added before sharing" amount={unattributed} total={total} max={max} muted />}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function Row({ name, amount, total, max, muted }: { name: string; amount: number; total: number; max: number; muted?: boolean }) {
+  const pct = total > 0 ? Math.round((amount / total) * 100) : 0;
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1">
+        <span className={`text-sm ${muted ? 'text-ink-soft italic' : 'text-ink'}`}>{name}</span>
+        <span className="font-mono text-sm">
+          <span className={`font-semibold ${muted ? 'text-ink-soft' : 'text-ink'}`}>{formatMKD(amount)}</span>
+          <span className="text-ink-soft ml-1.5 text-xs">{pct}%</span>
+        </span>
+      </div>
+      <div className="h-2 bg-ledgerbar border border-rule overflow-hidden">
+        <div className={`h-full ${muted ? 'bg-rule-bold' : 'bg-ink'}`} style={{ width: `${Math.round((amount / max) * 100)}%` }} />
+      </div>
+    </div>
+  );
+}

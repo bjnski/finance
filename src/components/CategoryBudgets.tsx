@@ -8,6 +8,8 @@ import type { Category, Expense } from '@/db/types';
 interface CategoryBudgetsProps {
   categories: Category[];
   expenses: Expense[];
+  /** Where spending would be today on a straight line to each limit (%), current month only. */
+  pace?: number;
   onSelectCategory: (id: string) => void;
   onManageCategories: () => void;
 }
@@ -15,7 +17,7 @@ interface CategoryBudgetsProps {
 // Progress toward each category's monthly limit for the selected month.
 // Unlike the spending chart's legend, this lists limited categories even when
 // nothing has been spent in them yet — so limits stay visible before they bite.
-export function CategoryBudgets({ categories, expenses, onSelectCategory, onManageCategories }: CategoryBudgetsProps) {
+export function CategoryBudgets({ categories, expenses, pace, onSelectCategory, onManageCategories }: CategoryBudgetsProps) {
   const spentByCategory = totalsBy(expenses, (e) => e.categoryId);
 
   const rows = categories
@@ -46,7 +48,9 @@ export function CategoryBudgets({ categories, expenses, onSelectCategory, onMana
       ) : (
         <ul className="space-y-3.5">
           {rows.map((r) => {
-            const tone = limitTone(r.pct);
+            // Under the limit but spending faster than the month is passing.
+            const aheadOfPace = pace !== undefined && r.pct <= 100 && r.pct > pace + 5;
+            const tone = aheadOfPace && limitTone(r.pct) === 'credit' ? 'caution' : limitTone(r.pct);
             const over = tone === 'debit';
             const remaining = r.limit - r.spent;
             return (
@@ -59,10 +63,10 @@ export function CategoryBudgets({ categories, expenses, onSelectCategory, onMana
                       {' / '}{formatMKD(r.limit)}
                     </span>
                   </div>
-                  <ProgressBar pct={r.pct} tone={tone} />
+                  <ProgressBar pct={r.pct} tone={tone} marker={pace} />
                   <div className="flex justify-between mt-1">
                     <span className={`font-mono text-[11px] ${tone === 'credit' ? 'text-ink-soft' : toneText[tone]}`}>
-                      {r.pct}% used
+                      {r.pct}% used{aheadOfPace ? ' · ahead of pace' : ''}
                     </span>
                     <span className={`font-mono text-[11px] ${over ? 'text-debit' : 'text-ink-soft'}`}>
                       {over ? `${formatMKD(-remaining)} over` : `${formatMKD(remaining)} left`}
@@ -73,6 +77,9 @@ export function CategoryBudgets({ categories, expenses, onSelectCategory, onMana
             );
           })}
         </ul>
+      )}
+      {rows.length > 0 && pace !== undefined && (
+        <p className="mt-4 text-[11px] text-ink-soft">The tick on each bar marks an even pace to the limit for today.</p>
       )}
     </Panel>
   );

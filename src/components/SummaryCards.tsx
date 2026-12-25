@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { formatMKD, isCurrentMonth, daysInMonth, currentDayOfMonth } from '@/utils/format';
+import { formatMKD } from '@/utils/format';
+import { dailyAllowance, monthProgress, projectMonthEnd } from '@/utils/analysis';
+import { ProgressBar } from './ui/ProgressBar';
 import type { Budget } from '@/db/types';
 import { ConfirmDialog } from './ConfirmDialog';
 
 interface SummaryCardsProps {
   budget: Budget;
   totalSpent: number;
+  notSpendingTotal: number; // paid to "not spending" shops: shown, not counted
   month: string;
   onSave: (income: number, savingsGoal: number) => Promise<void>;
 }
 
-export function SummaryCards({ budget, totalSpent, month, onSave }: SummaryCardsProps) {
+export function SummaryCards({ budget, totalSpent, notSpendingTotal, month, onSave }: SummaryCardsProps) {
   const [editing, setEditing] = useState(false);
   const [income, setIncome] = useState(String(budget.income));
   const [savingsGoal, setSavingsGoal] = useState(String(budget.savingsGoal));
@@ -27,11 +30,11 @@ export function SummaryCards({ budget, totalSpent, month, onSave }: SummaryCards
   const actualSaved = budget.income - totalSpent;
 
   // Month-end projection at the current spending pace (current month only).
-  const showProjection = isCurrentMonth(month) && totalSpent > 0;
-  const dim = daysInMonth(month);
-  const dayNo = Math.min(currentDayOfMonth(), dim);
-  const projected = dayNo > 0 ? Math.round((totalSpent / dayNo) * dim) : totalSpent;
+  const progress = monthProgress(month);
+  const showProjection = progress.isCurrent && totalSpent > 0;
+  const projected = projectMonthEnd(totalSpent, progress);
   const projectedOver = projected - spendable; // positive → projected to overshoot spendable
+  const allowance = dailyAllowance(remaining, progress);
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -75,6 +78,9 @@ export function SummaryCards({ budget, totalSpent, month, onSave }: SummaryCards
             <Line label="Savings goal" value={`−${formatMKD(budget.savingsGoal)}`} tone="credit" />
             <Line label="Spendable" value={formatMKD(spendable)} rule />
             <Line label="Spent this month" value={`−${formatMKD(totalSpent)}`} tone="debit" />
+            {notSpendingTotal > 0 && (
+              <Line label="Invested / not spending" value={`${formatMKD(notSpendingTotal)} · not counted`} muted />
+            )}
             <Line
               label="Remaining"
               value={`${isOverBudget ? '−' : ''}${formatMKD(Math.abs(remaining))}`}
@@ -83,20 +89,26 @@ export function SummaryCards({ budget, totalSpent, month, onSave }: SummaryCards
             />
 
             <div className="mt-4">
-              <div className="h-1.5 bg-ledgerbar border border-rule rounded-sm overflow-hidden">
-                <div
-                  className={`h-full ${isOverBudget ? 'bg-debit' : 'bg-ink'}`}
-                  style={{ width: `${isOverBudget ? 100 : spentPct}%` }}
-                />
-              </div>
+              <ProgressBar pct={isOverBudget ? 100 : spentPct} tone={isOverBudget ? 'debit' : 'ink'} />
               <div className="flex justify-between mt-1.5">
                 <span className="font-mono text-[11px] text-ink-soft">{spentPct}% of budget used</span>
                 <span className="font-mono text-[11px] text-ink-soft">{formatMKD(spendable)}</span>
               </div>
             </div>
 
-            {showProjection && (
+            {allowance && (
               <div className="mt-3 flex items-baseline justify-between border-t border-rule pt-2.5">
+                <span className="text-xs text-ink-soft">
+                  Daily allowance · {allowance.daysLeft} day{allowance.daysLeft === 1 ? '' : 's'} left
+                </span>
+                <span className={`font-mono text-xs font-medium ${isOverBudget ? 'text-debit' : 'text-ink'}`}>
+                  {isOverBudget ? 'over budget' : `≈ ${formatMKD(allowance.perDay)}/day`}
+                </span>
+              </div>
+            )}
+
+            {showProjection && (
+              <div className="mt-1.5 flex items-baseline justify-between">
                 <span className="text-xs text-ink-soft">Projected month-end pace</span>
                 <span className="font-mono text-xs">
                   <span className="font-medium text-ink">{formatMKD(projected)}</span>

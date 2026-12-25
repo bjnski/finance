@@ -3,6 +3,7 @@ import { Modal } from './Modal';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ProgressBar } from './ui/ProgressBar';
 import { sumAmounts } from '@/utils/aggregate';
+import { isSpending } from '@/utils/spending';
 import { useCategories } from '@/hooks/useCategories';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { deleteExpense, updateExpense } from '@/db/expenses';
@@ -26,7 +27,8 @@ interface EditState {
 }
 
 export function CategoryDrillDown({ categoryId, month, onClose }: CategoryDrillDownProps) {
-  const expenses = useHouseholdData().forMonth(month).all;
+  const { forMonth, graph } = useHouseholdData();
+  const expenses = forMonth(month).all;
   const { categories, getCategoryById } = useCategories();
 
   const [sortField, setSortField] = useState<SortField>('date');
@@ -47,7 +49,8 @@ export function CategoryDrillDown({ categoryId, month, onClose }: CategoryDrillD
     return sortDir === 'asc' ? cmp : -cmp;
   });
 
-  const total = sumAmounts(categoryExpenses);
+  // Payments to "not spending" shops are listed (so they can be edited) but not totalled.
+  const total = sumAmounts(categoryExpenses.filter((e) => isSpending(e, graph)));
   const limit = category?.monthlyLimit;
   const hasLimit = typeof limit === 'number' && limit > 0;
   const remaining = hasLimit ? limit - total : 0;
@@ -149,6 +152,7 @@ export function CategoryDrillDown({ categoryId, month, onClose }: CategoryDrillD
                           <td className="py-2.5 pr-4 text-ink-soft whitespace-nowrap font-mono text-sm">{formatShortDate(exp.date)}</td>
                           <td className="py-2.5 pr-4 text-ink truncate max-w-[200px]">
                             {exp.description || <span className="text-rule-bold italic">—</span>}
+                            {!isSpending(exp, graph) && <span className="ml-1.5 eyebrow">not counted</span>}
                           </td>
                           <td className="py-2.5 pr-4 text-left font-mono font-medium text-ink whitespace-nowrap">{formatMKD(exp.amount)}</td>
                           <td className="py-2.5">
