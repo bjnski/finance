@@ -1,3 +1,4 @@
+import { spendableOf } from '@/utils/budget';
 import { useMemo } from 'react';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { formatMKD, formatMonthLabel, prevMonth } from '@/utils/format';
@@ -74,7 +75,7 @@ export function Analysis({ month, budget }: AnalysisProps) {
             <WhoSpent expenses={expenses} />
             <p className="text-xs text-ink-soft px-2">
               Analysis of <span className="fig text-ink">{formatMKD(total)}</span> spent out of{' '}
-              <span className="fig text-ink">{formatMKD(budget.income - budget.savingsGoal)}</span> to spend in {formatMonthLabel(month).split(' ')[0]}. Investments aren’t counted.
+              <span className="fig text-ink">{formatMKD(spendableOf(budget))}</span> to spend in {formatMonthLabel(month).split(' ')[0]}. Investments aren’t counted.
             </p>
           </>
         )}

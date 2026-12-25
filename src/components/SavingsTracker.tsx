@@ -1,3 +1,4 @@
+import { totalIncome } from '@/utils/budget';
 import { ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, ReferenceLine, Cell, ResponsiveContainer } from 'recharts';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { formatMKD, formatMonthShort, formatMonthLabel, recentMonths } from '@/utils/format';
@@ -33,7 +34,7 @@ export function SavingsTracker({ month }: { month: string }) {
     return {
       month: m,
       label: formatMonthShort(m),
-      saved: budget.income - sumAmounts(forMonth(m).spending),
+      saved: totalIncome(budget) - sumAmounts(forMonth(m).spending),
       goal: budget.savingsGoal,
       complete,
     };

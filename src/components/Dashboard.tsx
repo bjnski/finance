@@ -12,6 +12,8 @@ interface DashboardProps {
   month: string;
   budget: Budget;
   onSaveBudget: (income: number, savingsGoal: number) => Promise<void>;
+  onAddExtra: (amount: number, note: string) => Promise<void>;
+  onRemoveExtra: (id: string) => Promise<void>;
   onSelectCategory: (id: string) => void;
   onManageCategories: () => void;
   onShowTransactions: () => void;
@@ -20,7 +22,7 @@ interface DashboardProps {
 // Phones read top to bottom: the allowance, a new entry, where it went, the
 // latest entries, the budget. On wide screens the two column wrappers become
 // columns; on phones they're `contents`, so `order` interleaves their children.
-export function Dashboard({ month, budget, onSaveBudget, onSelectCategory, onManageCategories, onShowTransactions }: DashboardProps) {
+export function Dashboard({ month, budget, onSaveBudget, onAddExtra, onRemoveExtra, onSelectCategory, onManageCategories, onShowTransactions }: DashboardProps) {
   const { forMonth, categories } = useHouseholdData();
   const { all, spending, notSpending } = forMonth(month);
 
@@ -46,6 +48,8 @@ export function Dashboard({ month, budget, onSaveBudget, onSelectCategory, onMan
             notSpendingTotal={sumAmounts(notSpending)}
             month={month}
             onSave={onSaveBudget}
+            onAddExtra={onAddExtra}
+            onRemoveExtra={onRemoveExtra}
           />
         </div>
       </div>

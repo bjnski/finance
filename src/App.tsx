@@ -7,6 +7,7 @@ import { Header, type ModalName } from '@/components/Header';
 import { Spinner } from '@/components/ui/Spinner';
 import { Dashboard } from '@/components/Dashboard';
 import { MonthSetup } from '@/components/MonthSetup';
+import { spendableOf } from '@/utils/budget';
 import { CategoryDrillDown } from '@/components/CategoryDrillDown';
 import { LoginScreen } from '@/components/LoginScreen';
 import { HouseholdSetup } from '@/components/HouseholdSetup';
@@ -58,7 +59,7 @@ function AppContent({
   onSignOut: () => void;
 }) {
   const [month, setMonth] = useState(currentMonth);
-  const { budget, saveBudget } = useMonthBudget(month);
+  const { budget, saveBudget, addExtra, removeExtra } = useMonthBudget(month);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [modal, setModal] = useState<ModalName | null>(null);
   const [historyThreshold, setHistoryThreshold] = useState(0);
@@ -107,6 +108,8 @@ function AppContent({
                 month={month}
                 budget={budget}
                 onSaveBudget={saveBudget}
+                onAddExtra={addExtra}
+                onRemoveExtra={removeExtra}
                 onSelectCategory={setSelectedCategoryId}
                 onManageCategories={() => openModal('categories')}
                 onShowTransactions={() => openModal('transactions')}
@@ -134,7 +137,7 @@ function AppContent({
         {modal === 'categories' && (
           <CategoryManager
             onClose={closeModal}
-            spendable={budget ? budget.income - budget.savingsGoal : undefined}
+            spendable={budget ? spendableOf(budget) : undefined}
           />
         )}
         {modal === 'dataPortability' && <DataPortability onClose={closeModal} />}

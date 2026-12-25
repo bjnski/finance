@@ -103,6 +103,9 @@ works.
   the household filed its own entries, and new shops are remembered. Everything
   shows on one screen and nothing is saved until Import; only payments it
   can't decide are asked about.
+- **Extra income** — bonuses, gifts or refunds are added to a month in the
+  Budget panel ("+ Add extra income"). They raise that month's income and what
+  there is to spend; the savings goal stays as set.
 - **Data check** (menu) — goes through every entry and lists what's worth
   fixing, each with a button: entries not linked to a shop and repeated memos
   no shop knows, likely double entries, entries filed unlike the rest at the

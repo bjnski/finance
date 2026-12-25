@@ -1,3 +1,4 @@
+import { spendableOf, totalIncome } from '@/utils/budget';
 import { useState } from 'react';
 import type { Budget, Expense } from '@/db/types';
 import { formatMKD, formatMonthLabel, formatShortDate } from '@/utils/format';
@@ -12,7 +13,7 @@ const n = (amount: number) => Math.round(amount).toLocaleString('de-DE');
 // the month drawn as one bar per day.
 export function AllowanceNote({ month, budget, spending }: { month: string; budget: Budget; spending: Expense[] }) {
   const progress = monthProgress(month);
-  const spendable = budget.income - budget.savingsGoal;
+  const spendable = spendableOf(budget);
   const spent = sumAmounts(spending);
   const remaining = spendable - spent;
   const allowance = dailyAllowance(remaining, progress);
@@ -40,7 +41,7 @@ export function AllowanceNote({ month, budget, spending }: { month: string; budg
   } else {
     label = `Left over in ${name}`;
     figure = remaining;
-    line = <>Spent <b>{n(spent)} ден</b> of {n(spendable)}, so {n(budget.income - spent)} of the income was saved.</>;
+    line = <>Spent <b>{n(spent)} ден</b> of {n(spendable)}, so {n(totalIncome(budget) - spent)} of the income was saved.</>;
   }
 
   return (

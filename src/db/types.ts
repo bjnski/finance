@@ -1,7 +1,15 @@
 export interface Budget {
   id: string; // "YYYY-MM"
-  income: number;
+  income: number; // the regular monthly income
   savingsGoal: number;
+  extras?: ExtraIncome[]; // one-off money this month: bonuses, gifts, refunds
+}
+
+export interface ExtraIncome {
+  id: string;
+  amount: number;
+  note: string; // what it was, e.g. "Bonus"
+  addedBy?: string;
 }
 
 export interface Category {

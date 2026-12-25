@@ -46,7 +46,7 @@ const text = (html: string) => html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g,
 describe('screens render', () => {
   it('Overview leaves investments out of spending and shows the daily allowance', () => {
     const t = text(render(
-      <Dashboard month="2026-12" budget={budgets[6]} onSaveBudget={async () => {}} onSelectCategory={() => {}} onManageCategories={() => {}} onShowTransactions={() => {}} />,
+      <Dashboard month="2026-12" budget={budgets[6]} onSaveBudget={async () => {}} onSelectCategory={() => {}} onManageCategories={() => {}} onShowTransactions={() => {}} onAddExtra={async () => {}} onRemoveExtra={async () => {}} />,
     ));
     // 1.499 + 4.200 + 1.200 + 2.500 = 9.399 spent; the 10.000 broker payment is shown, not counted.
     expect(t).toContain('Spent this month 9.399 ден');
@@ -55,6 +55,16 @@ describe('screens render', () => {
     expect(t).toContain('35.601 ден left for the last 20 days');
     expect(t).toContain('Ahead of pace for the month'); // transport 2.500 of 4.000 on day 12
     expect(t).toContain('Latest');
+  });
+
+  it('counts extra income in what there is to spend', () => {
+    const withBonus = { ...budgets[6], extras: [{ id: 'x', amount: 20000, note: 'Bonus', addedBy: 'A Tester' }] };
+    const t = text(render(
+      <Dashboard month="2026-12" budget={withBonus} onSaveBudget={async () => {}} onSelectCategory={() => {}} onManageCategories={() => {}} onShowTransactions={() => {}} onAddExtra={async () => {}} onRemoveExtra={async () => {}} />,
+    ));
+    expect(t).toContain('Bonus Extra this month, added by A + 20.000 ден');
+    expect(t).toContain('To spend 65.000 ден'); // 45.000 + 20.000
+    expect(t).toContain('You can spend today 2.780 ден'); // (65.000 − 9.399) / 20
   });
 
   it('Analysis renders every section', () => {
