@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Modal } from './Modal';
+import { Spinner } from './ui/Spinner';
 import { useExpensesInRange } from '@/hooks/useExpensesInRange';
 import { useCategories } from '@/hooks/useCategories';
-import { formatMKD, formatShortDate, recentMonths, currentMonth } from '@/utils/format';
+import { formatMKD, formatShortDate, recentMonths, currentMonth, UNCATEGORISED } from '@/utils/format';
 
 // How far back the search window reaches. Firestore `in` caps at 30 months.
 const MONTHS_BACK = 24;
@@ -87,9 +88,7 @@ export function TransactionsModal({ onClose }: TransactionsModalProps) {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center h-40">
-            <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
-          </div>
+          <Spinner />
         ) : filtered.length === 0 ? (
           <p className="text-sm text-ink-soft text-center py-10">
             {expenses.length === 0 ? 'No transactions in the last 24 months.' : 'No transactions match your filters.'}
@@ -115,7 +114,7 @@ export function TransactionsModal({ onClose }: TransactionsModalProps) {
                     <td className="py-2.5 pr-4 text-ink-soft whitespace-nowrap font-mono text-xs">
                       {formatShortDate(e.date)} <span className="text-rule-bold">'{e.date.slice(2, 4)}</span>
                     </td>
-                    <td className="py-2.5 pr-4 text-ink whitespace-nowrap">{getCategoryById(e.categoryId)?.name ?? 'Other'}</td>
+                    <td className="py-2.5 pr-4 text-ink whitespace-nowrap">{getCategoryById(e.categoryId)?.name ?? UNCATEGORISED}</td>
                     <td className="py-2.5 pr-4 text-ink-soft truncate max-w-[220px]">
                       {e.description || <span className="text-rule-bold italic">—</span>}
                     </td>

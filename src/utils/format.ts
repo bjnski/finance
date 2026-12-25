@@ -1,5 +1,23 @@
+// Shown wherever an expense's category no longer exists.
+export const UNCATEGORISED = 'Uncategorised';
+
 export function formatMKD(amount: number): string {
   return Math.round(amount).toLocaleString('de-DE') + ' ден';
+}
+
+// A date as "YYYY-MM-DD" in the device's own time zone. (toISOString() is UTC,
+// which in Skopje is still yesterday for the first hour or two after midnight.)
+export function toISODate(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function todayISO(): string {
+  return toISODate(new Date());
+}
+
+// "2026-12-23" → "23.12.2026", the way the bank prints dates.
+export function formatDotDate(iso: string): string {
+  return iso.split('-').reverse().join('.');
 }
 
 export function currentMonth(): string {
@@ -71,7 +89,7 @@ export function monthDateBounds(month: string): { min: string; max: string } {
 }
 
 export function defaultDateForMonth(month: string): string {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   if (today.startsWith(month)) return today;
   // For past/future months, default to first day
   return `${month}-01`;

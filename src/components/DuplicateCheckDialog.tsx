@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { formatMKD } from '@/utils/format';
+import { formatDotDate, formatMKD } from '@/utils/format';
 import type { Reason } from '@/utils/reconcile';
 
 export interface DuplicateSide {
@@ -42,8 +42,6 @@ export function ReasonList({ reasons, compact = false }: { reasons: Reason[]; co
   );
 }
 
-const formatDate = (iso: string) => iso.split('-').reverse().join('.');
-
 // Two entries side by side, so the user can say whether they're the same purchase.
 export function DuplicateCheckDialog({ question, left, right, actions, progress, reasons, onDismiss }: DuplicateCheckDialogProps) {
   useEffect(() => {
@@ -72,7 +70,7 @@ export function DuplicateCheckDialog({ question, left, right, actions, progress,
             <div key={side.label} className="border border-rule p-3 bg-paper min-w-0">
               <p className="eyebrow mb-2">{side.label}</p>
               <p className="font-mono text-lg font-semibold text-ink">{formatMKD(side.amount)}</p>
-              <p className="font-mono text-xs text-ink-soft mt-0.5">{formatDate(side.date)}</p>
+              <p className="font-mono text-xs text-ink-soft mt-0.5">{formatDotDate(side.date)}</p>
               <p className="text-sm text-ink mt-2 break-words">{side.description || <span className="text-ink-soft">No description</span>}</p>
               {side.note && <p className="text-xs text-ink-soft mt-1">{side.note}</p>}
             </div>

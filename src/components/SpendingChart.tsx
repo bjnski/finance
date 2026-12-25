@@ -4,13 +4,9 @@ import {
   BarChart, Bar, XAxis, YAxis, LabelList,
 } from 'recharts';
 import type { Category, Expense } from '@/db/types';
-import { formatMKD } from '@/utils/format';
-
-const COLORS = [
-  '#c8622e', '#b23b34', '#3f8f63', '#3aa0a6', '#5b6bd6',
-  '#4f8ad6', '#cf4d92', '#8bbf3f', '#7d5bd6', '#d69a2e',
-  '#6a7052', '#a16207', '#0f766e',
-];
+import { formatMKD, UNCATEGORISED } from '@/utils/format';
+import { totalsBy } from '@/utils/aggregate';
+import { categoryColor, chart, colors, limitTone, toneBg, toneText } from '@/theme';
 
 interface SpendingChartProps {
   expenses: Expense[];
@@ -34,19 +30,14 @@ export function SpendingChart({ expenses, categories, onSelectCategory }: Spendi
   // Stable color per category: keyed by the category's position in the
   // name-ordered categories list, so a category keeps its color regardless of
   // how expenses reorder on add/edit/live-sync.
-  const colorByCategory = new Map(categories.map((c, i) => [c.id!, COLORS[i % COLORS.length]]));
+  const colorByCategory = new Map(categories.map((c, i) => [c.id!, categoryColor(i)]));
 
-  const grouped = expenses.reduce<Map<string, number>>((acc, exp) => {
-    acc.set(exp.categoryId, (acc.get(exp.categoryId) ?? 0) + exp.amount);
-    return acc;
-  }, new Map());
-
-  const data: ChartEntry[] = Array.from(grouped.entries())
+  const data: ChartEntry[] = Array.from(totalsBy(expenses, (e) => e.categoryId).entries())
     .map(([id, value]) => ({
       id,
-      name: categoryMap.get(id)?.name ?? 'Unknown',
+      name: categoryMap.get(id)?.name ?? UNCATEGORISED,
       value,
-      color: colorByCategory.get(id) ?? COLORS[COLORS.length - 1],
+      color: colorByCategory.get(id) ?? colors.inkSoft,
       limit: categoryMap.get(id)?.monthlyLimit,
     }))
     .sort((a, b) => b.value - a.value);
@@ -102,16 +93,7 @@ export function SpendingChart({ expenses, categories, onSelectCategory }: Spendi
             </Pie>
             <Tooltip
               formatter={(value: number) => [formatMKD(value), 'Amount']}
-              contentStyle={{
-                borderRadius: '6px',
-                border: '1px solid #B4B2A6',
-                background: '#F7F6F2',
-                boxShadow: 'none',
-                fontSize: '12px',
-                fontFamily: 'IBM Plex Mono, monospace',
-                padding: '6px 10px',
-                color: '#23261D',
-              }}
+              contentStyle={chart.tooltip}
             />
           </PieChart>
         </ResponsiveContainer>
@@ -123,7 +105,7 @@ export function SpendingChart({ expenses, categories, onSelectCategory }: Spendi
               type="category"
               dataKey="name"
               width={92}
-              tick={{ fontSize: 11, fill: '#6A6F60' }}
+              tick={{ ...chart.axisTick, fontFamily: undefined }}
               axisLine={false}
               tickLine={false}
             />
@@ -141,7 +123,7 @@ export function SpendingChart({ expenses, categories, onSelectCategory }: Spendi
                 dataKey="value"
                 position="right"
                 formatter={(v: number) => formatMKD(v)}
-                style={{ fontSize: 10, fill: '#6A6F60', fontFamily: 'IBM Plex Mono, monospace' }}
+                style={chart.label}
               />
             </Bar>
           </BarChart>
@@ -151,8 +133,8 @@ export function SpendingChart({ expenses, categories, onSelectCategory }: Spendi
       <div className="border-t border-ink">
         {data.map((entry) => {
           const limitPct = entry.limit ? Math.round((entry.value / entry.limit) * 100) : null;
-          const overLimit = limitPct !== null && limitPct > 100;
-          const nearLimit = limitPct !== null && limitPct >= 80 && limitPct <= 100;
+          const tone = limitPct !== null ? limitTone(limitPct) : null;
+          const overLimit = tone === 'debit';
 
           return (
             <button
@@ -167,13 +149,13 @@ export function SpendingChart({ expenses, categories, onSelectCategory }: Spendi
                   <div className="mt-1 flex items-center gap-1.5 min-w-0">
                     <div className="h-1 w-12 shrink-0 bg-ledgerbar rounded-full overflow-hidden">
                       <div
-                        className={`h-full ${overLimit ? 'bg-debit' : nearLimit ? 'bg-caution' : 'bg-credit'}`}
+                        className={`h-full ${toneBg[tone!]}`}
                         style={{ width: `${Math.min(100, limitPct!)}%` }}
                       />
                     </div>
                     <span
                       className={`font-mono text-[10px] font-medium leading-none truncate ${
-                        overLimit ? 'text-debit' : nearLimit ? 'text-caution' : 'text-ink-soft'
+                        tone === 'credit' ? 'text-ink-soft' : toneText[tone!]
                       }`}
                     >
                       {limitPct}%

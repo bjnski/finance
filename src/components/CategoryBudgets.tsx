@@ -1,4 +1,8 @@
 import { formatMKD } from '@/utils/format';
+import { totalsBy } from '@/utils/aggregate';
+import { limitTone, toneText } from '@/theme';
+import { Panel } from './ui/Panel';
+import { ProgressBar } from './ui/ProgressBar';
 import type { Category, Expense } from '@/db/types';
 
 interface CategoryBudgetsProps {
@@ -12,10 +16,7 @@ interface CategoryBudgetsProps {
 // Unlike the spending chart's legend, this lists limited categories even when
 // nothing has been spent in them yet — so limits stay visible before they bite.
 export function CategoryBudgets({ categories, expenses, onSelectCategory, onManageCategories }: CategoryBudgetsProps) {
-  const spentByCategory = new Map<string, number>();
-  for (const e of expenses) {
-    spentByCategory.set(e.categoryId, (spentByCategory.get(e.categoryId) ?? 0) + e.amount);
-  }
+  const spentByCategory = totalsBy(expenses, (e) => e.categoryId);
 
   const rows = categories
     .filter((c) => typeof c.monthlyLimit === 'number' && c.monthlyLimit > 0)
@@ -26,20 +27,14 @@ export function CategoryBudgets({ categories, expenses, onSelectCategory, onMana
     })
     .sort((a, b) => b.pct - a.pct);
 
-  return (
-    <div className="bg-white border border-rule rounded-lg p-5">
-      <div className="flex items-baseline justify-between mb-4">
-        <span className="eyebrow">Category budgets</span>
-        {rows.length > 0 && (
-          <button
-            onClick={onManageCategories}
-            className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-ink-soft hover:text-ink transition-colors"
-          >
-            Edit limits
-          </button>
-        )}
-      </div>
+  const editButton = rows.length > 0 && (
+    <button onClick={onManageCategories} className="uppercase tracking-[0.14em] hover:text-ink transition-colors">
+      Edit limits
+    </button>
+  );
 
+  return (
+    <Panel title="Category budgets" aside={editButton}>
       {rows.length === 0 ? (
         <p className="text-sm text-ink-soft">
           No category limits set yet.{' '}
@@ -51,8 +46,8 @@ export function CategoryBudgets({ categories, expenses, onSelectCategory, onMana
       ) : (
         <ul className="space-y-3.5">
           {rows.map((r) => {
-            const over = r.pct > 100;
-            const near = r.pct >= 80 && r.pct <= 100;
+            const tone = limitTone(r.pct);
+            const over = tone === 'debit';
             const remaining = r.limit - r.spent;
             return (
               <li key={r.id}>
@@ -64,14 +59,9 @@ export function CategoryBudgets({ categories, expenses, onSelectCategory, onMana
                       {' / '}{formatMKD(r.limit)}
                     </span>
                   </div>
-                  <div className="h-1.5 bg-ledgerbar border border-rule rounded-sm overflow-hidden">
-                    <div
-                      className={`h-full ${over ? 'bg-debit' : near ? 'bg-caution' : 'bg-credit'}`}
-                      style={{ width: `${Math.min(100, r.pct)}%` }}
-                    />
-                  </div>
+                  <ProgressBar pct={r.pct} tone={tone} />
                   <div className="flex justify-between mt-1">
-                    <span className={`font-mono text-[11px] ${over ? 'text-debit' : near ? 'text-caution' : 'text-ink-soft'}`}>
+                    <span className={`font-mono text-[11px] ${tone === 'credit' ? 'text-ink-soft' : toneText[tone]}`}>
                       {r.pct}% used
                     </span>
                     <span className={`font-mono text-[11px] ${over ? 'text-debit' : 'text-ink-soft'}`}>
@@ -84,6 +74,6 @@ export function CategoryBudgets({ categories, expenses, onSelectCategory, onMana
           })}
         </ul>
       )}
-    </div>
+    </Panel>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 
 interface ModalProps {
   title: string;
@@ -8,6 +8,7 @@ interface ModalProps {
 }
 
 export function Modal({ title, onClose, children, maxWidth = 'max-w-2xl' }: ModalProps) {
+  const titleId = useId();
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -20,12 +21,16 @@ export function Modal({ title, onClose, children, maxWidth = 'max-w-2xl' }: Moda
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-16">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         className={`relative bg-white rounded-md border border-rule-bold shadow-xl w-full ${maxWidth} max-h-[80vh] flex flex-col`}
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-rule">
-          <h2 className="text-base font-semibold text-ink">{title}</h2>
+          <h2 id={titleId} className="text-base font-semibold text-ink">{title}</h2>
           <button
             onClick={onClose}
+            aria-label="Close"
             className="w-8 h-8 flex items-center justify-center rounded-md text-ink-soft hover:text-ink hover:bg-rule transition-colors"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

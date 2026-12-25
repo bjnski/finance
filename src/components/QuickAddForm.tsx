@@ -4,9 +4,10 @@ import { useExpenses } from '@/hooks/useExpenses';
 import { useExpensesInRange } from '@/hooks/useExpensesInRange';
 import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
 import { DuplicateCheckDialog } from '@/components/DuplicateCheckDialog';
-import { defaultDateForMonth, monthDateBounds, formatMKD, prevMonth, nextMonth } from '@/utils/format';
+import { defaultDateForMonth, formatDotDate, monthDateBounds, formatMKD, prevMonth, nextMonth } from '@/utils/format';
 import { findLikelyDuplicate, type Candidate } from '@/utils/reconcile';
 import type { Expense } from '@/db/types';
+import { sumAmounts } from '@/utils/aggregate';
 import { receiptScanEnabled, scanReceipt, warmReceiptModel, checkReceiptServer, type ReceiptServerStatus } from '@/utils/receiptScan';
 
 interface QuickAddFormProps {
@@ -148,9 +149,7 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
     if (!selectedCat?.monthlyLimit) return null;
     const num = parseFloat(amount);
     if (isNaN(num) || num <= 0) return null;
-    const spentInCat = expenses
-      .filter((e) => e.categoryId === categoryId)
-      .reduce((s, e) => s + e.amount, 0);
+    const spentInCat = sumAmounts(expenses.filter((e) => e.categoryId === categoryId));
     const projected = spentInCat + num;
     if (projected <= selectedCat.monthlyLimit) return null;
     return `This puts ${selectedCat.name} at ${formatMKD(projected)}, over its ${formatMKD(selectedCat.monthlyLimit)} limit.`;
@@ -187,7 +186,7 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
     const { match } = pendingDuplicate;
     setPendingDuplicate(null);
     clearForm();
-    setScanNote(`Not added: it's already recorded from the bank statement (${formatMKD(match.expense.amount)} on ${match.expense.date.split('-').reverse().join('.')}).`);
+    setScanNote(`Not added: it's already recorded from the bank statement (${formatMKD(match.expense.amount)} on ${formatDotDate(match.expense.date)}).`);
   }
 
   async function record(entry: NewEntry) {
@@ -242,24 +241,24 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className={fieldLabel}>Amount</label>
+            <label htmlFor="entry-amount" className={fieldLabel}>Amount</label>
             <div className="relative">
               <input
-                type="number" min="1" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0"
+                id="entry-amount" type="number" inputMode="decimal" min="1" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0"
                 className={`${underline} font-mono text-2xl font-semibold pr-8`}
               />
               <span className="absolute right-0 bottom-2 font-mono text-[11px] text-ink-soft pointer-events-none">ДЕН</span>
             </div>
           </div>
           <div>
-            <label className={fieldLabel}>Date</label>
-            <input type="date" value={date} min={dateBounds.min} max={dateBounds.max} onChange={(e) => setDate(e.target.value)} className={`${underline} font-mono text-lg sm:text-2xl`} />
+            <label htmlFor="entry-date" className={fieldLabel}>Date</label>
+            <input id="entry-date" type="date" value={date} min={dateBounds.min} max={dateBounds.max} onChange={(e) => setDate(e.target.value)} className={`${underline} font-mono text-lg sm:text-2xl`} />
           </div>
         </div>
 
         <div className="mt-4">
-          <label className={fieldLabel}>Category</label>
-          <select value={categoryId} onChange={(e) => { setCategoryId(e.target.value); setCategoryAuto(false); }} className={`${underline} text-sm`}>
+          <label htmlFor="entry-category" className={fieldLabel}>Category</label>
+          <select id="entry-category" value={categoryId} onChange={(e) => { setCategoryId(e.target.value); setCategoryAuto(false); }} className={`${underline} text-sm`}>
             <option value="">Select category…</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -272,9 +271,9 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
         </div>
 
         <div className="mt-4">
-          <label className={fieldLabel}>Memo <span className="normal-case tracking-normal text-ink-soft">(optional)</span></label>
+          <label htmlFor="entry-memo" className={fieldLabel}>Memo <span className="normal-case tracking-normal text-ink-soft">(optional)</span></label>
           <input
-            type="text" value={description} onChange={(e) => handleMemo(e.target.value)}
+            id="entry-memo" type="text" value={description} onChange={(e) => handleMemo(e.target.value)}
             placeholder="e.g. Lidl groceries" maxLength={200}
             className={`${underline} text-sm`}
           />

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Modal } from './Modal';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ProgressBar } from './ui/ProgressBar';
+import { sumAmounts } from '@/utils/aggregate';
 import { useExpenses } from '@/hooks/useExpenses';
 import { useCategories } from '@/hooks/useCategories';
 import { formatMKD, formatShortDate, formatMonthLabel } from '@/utils/format';
@@ -44,7 +46,7 @@ export function CategoryDrillDown({ categoryId, month, onClose }: CategoryDrillD
     return sortDir === 'asc' ? cmp : -cmp;
   });
 
-  const total = categoryExpenses.reduce((s, e) => s + e.amount, 0);
+  const total = sumAmounts(categoryExpenses);
   const limit = category?.monthlyLimit;
   const hasLimit = typeof limit === 'number' && limit > 0;
   const remaining = hasLimit ? limit - total : 0;
@@ -103,12 +105,7 @@ export function CategoryDrillDown({ categoryId, month, onClose }: CategoryDrillD
                   tone={isOver ? 'debit' : 'credit'}
                 />
                 <div className="mt-3.5">
-                  <div className="h-1.5 bg-white border border-rule rounded-sm overflow-hidden">
-                    <div
-                      className={`h-full ${isOver ? 'bg-debit' : 'bg-ink'}`}
-                      style={{ width: `${isOver ? 100 : spentPct}%` }}
-                    />
-                  </div>
+                  <ProgressBar pct={isOver ? 100 : spentPct} tone={isOver ? 'debit' : 'ink'} track="bg-white" />
                   <div className="flex justify-between mt-1.5">
                     <span className="font-mono text-[11px] text-ink-soft">{spentPct}% of limit used</span>
                     <span className="font-mono text-[11px] text-ink-soft">{formatMKD(limit)}</span>

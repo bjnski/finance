@@ -11,7 +11,7 @@ import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
 import { readPdfLines, parseStatement, type StatementRow } from '@/utils/bankStatement';
 import { reconcile, bankText, type BankRow, type RowResult } from '@/utils/reconcile';
 import { merchantKey } from '@/utils/merchant';
-import { formatMKD, nextMonth, prevMonth } from '@/utils/format';
+import { formatDotDate as formatDate, formatMKD, nextMonth, prevMonth } from '@/utils/format';
 import type { Expense } from '@/db/types';
 
 interface BankImportProps {
@@ -21,7 +21,6 @@ interface BankImportProps {
 type Phase = 'pick' | 'reading' | 'review' | 'saving' | 'done';
 type Decision = 'link' | 'add' | 'skip';
 
-const formatDate = (iso: string) => iso.split('-').reverse().join('.');
 const select = 'text-xs border border-rule rounded-md px-1.5 py-1 bg-white text-ink focus:outline-none focus:ring-2 focus:ring-ink max-w-[10rem]';
 const KIND_LABEL = { atm: 'Cash withdrawal', transfer: 'Transfer', fee: 'Bank fee', purchase: 'Purchase' } as const;
 

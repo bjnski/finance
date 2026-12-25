@@ -1,7 +1,8 @@
 import { Modal } from './Modal';
+import { Spinner } from './ui/Spinner';
 import { useCategories } from '@/hooks/useCategories';
 import { createdAtToDate } from '@/hooks/useRecentExpenses';
-import { formatMKD, formatRelativeTime } from '@/utils/format';
+import { formatMKD, formatRelativeTime, UNCATEGORISED } from '@/utils/format';
 import type { Expense } from '@/db/types';
 
 interface HistoryModalProps {
@@ -18,9 +19,7 @@ export function HistoryModal({ recent, currentUid, seenThreshold, onClose }: His
     <Modal title="Recently added" onClose={onClose} maxWidth="max-w-md">
       <div className="p-5">
         {recent === undefined ? (
-          <div className="flex items-center justify-center h-32">
-            <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
-          </div>
+          <Spinner height="h-32" />
         ) : recent.length === 0 ? (
           <p className="text-sm text-ink-soft text-center py-8">
             Nothing added yet. Newly added expenses will show up here.
@@ -39,7 +38,7 @@ export function HistoryModal({ recent, currentUid, seenThreshold, onClose }: His
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-ink flex items-center gap-2">
                       <span>
-                        {category?.name ?? 'Uncategorised'}
+                        {category?.name ?? UNCATEGORISED}
                         {exp.description && (
                           <span className="text-ink-soft"> · {exp.description}</span>
                         )}

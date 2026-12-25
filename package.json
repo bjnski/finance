@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "eslint .",
-    "test": "vitest"
+    "test": "TZ=Europe/Skopje vitest"
   },
   "dependencies": {
     "firebase": "^12.15.0",

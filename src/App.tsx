@@ -3,7 +3,8 @@ import type { User } from 'firebase/auth';
 import { useAuth } from '@/hooks/useAuth';
 import { useHousehold } from '@/hooks/useHousehold';
 import { UpdatePrompt } from '@/components/UpdatePrompt';
-import { Header } from '@/components/Header';
+import { Header, type ModalName } from '@/components/Header';
+import { Spinner } from '@/components/ui/Spinner';
 import { Dashboard } from '@/components/Dashboard';
 import { Analysis } from '@/components/Analysis';
 import { MonthSetup } from '@/components/MonthSetup';
@@ -21,14 +22,6 @@ import { useMonthBudget } from '@/hooks/useMonthBudget';
 import { useRecentExpenses } from '@/hooks/useRecentExpenses';
 import { useSeenHistory } from '@/hooks/useSeenHistory';
 import { currentMonth } from '@/utils/format';
-
-function Spinner() {
-  return (
-    <div className="min-h-screen bg-paper flex items-center justify-center">
-      <div className="w-6 h-6 border-2 border-ink border-t-transparent rounded-full animate-spin" />
-    </div>
-  );
-}
 
 function TabButton({ active, onClick, children }: {
   active: boolean; onClick: () => void; children: React.ReactNode;
@@ -59,24 +52,21 @@ function AppContent({
   const [month, setMonth] = useState(currentMonth);
   const { budget } = useMonthBudget(month);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
-  const [showCategoryManager, setShowCategoryManager] = useState(false);
-  const [showDataPortability, setShowDataPortability] = useState(false);
-  const [showHousehold, setShowHousehold] = useState(false);
-  const [showHistory, setShowHistory] = useState(false);
-  const [showTransactions, setShowTransactions] = useState(false);
-  const [showMerchantGraph, setShowMerchantGraph] = useState(false);
-  const [showBankImport, setShowBankImport] = useState(false);
+  const [modal, setModal] = useState<ModalName | null>(null);
   const [historyThreshold, setHistoryThreshold] = useState(0);
   const [view, setView] = useState<'overview' | 'analysis'>('overview');
 
   const recent = useRecentExpenses();
   const { unseenCount, lastSeenAt, markAllSeen } = useSeenHistory(recent, user.uid);
 
-  function openHistory() {
-    setHistoryThreshold(lastSeenAt); // freeze cutoff before marking seen, to flag new rows
-    markAllSeen();
-    setShowHistory(true);
+  function openModal(name: ModalName) {
+    if (name === 'history') {
+      setHistoryThreshold(lastSeenAt); // freeze cutoff before marking seen, to flag new rows
+      markAllSeen();
+    }
+    setModal(name);
   }
+  const closeModal = () => setModal(null);
 
   return (
     <>
@@ -84,21 +74,13 @@ function AppContent({
         month={month}
         onMonthChange={setMonth}
         unseenCount={unseenCount}
-        onOpenCategoryManager={() => setShowCategoryManager(true)}
-        onOpenDataPortability={() => setShowDataPortability(true)}
-        onOpenHousehold={() => setShowHousehold(true)}
-        onOpenHistory={openHistory}
-        onOpenTransactions={() => setShowTransactions(true)}
-        onOpenMerchantGraph={() => setShowMerchantGraph(true)}
-        onOpenBankImport={() => setShowBankImport(true)}
+        onOpen={openModal}
         onSignOut={onSignOut}
       />
 
       <main className="max-w-6xl mx-auto px-4 py-6">
         {budget === undefined ? (
-          <div className="flex items-center justify-center h-64">
-            <div className="w-6 h-6 border-2 border-ink border-t-transparent rounded-full animate-spin" />
-          </div>
+<Spinner height="h-64" />
         ) : budget === null ? (
           <MonthSetup month={month} />
         ) : (
@@ -112,7 +94,7 @@ function AppContent({
                 month={month}
                 budget={budget}
                 onSelectCategory={setSelectedCategoryId}
-                onManageCategories={() => setShowCategoryManager(true)}
+                onManageCategories={() => openModal('categories')}
               />
             ) : (
               <Analysis month={month} budget={budget} />
@@ -128,40 +110,22 @@ function AppContent({
           onClose={() => setSelectedCategoryId(null)}
         />
       )}
-      {showCategoryManager && (
+      {modal === 'categories' && (
         <CategoryManager
-          onClose={() => setShowCategoryManager(false)}
+          onClose={closeModal}
           spendable={budget ? budget.income - budget.savingsGoal : undefined}
         />
       )}
-      {showDataPortability && (
-        <DataPortability onClose={() => setShowDataPortability(false)} />
+      {modal === 'dataPortability' && <DataPortability onClose={closeModal} />}
+      {modal === 'household' && (
+        <HouseholdModal uid={user.uid} members={members} onAddMember={addMember} onClose={closeModal} />
       )}
-      {showHousehold && (
-        <HouseholdModal
-          uid={user.uid}
-          members={members}
-          onAddMember={addMember}
-          onClose={() => setShowHousehold(false)}
-        />
+      {modal === 'history' && (
+        <HistoryModal recent={recent} currentUid={user.uid} seenThreshold={historyThreshold} onClose={closeModal} />
       )}
-      {showHistory && (
-        <HistoryModal
-          recent={recent}
-          currentUid={user.uid}
-          seenThreshold={historyThreshold}
-          onClose={() => setShowHistory(false)}
-        />
-      )}
-      {showTransactions && (
-        <TransactionsModal onClose={() => setShowTransactions(false)} />
-      )}
-      {showMerchantGraph && (
-        <MerchantGraph onClose={() => setShowMerchantGraph(false)} />
-      )}
-      {showBankImport && (
-        <BankImport onClose={() => setShowBankImport(false)} />
-      )}
+      {modal === 'transactions' && <TransactionsModal onClose={closeModal} />}
+      {modal === 'merchantGraph' && <MerchantGraph onClose={closeModal} />}
+      {modal === 'bankImport' && <BankImport onClose={closeModal} />}
     </>
   );
 }
@@ -169,7 +133,7 @@ function AppContent({
 function HouseholdGate({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const { household, status, createHousehold, addMember } = useHousehold(user.uid);
 
-  if (status === 'loading') return <Spinner />;
+  if (status === 'loading') return <Spinner variant="page" />;
 
   if (status !== 'linked') {
     return (
@@ -198,7 +162,7 @@ function HouseholdGate({ user, onSignOut }: { user: User; onSignOut: () => void 
 export default function App() {
   const { user, signIn, signOut, authError, pendingRedirect } = useAuth();
 
-  if (user === undefined || pendingRedirect) return <Spinner />;
+  if (user === undefined || pendingRedirect) return <Spinner variant="page" />;
 
   if (user === null) {
     return <LoginScreen onSignIn={signIn} error={authError} />;
