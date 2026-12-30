@@ -1,67 +1,60 @@
-import { QuickAddForm } from './QuickAddForm';
+import { useState } from 'react';
 import { AllowanceNote } from './overview/AllowanceNote';
-import { WhereItWent } from './overview/WhereItWent';
+import { BudgetSheet, type BudgetTarget } from './budgets/BudgetSheet';
+import { BudgetRings } from './overview/BudgetRings';
+import { CashFlow } from './overview/CashFlow';
+import { IncomeCard } from './overview/IncomeCard';
+import { MoneyLeftCard } from './overview/MoneyLeftCard';
+import { SpendingDonut } from './overview/SpendingDonut';
 import { Latest } from './overview/Latest';
-import { BudgetPanel } from './overview/BudgetPanel';
+import { PhoneHome } from './overview/PhoneHome';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { sumAmounts } from '@/utils/aggregate';
-import { monthProgress, pacePct } from '@/utils/analysis';
+import { prevMonth } from '@/utils/format';
 import type { Budget } from '@/db/types';
+import type { View } from '@/navigation';
 
 interface DashboardProps {
   month: string;
   budget: Budget;
-  onSaveBudget: (income: number, savingsGoal: number) => Promise<void>;
-  onAddExtra: (amount: number, note: string) => Promise<void>;
-  onRemoveExtra: (id: string) => Promise<void>;
   onSelectCategory: (id: string) => void;
-  onManageCategories: () => void;
-  onShowTransactions: () => void;
+  onNavigate: (view: View) => void;
 }
 
-// Phones read top to bottom: the allowance, a new entry, where it went, the
-// latest entries, the budget. On wide screens the two column wrappers become
-// columns; on phones they're `contents`, so `order` interleaves their children.
-export function Dashboard({ month, budget, onSaveBudget, onAddExtra, onRemoveExtra, onSelectCategory, onManageCategories, onShowTransactions }: DashboardProps) {
-  const { forMonth, categories } = useHouseholdData();
+// The Overview. On wide screens: the budgets as rings, then cards for money
+// left, cash flow, expenses and income, then today's allowance and the latest
+// entries; each card opens the screen with the full story. On phones: the
+// home screen (PhoneHome).
+export function Dashboard({ month, budget, onSelectCategory, onNavigate }: DashboardProps) {
+  const { forMonth, categoryName } = useHouseholdData();
   const { all, spending, notSpending } = forMonth(month);
+  const [openBudget, setOpenBudget] = useState<BudgetTarget | null>(null);
 
   return (
-    <div className="flex flex-col gap-7 lg:grid lg:grid-cols-12 lg:items-start lg:gap-8">
-      <div className="contents lg:col-span-7 lg:flex lg:flex-col lg:gap-8">
-        <div className="order-1 lg:order-none">
-          <AllowanceNote month={month} budget={budget} spending={spending} />
-        </div>
-        <div className="order-3 lg:order-none">
-          <WhereItWent
-            categories={categories}
-            spending={spending}
-            pace={pacePct(monthProgress(month))}
-            onSelectCategory={onSelectCategory}
-            onManageCategories={onManageCategories}
+    <>
+      <div className="lg:hidden">
+        <PhoneHome month={month} budget={budget} onNavigate={onNavigate} onOpenBudget={setOpenBudget} />
+      </div>
+      <div className="hidden space-y-6 lg:block">
+        <BudgetRings month={month} budget={budget} spending={spending} onOpen={setOpenBudget} onOpenBudgets={() => onNavigate('budgets')} />
+        <div className="grid grid-cols-2 gap-6">
+          <MoneyLeftCard month={month} budget={budget} onOpen={() => onNavigate('accounts')} />
+          <CashFlow month={month} invested={sumAmounts(notSpending)} onOpen={() => onNavigate('cashflow')} />
+          <SpendingDonut
+            month={month} spending={spending} previousTotal={sumAmounts(forMonth(prevMonth(month)).spending)}
+            categoryName={categoryName} onSelectCategory={onSelectCategory} onOpen={() => onNavigate('analysis')}
           />
-        </div>
-        <div className="order-5 lg:order-none">
-          <BudgetPanel
-            budget={budget}
-            totalSpent={sumAmounts(spending)}
-            notSpendingTotal={sumAmounts(notSpending)}
-            month={month}
-            onSave={onSaveBudget}
-            onAddExtra={onAddExtra}
-            onRemoveExtra={onRemoveExtra}
-          />
+          <IncomeCard month={month} budget={budget} onOpen={() => onNavigate('budgets')} />
+          <AllowanceNote month={month} budget={budget} spending={spending} onOpen={() => onNavigate('budgets')} />
+          <Latest expenses={all} onShowAll={() => onNavigate('transactions')} />
         </div>
       </div>
-
-      <div className="contents lg:col-span-5 lg:flex lg:flex-col lg:gap-8 lg:sticky lg:top-20">
-        <div className="order-2 lg:order-none">
-          <QuickAddForm month={month} />
-        </div>
-        <div className="order-4 lg:order-none">
-          <Latest expenses={all} onSelectCategory={onSelectCategory} onShowAll={onShowTransactions} />
-        </div>
-      </div>
-    </div>
+      {openBudget && (
+        <BudgetSheet
+          target={openBudget} month={month} budget={budget} onClose={() => setOpenBudget(null)}
+          onEditBudget={() => { setOpenBudget(null); onNavigate('budgets'); }}
+        />
+      )}
+    </>
   );
 }

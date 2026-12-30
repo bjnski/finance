@@ -1,47 +1,43 @@
 import { useRef, useState } from 'react';
-import { Modal } from './Modal';
+import { collection, deleteDoc, doc, getDocs, Timestamp } from 'firebase/firestore';
+import { ToolPage } from '@/components/layout/ToolPage';
 import { ConfirmDialog } from './ConfirmDialog';
+import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { firestore } from '@/db/firebase';
-import {
-  collection, getDocs, doc, writeBatch, deleteDoc,
-} from 'firebase/firestore';
+import { commitInChunks } from '@/db/batch';
 import { HOUSEHOLD_ID } from '@/config/household';
-import type { ExportData, Budget, Expense, Category, KgNode, KgEdge } from '@/db/types';
+import { BACKUP_COLLECTIONS, BACKUP_VERSION, readBackup, restoredCollections, reviveTimestamps } from '@/db/backupFormat';
+import type { ExportData } from '@/db/types';
+import { todayISO } from '@/utils/format';
 
 interface DataPortabilityProps {
-  onClose: () => void;
+  /** After a restore: back to the app. */
+  onRestored: () => void;
 }
 
-export function DataPortability({ onClose }: DataPortabilityProps) {
+const col = (name: string) => collection(firestore, 'households', HOUSEHOLD_ID, name);
+
+// Download everything as one JSON file, or replace everything with one.
+export function DataPortability({ onRestored }: DataPortabilityProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [pendingImport, setPendingImport] = useState<ExportData | null>(null);
   const [importError, setImportError] = useState('');
   const [importSuccess, setImportSuccess] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   async function handleExport() {
-    const [budgetsSnap, expensesSnap, categoriesSnap, nodesSnap, edgesSnap] = await Promise.all([
-      getDocs(collection(firestore, 'households', HOUSEHOLD_ID, 'budgets')),
-      getDocs(collection(firestore, 'households', HOUSEHOLD_ID, 'expenses')),
-      getDocs(collection(firestore, 'households', HOUSEHOLD_ID, 'categories')),
-      getDocs(collection(firestore, 'households', HOUSEHOLD_ID, 'kgNodes')),
-      getDocs(collection(firestore, 'households', HOUSEHOLD_ID, 'kgEdges')),
-    ]);
-
-    const data: ExportData = {
-      version: 2,
+    const snaps = await Promise.all(BACKUP_COLLECTIONS.map((name) => getDocs(col(name))));
+    const data = {
+      version: BACKUP_VERSION,
       exportedAt: new Date().toISOString(),
-      budgets: budgetsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Budget)),
-      expenses: expensesSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Expense)),
-      categories: categoriesSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Category)),
-      kgNodes: nodesSnap.docs.map((d) => ({ id: d.id, ...d.data() } as KgNode)),
-      kgEdges: edgesSnap.docs.map((d) => ({ id: d.id, ...d.data() } as KgEdge)),
-    };
+      ...Object.fromEntries(BACKUP_COLLECTIONS.map((name, i) => [name, snaps[i].docs.map((d) => ({ id: d.id, ...d.data() }))])),
+    } as ExportData;
 
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `finance-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `finance-backup-${todayISO()}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -50,116 +46,73 @@ export function DataPortability({ onClose }: DataPortabilityProps) {
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setImportError('');
     const reader = new FileReader();
     reader.onload = (ev) => {
-      try {
-        const parsed = JSON.parse(ev.target?.result as string) as ExportData;
-        if ((parsed.version !== 1 && parsed.version !== 2) || !Array.isArray(parsed.budgets) || !Array.isArray(parsed.expenses) || !Array.isArray(parsed.categories)) {
-          setImportError('Invalid backup file format.');
-          return;
-        }
-        setPendingImport(parsed);
-      } catch {
-        setImportError('Could not parse the file. Make sure it is a valid JSON backup.');
-      }
+      const result = readBackup(String(ev.target?.result ?? ''));
+      if (typeof result === 'string') setImportError(result);
+      else setPendingImport(result);
     };
     reader.readAsText(file);
-    e.target.value = '';
   }
 
+  // Replaces each collection the backup holds; older backups leave newer collections as they are.
   async function confirmImport() {
     if (!pendingImport) return;
-
-    // Delete existing data. The shops & rules graph is only replaced when the
-    // backup has one (version 2+); restoring an older backup keeps it.
-    const hasGraph = Array.isArray(pendingImport.kgNodes) && Array.isArray(pendingImport.kgEdges);
-    const graphCollections = hasGraph ? ['kgNodes', 'kgEdges'] : [];
-    const snaps = await Promise.all(
-      ['budgets', 'expenses', 'categories', ...graphCollections].map((name) =>
-        getDocs(collection(firestore, 'households', HOUSEHOLD_ID, name))),
-    );
-    await Promise.all(snaps.flatMap((snap) => snap.docs.map((d) => deleteDoc(d.ref))));
-
-    // Write new data in batches of 499
-    const writes: Array<() => void> = [];
-    pendingImport.budgets.forEach((b) => {
-      const { id, ...data } = b;
-      writes.push(() => batch.set(doc(firestore, 'households', HOUSEHOLD_ID, 'budgets', id), data));
-    });
-    pendingImport.expenses.forEach((e) => {
-      const { id, ...data } = e;
-      writes.push(() => batch.set(doc(firestore, 'households', HOUSEHOLD_ID, 'expenses', id ?? crypto.randomUUID()), data));
-    });
-    pendingImport.categories.forEach((c) => {
-      const { id, ...data } = c;
-      writes.push(() => batch.set(doc(firestore, 'households', HOUSEHOLD_ID, 'categories', id ?? crypto.randomUUID()), data));
-    });
-    if (hasGraph) {
-      pendingImport.kgNodes!.forEach(({ id, ...data }) => {
-        writes.push(() => batch.set(doc(firestore, 'households', HOUSEHOLD_ID, 'kgNodes', id), data));
-      });
-      pendingImport.kgEdges!.forEach(({ id, ...data }) => {
-        writes.push(() => batch.set(doc(firestore, 'households', HOUSEHOLD_ID, 'kgEdges', id), data));
-      });
-    }
-
-    let batch = writeBatch(firestore);
-    let count = 0;
-    for (const write of writes) {
-      write();
-      count++;
-      if (count === 499) {
-        await batch.commit();
-        batch = writeBatch(firestore);
-        count = 0;
-      }
-    }
-    if (count > 0) await batch.commit();
-
+    const backup = pendingImport;
     setPendingImport(null);
-    setImportSuccess(true);
-    setTimeout(() => { setImportSuccess(false); onClose(); }, 1500);
+    setBusy(true);
+    try {
+      const names = restoredCollections(backup);
+      const snaps = await Promise.all(names.map((name) => getDocs(col(name))));
+      await Promise.all(snaps.flatMap((snap) => snap.docs.map((d) => deleteDoc(d.ref))));
+      const toTimestamp = (t: { seconds: number; nanoseconds: number }) => new Timestamp(t.seconds, t.nanoseconds);
+      await commitInChunks(names.flatMap((name) =>
+        (backup[name] ?? []).map((item) => {
+          const { id, ...data } = item as { id?: string };
+          return (batch) => batch.set(doc(col(name), id ?? crypto.randomUUID()), reviveTimestamps(data, toTimestamp));
+        })));
+      setImportSuccess(true);
+      setTimeout(() => { setImportSuccess(false); onRestored(); }, 1500);
+    } catch (err) {
+      console.error('Restore failed', err);
+      setImportError('The restore stopped partway. Check the connection and restore the same file again.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <>
-      <Modal title="Backup & Restore" onClose={onClose} maxWidth="max-w-sm">
-        <div className="p-6 space-y-6">
-          <div className="space-y-2">
-            <h3 className="text-xs font-semibold text-ink">Export</h3>
-            <p className="text-xs text-ink-soft">Download all your data as a JSON file.</p>
-            <button onClick={handleExport}
-              className="w-full py-2.5 bg-note hover:bg-note-soft text-white text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              Download backup
-            </button>
-          </div>
+      <ToolPage title="Backup & restore" width="max-w-xl">
+        <div className="space-y-6 p-5 sm:p-6">
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold text-fg">Export</h3>
+            <p className="text-xs text-fg-muted">Download all your data as a JSON file.</p>
+            <Button block icon="backup" onClick={handleExport}>Download backup</Button>
+          </section>
 
-          <hr className="border-rule" />
-
-          <div className="space-y-2">
-            <h3 className="text-xs font-semibold text-ink">Restore</h3>
-            <p className="text-xs text-ink-soft">
-              Restore from a backup file. <strong className="text-ink">Replaces all current data.</strong>
+          <section className="space-y-2 border-t border-line pt-5">
+            <h3 className="text-sm font-semibold text-fg">Restore</h3>
+            <p className="text-xs text-fg-muted">
+              Restore from a backup file. <strong className="text-fg">Replaces all current data.</strong>
             </p>
             <input ref={fileInputRef} type="file" accept=".json,application/json" onChange={handleFileChange} className="hidden" />
-            <button onClick={() => fileInputRef.current?.click()}
-              className={`w-full py-2.5 text-sm font-medium rounded-lg border-2 border-dashed transition-colors flex items-center justify-center gap-2 ${
-                importSuccess ? 'border-credit text-credit bg-ledgerbar' : 'border-rule text-ink-soft hover:border-rule-bold hover:text-ink hover:bg-ledgerbar'
-              }`}>
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-              </svg>
-              {importSuccess ? 'Restored successfully' : 'Choose backup file'}
+            <button
+              type="button" disabled={busy} onClick={() => fileInputRef.current?.click()}
+              className={`flex h-11 w-full items-center justify-center gap-2 rounded-control border-2 border-dashed text-sm font-medium transition-colors ${
+                importSuccess ? 'border-success bg-success/10 text-success' : 'border-line-strong text-fg-muted hover:bg-raised hover:text-fg'
+              }`}
+            >
+              <Icon name={importSuccess ? 'check' : 'import'} className="size-4" />
+              {busy ? 'Restoring…' : importSuccess ? 'Restored successfully' : 'Choose backup file'}
             </button>
-            {importError && <p className="text-xs text-debit">{importError}</p>}
-          </div>
+            {importError && <p className="text-xs text-danger">{importError}</p>}
+          </section>
         </div>
-      </Modal>
+      </ToolPage>
 
       {pendingImport && (
         <ConfirmDialog

@@ -4,7 +4,7 @@ A shared household finance tracker for a two-person budget. Set a monthly income
 and savings goal, log expenses by category, and see where the money went — synced
 live between both partners. Installable as a PWA and works offline.
 
-Built with React + Vite + TypeScript + Tailwind + Recharts, backed by Firebase
+Built with React + Vite + TypeScript + Tailwind CSS 4 + Recharts, backed by Firebase
 (Google Auth + Firestore). Amounts are in Macedonian denars (MKD), formatted as
 `1.500 ден`.
 

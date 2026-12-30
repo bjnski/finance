@@ -109,11 +109,14 @@ const HEADER_WORDS: Record<Exclude<keyof Columns, 'headerBottom'>, string[]> = {
   balance: ['состојба', 'салдо', 'balance'],
   description: ['опис', 'description', 'details'],
   party: ['налогодавачпримач', 'примач', 'налогодавач', 'recipient', 'payee', 'counterparty'],
+  // "Датум на валута" / "Value date": the date the money actually moved.
+  valueDate: ['валута', 'valuta', 'value'],
 };
 
 interface Columns {
   debit?: number; credit?: number; fee?: number; balance?: number; // centers of the money columns
   description?: number; party?: number; // centers of the text columns
+  valueDate?: number; // center of the value-date column, when the statement has one
   headerBottom: number; // y just below the header
 }
 
@@ -134,6 +137,18 @@ function findHeader(lines: StatementLine[]): Columns | null {
     }
   }
   return cols;
+}
+
+/**
+ * A row's date: the one under the value-date column ("Датум на валута") when
+ * the statement has one; otherwise the earliest it prints (booking and value
+ * dates both, the earlier being closer to when you paid).
+ */
+function rowDate(dates: { date: string; x: number }[], valueColumn: number | undefined): string {
+  if (valueColumn !== undefined) {
+    return dates.reduce((best, d) => (Math.abs(d.x - valueColumn) < Math.abs(best.x - valueColumn) ? d : best)).date;
+  }
+  return dates.map((d) => d.date).sort()[0];
 }
 
 type MoneyColumn = 'debit' | 'credit' | 'fee' | 'balance';
@@ -189,7 +204,7 @@ function parseTableLayout(lines: StatementLine[]): StatementRow[] | null {
     const firstMoney = Math.min(...(['debit', 'credit'] as const).map((c) => cols[c] ?? Infinity));
 
     for (const anchor of anchors) {
-      const dates: string[] = [];
+      const dates: { date: string; x: number }[] = [];
       const party: string[] = [];
       const description: string[] = [];
       let debit = 0, credit = 0;
@@ -204,7 +219,7 @@ function parseTableLayout(lines: StatementLine[]): StatementRow[] | null {
           if (col === 'credit') credit += Math.abs(money);
           continue;
         }
-        for (const t of item.str.split(/\s+/)) { const d = parseDate(t); if (d) dates.push(d); else noteTime(t); }
+        for (const t of item.str.split(/\s+/)) { const d = parseDate(t); if (d) dates.push({ date: d, x: center(item) }); else noteTime(t); }
       }
       const textItems = members.get(anchor)!
         .sort((a, b) => b.y - a.y)
@@ -226,8 +241,7 @@ function parseTableLayout(lines: StatementLine[]): StatementRow[] | null {
       if (desc === recipient) desc = ''; // card payments repeat the merchant in both columns
       rows.push({
         id: `r${rows.length}`,
-        // Booking and value dates: the earlier one is closest to when you paid.
-        date: dates.sort()[0],
+        date: rowDate(dates, cols.valueDate),
         amount: Math.round((debit || credit) * 100) / 100,
         description: desc,
         ...(recipient ? { recipient } : {}),

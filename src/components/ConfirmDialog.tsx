@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/Button';
+
 interface ConfirmDialogProps {
   message: string;
   confirmLabel?: string;
@@ -7,6 +9,7 @@ interface ConfirmDialogProps {
   onCancel: () => void;
 }
 
+// A yes/no question over the current screen.
 export function ConfirmDialog({
   message,
   confirmLabel = 'Confirm',
@@ -16,25 +19,13 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onCancel} />
-      <div className="relative bg-panel rounded-2xl shadow-[0_20px_50px_rgba(14,43,35,0.28)] w-full max-w-sm p-6">
-        <p className="text-sm text-ink leading-relaxed mb-6">{message}</p>
-        <div className="flex gap-3 justify-end">
-          <button
-            onClick={onCancel}
-            className="px-4 h-10 text-sm text-ink-soft hover:text-ink rounded-xl hover:bg-ledgerbar transition-colors"
-          >
-            {cancelLabel}
-          </button>
-          <button
-            onClick={onConfirm}
-            className={`px-4 h-10 text-sm font-semibold text-white rounded-xl transition-opacity hover:opacity-90 ${
-              variant === 'danger' ? 'bg-debit' : 'bg-note'
-            }`}
-          >
-            {confirmLabel}
-          </button>
+    <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-overlay/60 backdrop-blur-xs" onClick={onCancel} />
+      <div role="alertdialog" aria-modal="true" className="relative w-full max-w-sm rounded-card bg-surface p-6 shadow-pop">
+        <p className="mb-6 text-sm leading-relaxed text-fg">{message}</p>
+        <div className="flex justify-end gap-3">
+          <Button variant="ghost" onClick={onCancel}>{cancelLabel}</Button>
+          <Button variant={variant === 'danger' ? 'danger' : 'primary'} onClick={onConfirm}>{confirmLabel}</Button>
         </div>
       </div>
     </div>

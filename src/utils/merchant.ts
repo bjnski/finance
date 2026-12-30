@@ -57,3 +57,17 @@ export function shopName(text: string): string | undefined {
   if (words.length === 1 && words[0].length < 4) return undefined;
   return words.map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 }
+
+/** Letters two words must start with alike to count as the same word. */
+const SAME_WORD_PREFIX = 4;
+
+/**
+ * The words of `b` that also appear in `a`. A word counts as shared when one
+ * starts with the other's first 4 letters ("tineks" / "tinex"), which also
+ * absorbs transliteration differences.
+ */
+export function sharedWords(a: readonly string[], b: readonly string[]): string[] {
+  const same = (w: string, v: string) =>
+    v === w || (w.length >= SAME_WORD_PREFIX && v.length >= SAME_WORD_PREFIX && v.slice(0, SAME_WORD_PREFIX) === w.slice(0, SAME_WORD_PREFIX));
+  return b.filter((w) => a.some((v) => same(w, v)));
+}

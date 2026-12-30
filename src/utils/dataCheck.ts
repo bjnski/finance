@@ -115,8 +115,8 @@ export function outliers(expenses: Expense[], graph: GraphIndex): Outlier[] {
 }
 
 // Transfers between you and cash withdrawals still counted as spending.
-export function transfers(expenses: Expense[], graph: GraphIndex): Expense[] {
-  return expenses.filter((e) => TRANSFER.test(e.description) && isSpending(e, graph));
+export function transfers(expenses: Expense[], graph: GraphIndex, savings?: ReadonlySet<string>): Expense[] {
+  return expenses.filter((e) => TRANSFER.test(e.description) && isSpending(e, graph, savings));
 }
 
 // Entries filed in a category the shop is almost never filed under: at a
@@ -156,33 +156,35 @@ export function misfiled(expenses: Expense[], graph: GraphIndex, categoryName: (
 
 // Limits far from what the category usually costs in complete months: more
 // than 10% under the usual (always broken) or under 60% of it (never reached).
-export function limitGaps(spending: Expense[], categories: Category[], completeMonths: string[]): LimitGap[] {
+export function limitGaps(spending: Expense[], categories: Category[], completeMonths: string[], limitOf: (c: Category) => number | undefined): LimitGap[] {
   if (completeMonths.length < 2) return [];
   const months = new Set(completeMonths);
   const out: LimitGap[] = [];
   for (const c of categories) {
-    if (!c.id || !c.monthlyLimit) continue;
+    const limit = limitOf(c);
+    if (!c.id || !limit) continue;
     const total = spending.filter((e) => e.categoryId === c.id && months.has(e.month)).reduce((s, e) => s + e.amount, 0);
     const average = total / completeMonths.length;
-    if (average > c.monthlyLimit * 1.1 || average < c.monthlyLimit * 0.6) {
-      out.push({ categoryId: c.id, limit: c.monthlyLimit, average: Math.round(average), months: completeMonths.length });
+    if (average > limit * 1.1 || average < limit * 0.6) {
+      out.push({ categoryId: c.id, limit, average: Math.round(average), months: completeMonths.length });
     }
   }
   return out.sort((a, b) => Math.abs(b.average - b.limit) - Math.abs(a.average - a.limit));
 }
 
-export function checkData(expenses: Expense[], graph: GraphIndex, categories: Category[], completeMonths: string[]): DataCheck {
+export function checkData(expenses: Expense[], graph: GraphIndex, categories: Category[], completeMonths: string[], limitOf: (c: Category) => number | undefined): DataCheck {
   const known = new Set(categories.map((c) => c.id));
   const name = (id: string) => categories.find((c) => c.id === id)?.name ?? 'Uncategorised';
-  const spending = expenses.filter((e) => isSpending(e, graph));
+  const savings = new Set(categories.filter((c) => c.kind === 'savings').map((c) => c.id!));
+  const spending = expenses.filter((e) => isSpending(e, graph, savings));
   return {
     coverage: coverage(expenses, graph),
     unknownMemos: unknownMemos(expenses, graph),
     duplicates: duplicates(expenses, graph),
     outliers: outliers(spending, graph),
-    transfers: transfers(expenses, graph),
+    transfers: transfers(expenses, graph, savings),
     misfiled: misfiled(expenses, graph, name),
-    limits: limitGaps(spending, categories, completeMonths),
+    limits: limitGaps(spending, categories, completeMonths, limitOf),
     missing: {
       noMemo: expenses.filter((e) => !e.description?.trim()),
       noCategory: expenses.filter((e) => !known.has(e.categoryId)),

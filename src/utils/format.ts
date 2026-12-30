@@ -1,8 +1,18 @@
 // Shown wherever an expense's category no longer exists.
 export const UNCATEGORISED = 'Uncategorised';
 
+// Amounts are whole denars with a dot between thousands: 12.500.
+const NUMBER_LOCALE = 'de-DE';
+export const CURRENCY = 'ден';
+
+/** A whole amount without the currency, e.g. "12.500". */
+export function formatNumber(amount: number): string {
+  return Math.round(amount).toLocaleString(NUMBER_LOCALE);
+}
+
+/** An amount with the currency, e.g. "12.500 ден". */
 export function formatMKD(amount: number): string {
-  return Math.round(amount).toLocaleString('de-DE') + ' ден';
+  return `${formatNumber(amount)} ${CURRENCY}`;
 }
 
 // A date as "YYYY-MM-DD" in the device's own time zone. (toISOString() is UTC,
@@ -114,4 +124,43 @@ export function formatRelativeTime(date: Date): string {
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days} d ago`;
   return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+/** An ISO date `days` days later (or earlier, when negative). */
+export function addDays(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return toISODate(new Date(y, m - 1, d + days));
+}
+
+/** "Wednesday, 30 December 2026". */
+export function formatLongDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** A heading for a day's entries: "Today", "Yesterday" or "Thu, 24 Dec". */
+export function formatDayHeading(iso: string, today: string = todayISO()): string {
+  if (iso === today) return 'Today';
+  if (iso === addDays(today, -1)) return 'Yesterday';
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+/** The first word of a display name: "Ana Petrova" → "Ana". */
+export const firstName = (fullName: string | undefined) => fullName?.split(' ')[0];
+
+/** A typed amount as whole denars, or null when it isn't a non-negative number. */
+export function parseDenars(value: string): number | null {
+  const n = Number(value);
+  return value.trim() !== '' && Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+}
+
+/** "YYYY-MM" for a year and a zero-based month index. */
+export const monthKey = (year: number, monthIndex: number): string => `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+
+/** 1 → "1st", 22 → "22nd", 13 → "13th". */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  const end = tens >= 11 && tens <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
+  return `${n}${end}`;
 }

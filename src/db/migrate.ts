@@ -2,6 +2,7 @@ import { collection, doc, getDocs } from 'firebase/firestore';
 import { firestore } from '@/db/firebase';
 import { commitInChunks, type BatchOp } from '@/db/batch';
 import type { Category } from '@/db/types';
+import { FALLBACK_CATEGORY } from '@/config/categories';
 
 export const DEFAULT_CATEGORIES: Omit<Category, 'id'>[] = [
   { name: 'Electricity', isDefault: true },
@@ -16,7 +17,7 @@ export const DEFAULT_CATEGORIES: Omit<Category, 'id'>[] = [
   { name: 'Entertainment', isDefault: true },
   { name: 'Clothing', isDefault: true },
   { name: 'Household', isDefault: true },
-  { name: 'Other', isDefault: true },
+  { name: FALLBACK_CATEGORY, isDefault: true },
 ];
 
 // One-time, non-destructive copy of a user's personal data (the old

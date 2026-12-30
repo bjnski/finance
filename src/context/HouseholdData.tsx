@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { collection, doc, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { firestore } from '@/db/firebase';
 import { HOUSEHOLD_ID } from '@/config/household';
-import type { Budget, Category, Expense, KgEdge, KgNode } from '@/db/types';
+import type { Account, Budget, Category, Expense, HouseholdInfo, KgEdge, KgNode, MemberProfile } from '@/db/types';
 import { nextMonth, recentMonths } from '@/utils/format';
 import { Ctx, HISTORY_MONTHS } from './householdDataContext';
 import { makeHouseholdData } from './makeHouseholdData';
@@ -25,10 +25,20 @@ export function HouseholdDataProvider({ month, children }: { month: string; chil
     onSnapshot(query(col('categories'), orderBy('name')), (snap) =>
       set(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Category)))), []);
 
+  const accounts = useSnapshotList<Account>((set) =>
+    onSnapshot(query(col('accounts'), orderBy('createdAt')), (snap) =>
+      set(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Account)))), []);
+
   const nodes = useSnapshotList<KgNode>((set) =>
     onSnapshot(col('kgNodes'), (snap) => set(snap.docs.map((d) => ({ id: d.id, ...d.data() } as KgNode)))), []);
   const edges = useSnapshotList<KgEdge>((set) =>
     onSnapshot(col('kgEdges'), (snap) => set(snap.docs.map((d) => ({ id: d.id, ...d.data() } as KgEdge)))), []);
+
+  const profiles = useSnapshotList<MemberProfile>((set) =>
+    onSnapshot(col('profiles'), (snap) => set(snap.docs.map((d) => ({ id: d.id, ...d.data() } as MemberProfile)))), []);
+  const [info, setInfo] = useState<HouseholdInfo>({});
+  useEffect(() => onSnapshot(doc(firestore, 'households', HOUSEHOLD_ID, 'settings', 'info'), (snap) =>
+    setInfo((snap.data() as HouseholdInfo | undefined) ?? {})), []);
 
   const budgetList = useSnapshotList<Budget>((set) =>
     onSnapshot(col('budgets'), (snap) => set(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Budget)))), []);
@@ -48,9 +58,9 @@ export function HouseholdDataProvider({ month, children }: { month: string; chil
   }, [windowKey]);
 
   const value = useMemo(() => makeHouseholdData({
-    categories, nodes, edges, budgets: budgetList,
+    categories, accounts, nodes, edges, budgets: budgetList, profiles, householdName: info.name,
     months: loaded?.months, expenses: loaded?.expenses, expensesLoading: loaded?.key !== windowKey,
-  }), [categories, nodes, edges, budgetList, loaded, windowKey]);
+  }), [categories, accounts, nodes, edges, budgetList, profiles, info.name, loaded, windowKey]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

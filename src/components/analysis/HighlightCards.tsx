@@ -14,19 +14,26 @@ export function HighlightCards({ expenses, categoryName }: { expenses: Expense[]
     <div className="grid grid-cols-2 gap-3">
       <Card label="Biggest expense" value={formatMKD(biggest.amount)} mono
         sub={`${biggest.description || categoryName(biggest.categoryId)}, ${formatShortDate(biggest.date)}`} />
-      <Card label="Top category" value={categoryName(topCatId)} sub={`${formatMKD(topCatAmt)}, ${topCatPct}% of spending`} />
-      <Card label="Transactions" value={String(expenses.length)} mono sub={`${formatMKD(Math.round(total / expenses.length))} average each`} />
-      <Card label="Busiest day" value={busyDay ? formatShortDate(busyDay) : '—'} mono sub={formatMKD(busyAmt)} />
+      <Card label="Top category" value={categoryName(topCatId)} moneySub sub={`${formatMKD(topCatAmt)}, ${topCatPct}% of spending`} />
+      <Card label="Transactions" value={String(expenses.length)} mono moneySub sub={`${formatMKD(Math.round(total / expenses.length))} average each`} />
+      <Card label="Busiest day" value={busyDay ? formatShortDate(busyDay) : '—'} mono moneySub sub={formatMKD(busyAmt)} />
     </div>
   );
 }
 
-function Card({ label, value, sub, mono }: { label: string; value: string; sub: string; mono?: boolean }) {
+function Card({ label, value, sub, mono, moneySub }: {
+  label: string;
+  value: string;
+  sub: string;
+  mono?: boolean;
+  /** The line under the value holds an amount, so it blurs with amounts hidden. */
+  moneySub?: boolean;
+}) {
   return (
-    <div className="bg-panel rounded-2xl border border-rule-bold p-4">
+    <div className="rounded-control bg-raised p-4">
       <p className="eyebrow">{label}</p>
-      <p className={`mt-1 text-ink truncate ${mono ? 'fig text-[22px] font-medium leading-tight' : 'text-lg font-semibold leading-tight py-0.5'}`}>{value}</p>
-      <p className="text-xs text-ink-soft mt-1 line-clamp-2">{sub}</p>
+      <p className={`mt-1 truncate text-fg ${mono ? 'fig text-[22px] font-semibold leading-tight' : 'py-0.5 text-lg font-semibold leading-tight'}`}>{value}</p>
+      <p className={`mt-1 line-clamp-2 text-xs text-fg-muted ${moneySub ? 'money' : ''}`}>{sub}</p>
     </div>
   );
 }

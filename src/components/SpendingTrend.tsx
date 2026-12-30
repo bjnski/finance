@@ -3,7 +3,8 @@ import { useHouseholdData } from '@/context/householdDataContext';
 import { formatMKD, formatMonthShort, formatMonthLabel, recentMonths } from '@/utils/format';
 import { sumAmounts } from '@/utils/aggregate';
 import { isComplete, monthProgress, projectMonthEnd } from '@/utils/analysis';
-import { chart, colors } from '@/theme';
+import { useGlow } from '@/components/charts/useGlow';
+import { chart, color } from '@/theme';
 import { Panel } from './ui/Panel';
 import { Spinner } from './ui/Spinner';
 import { Stat } from './ui/Stat';
@@ -24,6 +25,7 @@ interface TrendPoint {
 // month end, and is left out of the average so a half-finished month doesn't
 // drag it down.
 export function SpendingTrend({ month }: { month: string }) {
+  const glow = useGlow();
   const { forMonth, expensesLoading } = useHouseholdData();
   const months = recentMonths(MONTHS_BACK, month);
 
@@ -51,11 +53,12 @@ export function SpendingTrend({ month }: { month: string }) {
       {expensesLoading && !hasData ? (
         <Spinner />
       ) : !hasData ? (
-        <p className="text-sm text-ink-soft py-8 text-center">No spending recorded in this period yet.</p>
+        <p className="text-sm text-fg-muted py-8 text-center">No spending recorded in this period yet.</p>
       ) : (
         <>
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+              {glow.defs}
               <XAxis dataKey="label" tick={chart.axisTick} axisLine={chart.axisLine} tickLine={false} />
               <YAxis hide />
               <Tooltip
@@ -67,24 +70,24 @@ export function SpendingTrend({ month }: { month: string }) {
                     : [formatMKD(value), item.payload?.inProgress ? 'Spent so far' : 'Spent']}
                 labelFormatter={(_label, payload) => (payload?.[0] ? formatMonthLabel(payload[0].payload.month) : '')}
               />
-              <Bar dataKey="value" stackId="m" barSize={34} radius={[3, 3, 0, 0]}>
+              <Bar dataKey="value" isAnimationActive={false} stackId="m" barSize={28} radius={[6, 6, 0, 0]}>
                 {data.map((d) => (
-                  <Cell key={d.month} fill={d.selected ? colors.note : colors.ruleBold} />
+                  <Cell key={d.month} fill={d.selected ? color('accent') : color('line-strong')} filter={d.selected ? glow.filter : undefined} />
                 ))}
               </Bar>
-              <Bar dataKey="rest" stackId="m" barSize={34} radius={[2, 2, 0, 0]} fill="transparent"
-                stroke={colors.inkSoft} strokeDasharray="3 2" strokeWidth={1} />
+              <Bar dataKey="rest" isAnimationActive={false} stackId="m" barSize={28} radius={[6, 6, 0, 0]} fill="transparent"
+                stroke={color('fg-muted')} strokeDasharray="3 2" strokeWidth={1} />
             </BarChart>
           </ResponsiveContainer>
 
           {live && !!live.rest && (
-            <p className="mt-2 text-xs text-ink-soft flex items-center gap-1.5">
-              <span className="inline-block w-3 h-2.5 border border-dashed border-ink-soft" />
+            <p className="money mt-2 text-xs text-fg-muted flex items-center gap-1.5">
+              <span className="inline-block w-3 h-2.5 rounded-xs border border-dashed border-fg-muted" />
               {formatMonthLabel(live.month).split(' ')[0]} is in progress, on pace for {formatMKD(live.value + (live.rest ?? 0))}
             </p>
           )}
 
-          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-rule pt-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4">
             <Stat label="Monthly average" value={complete.length ? formatMKD(avg) : '—'}
               sub={complete.length ? `over ${complete.length} complete month${complete.length === 1 ? '' : 's'}` : 'no complete month yet'} />
             <Stat label="Highest month" value={peak ? formatMKD(peak.value) : '—'} sub={peak ? formatMonthLabel(peak.month) : ''} />

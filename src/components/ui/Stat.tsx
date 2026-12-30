@@ -5,8 +5,8 @@ export function Stat({ label, value, sub, tone }: { label: string; value: string
   return (
     <div>
       <p className="eyebrow">{label}</p>
-      <p className={`fig text-[22px] font-medium leading-tight mt-0.5 ${tone ? toneText[tone] : 'text-ink'}`}>{value}</p>
-      {sub && <p className="text-xs text-ink-soft mt-0.5">{sub}</p>}
+      <p className={`fig mt-0.5 text-[22px] font-semibold leading-tight ${tone ? toneText[tone] : 'text-fg'}`}>{value}</p>
+      {sub && <p className="money mt-0.5 text-xs text-fg-muted">{sub}</p>}
     </div>
   );
 }

@@ -4,7 +4,9 @@ import {
 } from 'firebase/firestore';
 import { firestore } from '@/db/firebase';
 import { HOUSEHOLD_ID } from '@/config/household';
-import type { Category } from '@/db/types';
+import { FALLBACK_CATEGORY } from '@/config/categories';
+import type { Category, CategoryKind } from '@/db/types';
+import type { LimitSetting } from '@/utils/budget';
 import { commitInChunks } from '@/db/batch';
 import { useHouseholdData } from '@/context/householdDataContext';
 
@@ -12,10 +14,19 @@ import { useHouseholdData } from '@/context/householdDataContext';
 export function useCategories() {
   const { categories, categoryById, categoryName } = useHouseholdData();
 
-  async function addCategory(name: string) {
-    await addDoc(collection(firestore, 'households', HOUSEHOLD_ID, 'categories'), {
+  async function addCategory(name: string, kind: CategoryKind = 'spending'): Promise<string> {
+    const ref = await addDoc(collection(firestore, 'households', HOUSEHOLD_ID, 'categories'), {
       name: name.trim(),
       isDefault: false,
+      ...(kind === 'savings' ? { kind } : {}),
+    });
+    return ref.id;
+  }
+
+  /** Savings categories hold money put aside: counted as saved, not spent. */
+  async function setCategoryKind(id: string, kind: CategoryKind) {
+    await updateDoc(doc(firestore, 'households', HOUSEHOLD_ID, 'categories', id), {
+      kind: kind === 'savings' ? kind : deleteField(),
     });
   }
 
@@ -23,14 +34,16 @@ export function useCategories() {
     await updateDoc(doc(firestore, 'households', HOUSEHOLD_ID, 'categories', id), { name: name.trim() });
   }
 
-  async function setCategoryLimit(id: string, limit: number | null) {
+  // Sets a limit as an amount or a percentage (clearing the other), or removes it.
+  async function setCategoryLimit(id: string, limit: LimitSetting | null) {
     await updateDoc(doc(firestore, 'households', HOUSEHOLD_ID, 'categories', id), {
-      monthlyLimit: limit !== null ? limit : deleteField(),
+      monthlyLimit: limit?.kind === 'amount' ? Math.round(limit.amount) : deleteField(),
+      limitPercent: limit?.kind === 'percent' ? limit.percent : deleteField(),
     });
   }
 
   async function deleteCategory(id: string) {
-    const other = categories.find((c) => c.name === 'Other');
+    const other = categories.find((c) => c.name === FALLBACK_CATEGORY);
     if (other?.id && other.id !== id) {
       const expensesRef = collection(firestore, 'households', HOUSEHOLD_ID, 'expenses');
       const edgesRef = collection(firestore, 'households', HOUSEHOLD_ID, 'kgEdges');
@@ -53,5 +66,5 @@ export function useCategories() {
     return categoryById.get(id);
   }
 
-  return { categories, addCategory, renameCategory, deleteCategory, getCategoryById, categoryName, setCategoryLimit };
+  return { categories, addCategory, renameCategory, setCategoryKind, deleteCategory, getCategoryById, categoryName, setCategoryLimit };
 }

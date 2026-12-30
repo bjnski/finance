@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import type { HouseholdStatus } from '@/hooks/useHousehold';
+import { LinkCode } from './LinkCode';
+import { Button } from '@/components/ui/Button';
+import { labelClass } from '@/components/ui/field';
 
 interface HouseholdSetupProps {
   uid: string;
@@ -8,10 +11,10 @@ interface HouseholdSetupProps {
   onSignOut: () => void;
 }
 
+// Shown to a signed-in person who isn't in the household yet.
 export function HouseholdSetup({ uid, status, onCreate, onSignOut }: HouseholdSetupProps) {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
 
   async function handleCreate() {
     setCreating(true);
@@ -24,67 +27,36 @@ export function HouseholdSetup({ uid, status, onCreate, onSignOut }: HouseholdSe
     }
   }
 
-  async function copyCode() {
-    try {
-      await navigator.clipboard.writeText(uid);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      /* clipboard unavailable — the code is selectable below */
-    }
-  }
-
   return (
-    <div className="min-h-screen bg-ledgerbar flex items-center justify-center px-4">
-      <div className="bg-panel rounded-md border border-rule-bold p-8 w-full max-w-md">
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+      <div className="w-full max-w-md rounded-card bg-surface p-7 shadow-pop sm:p-8">
         {status === 'none' ? (
           <>
-            <h2 className="text-lg font-semibold text-ink">Set up your shared household</h2>
-            <p className="text-sm text-ink-soft mt-1 mb-6">
+            <h2 className="text-[19px] font-semibold text-fg">Set up your shared household</h2>
+            <p className="mb-6 mt-1 text-sm text-fg-muted">
               This creates one shared space for your finances and copies your existing data into it.
               Your partner can then be added so you both see the same budgets and expenses.
             </p>
-            {error && <p className="text-xs text-debit mb-3">{error}</p>}
-            <button
-              onClick={handleCreate}
-              disabled={creating}
-              className="w-full py-2.5 bg-note hover:bg-note-soft disabled:opacity-60 text-white text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
-            >
-              {creating && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
+            {error && <p className="mb-3 text-xs text-danger">{error}</p>}
+            <Button block onClick={handleCreate} disabled={creating}>
+              {creating && <span className="size-4 animate-spin rounded-full border-2 border-on-accent border-t-transparent" />}
               {creating ? 'Setting up…' : 'Create shared household'}
-            </button>
+            </Button>
           </>
         ) : (
           <>
-            <h2 className="text-lg font-semibold text-ink">Ask your partner to add you</h2>
-            <p className="text-sm text-ink-soft mt-1 mb-5">
+            <h2 className="text-[19px] font-semibold text-fg">Ask your partner to add you</h2>
+            <p className="mb-5 mt-1 text-sm text-fg-muted">
               The shared household already exists. Send this link code to your partner and ask them
-              to add you from their <strong className="text-ink">Household</strong> screen.
+              to add you from their <strong className="text-fg">Household</strong> screen.
               Once added, reload this page.
             </p>
-            <label className="block text-xs font-medium text-ink-soft mb-1">Your link code</label>
-            <div className="flex gap-2">
-              <code className="flex-1 px-3 py-2 text-xs bg-ledgerbar border border-rule rounded-lg text-ink break-all select-all">
-                {uid}
-              </code>
-              <button
-                onClick={copyCode}
-                className={`px-3 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
-                  copied ? 'bg-credit text-white' : 'bg-note hover:bg-note-soft text-white'
-                }`}
-              >
-                {copied ? '✓ Copied' : 'Copy'}
-              </button>
-            </div>
+            <p className={labelClass}>Your link code</p>
+            <LinkCode code={uid} />
           </>
         )}
 
-        <button
-          onClick={onSignOut}
-          className="mt-6 text-xs text-ink-soft hover:text-ink-soft transition-colors"
-        >
-          Sign out
-        </button>
+        <Button variant="ghost" size="sm" onClick={onSignOut} className="-ml-3 mt-6">Sign out</Button>
       </div>
     </div>
   );

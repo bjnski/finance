@@ -20,15 +20,15 @@ export function MonthComparison({ month, comparison, categoryName }: {
   return (
     <Panel title={title} aside={aside}>
       {prevTotal === 0 && total === 0 ? (
-        <p className="text-sm text-ink-soft">No spending in either period yet.</p>
+        <p className="text-sm text-fg-muted">No spending in either period yet.</p>
       ) : prevTotal === 0 ? (
-        <p className="text-sm text-ink-soft">No spending recorded {cutoffDay ? 'by this date ' : ''}last month to compare against.</p>
+        <p className="text-sm text-fg-muted">No spending recorded {cutoffDay ? 'by this date ' : ''}last month to compare against.</p>
       ) : (
         <>
-          <div className="flex items-baseline justify-between border-b border-rule pb-3 mb-3">
-            <span className="text-sm text-ink">{cutoffDay ? 'Spent so far' : 'Total spend'}</span>
+          <div className="flex items-baseline justify-between border-b border-line pb-3 mb-3">
+            <span className="text-sm text-fg">{cutoffDay ? 'Spent so far' : 'Total spend'}</span>
             <span className="whitespace-nowrap">
-              <span className="fig text-lg font-semibold text-ink">{formatMKD(total)}</span>
+              <span className="fig text-xl font-semibold text-fg">{formatMKD(total)}</span>
               <Delta value={delta} pct={pct} className="ml-2" />
             </span>
           </div>
@@ -38,7 +38,7 @@ export function MonthComparison({ month, comparison, categoryName }: {
               <ul className="space-y-1.5">
                 {movers.map(({ categoryId, delta: d }) => (
                   <li key={categoryId} className="flex items-center justify-between text-sm">
-                    <span className="text-ink">{categoryName(categoryId)}</span>
+                    <span className="text-fg">{categoryName(categoryId)}</span>
                     <Delta value={d} />
                   </li>
                 ))}

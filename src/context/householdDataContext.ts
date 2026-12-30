@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
-import type { Budget, Category, Expense } from '@/db/types';
+import type { Account, Budget, Category, Expense, MemberProfile } from '@/db/types';
+import type { EntryKind } from '@/utils/spending';
 import type { GraphIndex } from '@/utils/graph';
 
 // Months of history kept live: enough for this month, last month, the 6-month
@@ -10,8 +11,9 @@ export const HISTORY_MONTHS = 13;
 
 export interface MonthExpenses {
   all: Expense[]; // everything recorded in the month
-  spending: Expense[]; // without "not spending" shops (investments, savings)
-  notSpending: Expense[];
+  spending: Expense[]; // what counts against the budget
+  saved: Expense[]; // filed under a savings category
+  notSpending: Expense[]; // paid to "not spending" shops (investments)
 }
 
 export interface HouseholdData {
@@ -19,6 +21,17 @@ export interface HouseholdData {
   categoriesLoading: boolean;
   categoryById: Map<string, Category>;
   categoryName: (id: string) => string;
+  /** Ids of the categories that hold money put aside. */
+  savingsCategories: ReadonlySet<string>;
+  /** Whether an entry is spending, saved or invested. */
+  kindOf: (entry: Expense) => EntryKind;
+  /** The household members' accounts, in the order they were added. */
+  accounts: Account[];
+  accountsLoading: boolean;
+  /** How each member is named, by UID (written by each member as they open the app). */
+  profiles: MemberProfile[];
+  /** The household's name, or the default until one is set. */
+  householdName: string;
   graph: GraphIndex;
   graphLoading: boolean;
   budgets: Record<string, Budget>;
@@ -29,6 +42,10 @@ export interface HouseholdData {
   /** Every loaded expense. */
   expenses: Expense[];
   forMonth: (month: string) => MonthExpenses;
+  /** What there is to spend in a month, from its budget; undefined if it has none. */
+  spendableIn: (month: string) => number | undefined;
+  /** A category's limit in denars for a month (percent limits follow that month's budget). */
+  limitFor: (categoryId: string, month: string) => number | undefined;
 }
 
 export const Ctx = createContext<HouseholdData | null>(null);

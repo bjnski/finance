@@ -1,0 +1,159 @@
+import { useState, type ReactNode } from 'react';
+import { categoryStyle } from '@/theme/categoryStyle';
+import type { Budget, Expense } from '@/db/types';
+import { useHouseholdData } from '@/context/householdDataContext';
+import { sumAmounts } from '@/utils/aggregate';
+import { spendableOf } from '@/utils/budget';
+import { dailyAllowance, monthProgress } from '@/utils/analysis';
+import { formatMKD, formatMonthLabel, todayISO } from '@/utils/format';
+import { Modal, SIDE_PANEL_WIDTH } from '@/components/Modal';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { EntriesByDay } from '@/components/entries/EntriesByDay';
+import { EntryDetails } from '@/components/entries/EntryDetails';
+import { RemainingCircle } from './RemainingCircle';
+import { BudgetProgress } from './BudgetProgress';
+import { LimitEditor } from './LimitEditor';
+
+type Look = 'ball' | 'chart';
+const LOOKS: { value: Look; icon: IconName; label: string }[] = [
+  { value: 'ball', icon: 'droplet', label: 'What’s left, as a glass' },
+  { value: 'chart', icon: 'trendingUp', label: 'Spending through the month' },
+];
+
+/** Which budget the sheet shows: the whole month's, or one category's limit. */
+export type BudgetTarget = { kind: 'all' } | { kind: 'category'; categoryId: string };
+
+// One budget for the month, opened from its gauge: what's left as a glass of
+// water or as a chart, the sums, and the spending against it.
+export function BudgetSheet({ target, month, budget, onClose, onEditBudget }: {
+  target: BudgetTarget;
+  month: string;
+  budget: Budget;
+  onClose: () => void;
+  /** The whole month's budget is set on the Budgets screen. */
+  onEditBudget: () => void;
+}) {
+  const { forMonth, categoryById, categoryName, limitFor } = useHouseholdData();
+  const [editingLimit, setEditingLimit] = useState(false);
+  const { spending: all } = forMonth(month);
+  const spendable = spendableOf(budget);
+
+  if (target.kind === 'all') {
+    return (
+      <Sheet
+        title="All expenses" showCategory month={month} spending={all} limit={spendable} limitLabel="Budget" onEditLimit={onEditBudget} onClose={onClose}
+        leading={<span aria-hidden className="inline-flex size-8 items-center justify-center rounded-full bg-accent/15 text-accent"><Icon name="categories" className="size-4" /></span>}
+      />
+    );
+  }
+
+  const name = categoryName(target.categoryId);
+  const category = categoryById.get(target.categoryId);
+  return (
+    <>
+      <Sheet
+        title={name} month={month} spending={all.filter((e) => e.categoryId === target.categoryId)}
+        limit={limitFor(target.categoryId, month) ?? 0} limitLabel="Limit" onEditLimit={() => setEditingLimit(true)} onClose={onClose}
+        leading={<CategoryIcon name={name} size="sm" />} accent={categoryStyle(name).color}
+      />
+      {editingLimit && category && (
+        <LimitEditor category={category} month={month} spendable={spendable} onClose={() => setEditingLimit(false)} />
+      )}
+    </>
+  );
+}
+
+function Sheet({ title, leading, month, spending, limit, limitLabel, onEditLimit, onClose, showCategory = false, accent }: {
+  title: string;
+  /** The colour washed over the top: the category's, for a category's budget. */
+  accent?: string;
+  /** Entries name their category (when the sheet spans several). */
+  showCategory?: boolean;
+  leading: ReactNode;
+  month: string;
+  spending: Expense[];
+  limit: number;
+  limitLabel: string;
+  onEditLimit: () => void;
+  onClose: () => void;
+}) {
+  const [look, setLook] = useState<Look>('ball');
+  const [open, setOpen] = useState<Expense | null>(null);
+  const spent = sumAmounts(spending);
+  const remaining = limit - spent;
+  const progress = monthProgress(month);
+  const allowance = dailyAllowance(remaining, progress);
+  const daysLeft = progress.isCurrent ? progress.days - progress.day + 1 : progress.isFuture ? progress.days : 0;
+  const when = progress.isCurrent ? `This month, ${daysLeft} day${daysLeft === 1 ? '' : 's'} left` : formatMonthLabel(month);
+
+  return (
+    <>
+      <Modal title={title} placement="side" maxWidth={SIDE_PANEL_WIDTH} onClose={onClose} leading={leading} accent={accent}>
+        <div className="space-y-6 px-5 pb-6 sm:px-6">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-fg-muted">{when}</p>
+            <div role="radiogroup" aria-label="Show" className="flex rounded-full bg-raised p-1">
+              {LOOKS.map((l) => (
+                <button
+                  key={l.value} type="button" role="radio" aria-checked={look === l.value} aria-label={l.label} title={l.label}
+                  onClick={() => setLook(l.value)}
+                  className={`inline-flex size-9 items-center justify-center rounded-full transition-colors ${look === l.value ? 'bg-line-strong text-fg' : 'text-fg-muted hover:text-fg'}`}
+                >
+                  <Icon name={l.icon} className="size-[18px]" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="py-2">
+            {look === 'ball' ? (
+              <RemainingCircle
+                remaining={remaining} spendable={limit} perDay={allowance?.perDay} daysLeft={allowance?.daysLeft}
+                pace={progress.isCurrent ? 1 - progress.day / progress.days : undefined}
+                spentToday={sumAmounts(spending.filter((e) => e.date === todayISO()))}
+              />
+            ) : (
+              <BudgetProgress month={month} spending={spending} spendable={limit} />
+            )}
+          </div>
+
+          <dl className="divide-y divide-line rounded-card bg-raised/50 px-5">
+            <Row label="Spent" value={formatMKD(spent)} />
+            <Row label={limitLabel} value={(
+              <button type="button" onClick={onEditLimit} className="money inline-flex items-center gap-1.5 text-accent hover:underline">
+                <Icon name="pencil" className="size-4" />{formatMKD(limit)}
+              </button>
+            )} />
+            <Row
+              label={remaining < 0 ? `Over ${formatMKD(limit)} by` : `Left out of ${formatMKD(limit)}`}
+              value={<span className={remaining < 0 ? 'text-danger' : ''}>{formatMKD(Math.abs(remaining))}</span>}
+            />
+          </dl>
+          {allowance && (
+            <p className="money -mt-3 px-1 text-sm text-fg-muted">
+              {allowance.daysLeft} day{allowance.daysLeft === 1 ? '' : 's'} left, {formatMKD(allowance.perDay)} a day
+            </p>
+          )}
+
+          <section>
+            <h3 className="section-title mb-3">Transactions</h3>
+            {spending.length === 0
+              ? <p className="rounded-card bg-raised/50 px-4 py-8 text-center text-sm text-fg-muted">Nothing spent in {formatMonthLabel(month)} yet.</p>
+              : <EntriesByDay entries={spending} showCategory={showCategory} onOpen={setOpen} />}
+          </section>
+        </div>
+      </Modal>
+      {open && <EntryDetails entry={open} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
+
+function Row({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-4">
+      <dt className="text-fg-muted">{label}</dt>
+      <dd className="fig font-semibold text-fg">{value}</dd>
+    </div>
+  );
+}

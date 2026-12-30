@@ -1,50 +1,47 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { useAuth } from '@/hooks/useAuth';
 import { useHousehold } from '@/hooks/useHousehold';
 import { UpdatePrompt } from '@/components/UpdatePrompt';
-import { Header, type ModalName } from '@/components/Header';
+import { AppShell } from '@/components/layout/AppShell';
 import { Spinner } from '@/components/ui/Spinner';
+import { Button } from '@/components/ui/Button';
+import { ToastProvider } from '@/components/ui/Toast';
+import { NewEntrySheet } from '@/components/entries/NewEntrySheet';
 import { Dashboard } from '@/components/Dashboard';
 import { MonthSetup } from '@/components/MonthSetup';
-import { spendableOf } from '@/utils/budget';
-import { CategoryDrillDown } from '@/components/CategoryDrillDown';
+import { CategoryDetails } from '@/components/category/CategoryDetails';
 import { LoginScreen } from '@/components/LoginScreen';
 import { HouseholdSetup } from '@/components/HouseholdSetup';
-import { HistoryModal } from '@/components/HistoryModal';
 import { HouseholdDataProvider } from '@/context/HouseholdData';
 import { useMonthBudget } from '@/hooks/useMonthBudget';
 import { useRecentExpenses } from '@/hooks/useRecentExpenses';
 import { useSeenHistory } from '@/hooks/useSeenHistory';
 import { currentMonth } from '@/utils/format';
+import { ensureMemberName } from '@/db/household';
+import { DEFAULT_VIEW, isView, type View } from '@/navigation';
 
-// Loaded on first use: the Analysis tab (charts) and the menu's screens.
+// Screens other than the overview load on first use.
 const Analysis = lazy(() => import('@/components/Analysis').then((m) => ({ default: m.Analysis })));
+const BudgetsView = lazy(() => import('@/components/budgets/BudgetsView').then((m) => ({ default: m.BudgetsView })));
+const AccountsView = lazy(() => import('@/components/accounts/AccountsView').then((m) => ({ default: m.AccountsView })));
+const CashFlowView = lazy(() => import('@/components/cashflow/CashFlowView').then((m) => ({ default: m.CashFlowView })));
+const TransactionsView = lazy(() => import('@/components/transactions/TransactionsView').then((m) => ({ default: m.TransactionsView })));
+const ScheduledView = lazy(() => import('@/components/scheduled/ScheduledView').then((m) => ({ default: m.ScheduledView })));
+const RecentlyAdded = lazy(() => import('@/components/RecentlyAdded').then((m) => ({ default: m.RecentlyAdded })));
 const CategoryManager = lazy(() => import('@/components/CategoryManager').then((m) => ({ default: m.CategoryManager })));
 const DataPortability = lazy(() => import('@/components/DataPortability').then((m) => ({ default: m.DataPortability })));
-const HouseholdModal = lazy(() => import('@/components/HouseholdModal').then((m) => ({ default: m.HouseholdModal })));
-const TransactionsModal = lazy(() => import('@/components/TransactionsModal').then((m) => ({ default: m.TransactionsModal })));
+const HouseholdSettings = lazy(() => import('@/components/HouseholdSettings').then((m) => ({ default: m.HouseholdSettings })));
 const MerchantGraph = lazy(() => import('@/components/MerchantGraph').then((m) => ({ default: m.MerchantGraph })));
 const DataCheck = lazy(() => import('@/components/DataCheck').then((m) => ({ default: m.DataCheck })));
 const BankImport = lazy(() => import('@/components/BankImport').then((m) => ({ default: m.BankImport })));
 
-type View = 'overview' | 'analysis';
+/** localStorage key remembering the last screen. */
 const VIEW_KEY = 'view';
 
-function TabButton({ active, onClick, children }: {
-  active: boolean; onClick: () => void; children: React.ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      aria-pressed={active}
-      className={`flex-1 h-9 rounded-[10px] text-[15px] transition-colors ${
-        active ? 'bg-panel text-ink font-medium shadow-[0_1px_3px_rgba(18,62,51,0.15)]' : 'text-ink-soft hover:text-ink'
-      }`}
-    >
-      {children}
-    </button>
-  );
+function storedView(): View {
+  const saved = localStorage.getItem(VIEW_KEY);
+  return isView(saved) ? saved : DEFAULT_VIEW;
 }
 
 function AppContent({
@@ -59,97 +56,109 @@ function AppContent({
   onSignOut: () => void;
 }) {
   const [month, setMonth] = useState(currentMonth);
-  const { budget, saveBudget, addExtra, removeExtra } = useMonthBudget(month);
+  const { budget, ...budgetActions } = useMonthBudget(month);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
-  const [modal, setModal] = useState<ModalName | null>(null);
+  const [adding, setAdding] = useState<{ categoryId?: string } | null>(null);
   const [historyThreshold, setHistoryThreshold] = useState(0);
-  const [view, setViewState] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'analysis' ? 'analysis' : 'overview'));
+  const [view, setView] = useState<View>(storedView);
+  const [importRun, setImportRun] = useState(0); // bumped to start a fresh import
 
   const recent = useRecentExpenses();
   const { unseenCount, lastSeenAt, markAllSeen } = useSeenHistory(recent, user.uid);
+  useEffect(() => {
+    ensureMemberName(user.uid, user.displayName).catch((err) => console.error('Failed to save your name', err));
+  }, [user.uid, user.displayName]);
 
-  function setView(next: View) {
-    setViewState(next);
-    localStorage.setItem(VIEW_KEY, next);
-  }
-
-  function openModal(name: ModalName) {
-    if (name === 'history') {
-      setHistoryThreshold(lastSeenAt); // freeze cutoff before marking seen, to flag new rows
+  const navigate = useCallback((next: View) => {
+    if (next === 'history') {
+      setHistoryThreshold(lastSeenAt); // freeze the cutoff before marking seen, to flag new rows
       markAllSeen();
     }
-    setModal(name);
+    setView(next);
+    localStorage.setItem(VIEW_KEY, next);
+    window.scrollTo({ top: 0 });
+  }, [lastSeenAt, markAllSeen]);
+
+  const addEntry = useCallback((categoryId?: string) => setAdding({ categoryId }), []);
+  const onAddIncome = budget ? budgetActions.addExtra : undefined;
+  const onAddTransfer = budget ? budgetActions.addTransfer : undefined;
+
+  // Screens that work with a month's budget wait for it, and ask for one when the month has none.
+  function needsBudget(render: (b: NonNullable<typeof budget>) => React.ReactNode) {
+    if (budget === undefined) return <Spinner height="h-64" />;
+    if (budget === null) return <MonthSetup month={month} onCreate={budgetActions.createBudget} />;
+    return render(budget);
   }
-  const closeModal = () => setModal(null);
+
+  function renderView() {
+    switch (view) {
+      case 'overview':
+        return needsBudget((b) => (
+          <Dashboard month={month} budget={b} onSelectCategory={setSelectedCategoryId} onNavigate={navigate} />
+        ));
+      case 'budgets':
+        return needsBudget((b) => (
+          <BudgetsView month={month} budget={b} actions={budgetActions} onSelectCategory={setSelectedCategoryId} onAddEntry={addEntry} />
+        ));
+      case 'analysis':
+        return needsBudget((b) => <Analysis month={month} budget={b} />);
+      case 'accounts':
+        return needsBudget((b) => <AccountsView month={month} budget={b} actions={budgetActions} />);
+      case 'cashflow':
+        return <CashFlowView month={month} budget={budget} onSelectCategory={setSelectedCategoryId} onNavigate={navigate} />;
+      case 'transactions':
+        return <TransactionsView month={month} budget={budget} onAddEntry={() => addEntry()} />;
+      case 'scheduled':
+        return <ScheduledView month={month} onAddIncome={budgetActions.addExtra} />;
+      case 'history':
+        return <RecentlyAdded recent={recent} currentUid={user.uid} seenThreshold={historyThreshold} />;
+      case 'import':
+        return <BankImport key={importRun} onDone={() => navigate('transactions')} onCancel={() => setImportRun((n) => n + 1)} />;
+      case 'shops':
+        return <MerchantGraph />;
+      case 'matchPast':
+        return <MerchantGraph startOn="past" />;
+      case 'categories':
+        return <CategoryManager month={month} />;
+      case 'dataCheck':
+        return <DataCheck onNavigate={navigate} />;
+      case 'household':
+        return <HouseholdSettings uid={user.uid} members={members} onAddMember={addMember} />;
+      case 'backup':
+        return <DataPortability onRestored={() => navigate(DEFAULT_VIEW)} />;
+    }
+  }
 
   return (
     <HouseholdDataProvider month={month}>
-      <Header
+      <AppShell
+        view={view}
+        onNavigate={navigate}
         month={month}
         onMonthChange={setMonth}
+        onAddEntry={addEntry}
+        actions={view === 'transactions' && <Button variant="secondary" icon="import" onClick={() => navigate('import')}>Import</Button>}
         unseenCount={unseenCount}
-        onOpen={openModal}
+        userName={user.displayName ?? 'You'}
         onSignOut={onSignOut}
-      />
-
-      <main className="max-w-6xl mx-auto px-3 sm:px-4 pt-3 pb-10">
-        {budget === undefined ? (
-          <Spinner height="h-64" />
-        ) : budget === null ? (
-          <MonthSetup month={month} />
-        ) : (
-          <div className="space-y-6">
-            <div className="flex gap-1 p-1 rounded-[13px] bg-[#DCE3D7] w-full max-w-xs mx-auto">
-              <TabButton active={view === 'overview'} onClick={() => setView('overview')}>Overview</TabButton>
-              <TabButton active={view === 'analysis'} onClick={() => setView('analysis')}>Analysis</TabButton>
-            </div>
-            {view === 'overview' ? (
-              <Dashboard
-                month={month}
-                budget={budget}
-                onSaveBudget={saveBudget}
-                onAddExtra={addExtra}
-                onRemoveExtra={removeExtra}
-                onSelectCategory={setSelectedCategoryId}
-                onManageCategories={() => openModal('categories')}
-                onShowTransactions={() => openModal('transactions')}
-              />
-            ) : (
-              <Suspense fallback={<Spinner height="h-64" />}>
-                <Analysis month={month} budget={budget} />
-              </Suspense>
-            )}
-          </div>
-        )}
-      </main>
+      >
+        <Suspense fallback={<Spinner height="h-64" />}>{renderView()}</Suspense>
+      </AppShell>
 
       {selectedCategoryId !== null && (
-        <CategoryDrillDown
+        <CategoryDetails
           categoryId={selectedCategoryId}
           month={month}
           onClose={() => setSelectedCategoryId(null)}
+          onAddEntry={addEntry}
         />
       )}
-      {modal === 'history' && (
-        <HistoryModal recent={recent} currentUid={user.uid} seenThreshold={historyThreshold} onClose={closeModal} />
+      {adding && (
+        <NewEntrySheet
+          month={month} initialCategoryId={adding.categoryId} onAddIncome={onAddIncome} onAddTransfer={onAddTransfer}
+          onClose={() => setAdding(null)}
+        />
       )}
-      <Suspense fallback={null}>
-        {modal === 'categories' && (
-          <CategoryManager
-            onClose={closeModal}
-            spendable={budget ? spendableOf(budget) : undefined}
-          />
-        )}
-        {modal === 'dataPortability' && <DataPortability onClose={closeModal} />}
-        {modal === 'household' && (
-          <HouseholdModal uid={user.uid} members={members} onAddMember={addMember} onClose={closeModal} />
-        )}
-        {modal === 'transactions' && <TransactionsModal onClose={closeModal} />}
-        {modal === 'merchantGraph' && <MerchantGraph onClose={closeModal} />}
-        {modal === 'matchPast' && <MerchantGraph onClose={closeModal} startOn="past" />}
-        {modal === 'dataCheck' && <DataCheck onClose={closeModal} onOpen={openModal} />}
-        {modal === 'bankImport' && <BankImport onClose={closeModal} />}
-      </Suspense>
     </HouseholdDataProvider>
   );
 }
@@ -171,7 +180,7 @@ function HouseholdGate({ user, onSignOut }: { user: User; onSignOut: () => void 
   }
 
   return (
-    <div className="min-h-screen bg-paper font-sans">
+    <ToastProvider>
       <AppContent
         user={user}
         members={household?.members ?? []}
@@ -179,7 +188,7 @@ function HouseholdGate({ user, onSignOut }: { user: User; onSignOut: () => void 
         onSignOut={onSignOut}
       />
       <UpdatePrompt />
-    </div>
+    </ToastProvider>
   );
 }
 

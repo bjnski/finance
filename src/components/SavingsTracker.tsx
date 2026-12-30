@@ -4,7 +4,8 @@ import { useHouseholdData } from '@/context/householdDataContext';
 import { formatMKD, formatMonthShort, formatMonthLabel, recentMonths } from '@/utils/format';
 import { sumAmounts } from '@/utils/aggregate';
 import { isComplete } from '@/utils/analysis';
-import { chart, colors } from '@/theme';
+import { useGlow } from '@/components/charts/useGlow';
+import { chart, color } from '@/theme';
 import { Panel } from './ui/Panel';
 import { Spinner } from './ui/Spinner';
 import { Stat } from './ui/Stat';
@@ -24,6 +25,7 @@ interface SavingsPoint {
 // goal line. The month in progress is drawn hollow: its "saved" is only what
 // hasn't been spent yet, so it's shown apart from the completed months.
 export function SavingsTracker({ month }: { month: string }) {
+  const glow = useGlow();
   const { forMonth, expensesLoading, budgets } = useHouseholdData();
   const months = recentMonths(MONTHS_BACK, month);
 
@@ -46,9 +48,9 @@ export function SavingsTracker({ month }: { month: string }) {
   const hasData = data.some((d) => d.saved !== null);
 
   const fillFor = (d: SavingsPoint) => {
-    if (d.saved === null || d.goal === null) return colors.ruleBold;
-    if (d.saved < 0) return colors.debit;
-    return d.saved >= d.goal ? colors.noteSoft : colors.brass;
+    if (d.saved === null || d.goal === null) return color('line-strong');
+    if (d.saved < 0) return color('danger');
+    return d.saved >= d.goal ? color('accent-strong') : color('warning');
   };
 
   return (
@@ -56,14 +58,15 @@ export function SavingsTracker({ month }: { month: string }) {
       {expensesLoading && !hasData ? (
         <Spinner />
       ) : !hasData ? (
-        <p className="text-sm text-ink-soft py-8 text-center">Set an income and savings goal for a month to start tracking.</p>
+        <p className="text-sm text-fg-muted py-8 text-center">Set an income and savings goal for a month to start tracking.</p>
       ) : (
         <>
           <ResponsiveContainer width="100%" height={190}>
             <ComposedChart data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+              {glow.defs}
               <XAxis dataKey="label" tick={chart.axisTick} axisLine={chart.axisLine} tickLine={false} />
               <YAxis hide />
-              <ReferenceLine y={0} stroke={colors.ruleBold} />
+              <ReferenceLine y={0} stroke={color('line-strong')} />
               <Tooltip
                 cursor={chart.cursor}
                 contentStyle={chart.tooltip} labelStyle={chart.tooltipLabel} itemStyle={chart.tooltipItem}
@@ -73,7 +76,7 @@ export function SavingsTracker({ month }: { month: string }) {
                 ]}
                 labelFormatter={(_label, payload) => (payload?.[0] ? formatMonthLabel(payload[0].payload.month) : '')}
               />
-              <Bar dataKey="saved" radius={[2, 2, 0, 0]} barSize={30}>
+              <Bar dataKey="saved" filter={glow.filter} isAnimationActive={false} radius={[6, 6, 0, 0]} barSize={24}>
                 {data.map((d) => (
                   <Cell
                     key={d.month}
@@ -86,25 +89,25 @@ export function SavingsTracker({ month }: { month: string }) {
               <Line
                 dataKey="goal"
                 type="monotone"
-                stroke={colors.ink}
-                strokeWidth={1.25}
+                stroke={color('fg-muted')}
+                strokeWidth={1.5}
                 strokeDasharray="4 3"
-                dot={{ r: 2.5, fill: colors.ink }}
+                dot={{ r: 2.5, fill: color('fg-muted') }}
                 connectNulls
               />
             </ComposedChart>
           </ResponsiveContainer>
 
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-note-soft" /> Met the goal</span>
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-brass" /> Short of it</span>
-            <span className="flex items-center gap-1.5"><span className="w-4 border-t border-dashed border-ink" /> The goal</span>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-xs bg-accent-strong" /> Met the goal</span>
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-xs bg-warning" /> Short of it</span>
+            <span className="flex items-center gap-1.5"><span className="w-4 border-t border-dashed border-fg-muted" /> The goal</span>
             {data.some((d) => !d.complete && d.saved !== null) && (
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 border border-dashed border-ink-soft" /> In progress</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-xs border border-dashed border-fg-muted" /> In progress</span>
             )}
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-rule pt-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4">
             {current && current.saved !== null && current.goal !== null ? (
               <Stat
                 label={current.complete ? `Saved in ${formatMonthShort(month)}` : `${formatMonthShort(month)} so far`}
@@ -114,7 +117,7 @@ export function SavingsTracker({ month }: { month: string }) {
                     ? `${formatMKD(current.saved - current.goal)} ${current.complete ? 'over goal' : 'above goal for now'}`
                     : `${formatMKD(current.goal - current.saved)} short of goal`
                 }
-                tone={current.saved >= current.goal ? 'credit' : 'debit'}
+                tone={current.saved >= current.goal ? 'success' : 'danger'}
               />
             ) : (
               <Stat label={`Saved in ${formatMonthShort(month)}`} value="—" sub="no budget set" />
@@ -123,7 +126,7 @@ export function SavingsTracker({ month }: { month: string }) {
               label={done.length ? `Saved over ${done.length} full months` : 'Saved over full months'}
               value={done.length ? formatMKD(cumulative) : '—'}
               sub={done.length ? 'cumulative actual' : 'none in this window yet'}
-              tone={done.length ? (cumulative >= 0 ? 'credit' : 'debit') : undefined}
+              tone={done.length ? (cumulative >= 0 ? 'success' : 'danger') : undefined}
             />
           </div>
         </>

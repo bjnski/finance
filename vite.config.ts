@@ -2,19 +2,29 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { VitePWA } from 'vite-plugin-pwa';
+import tailwindcss from '@tailwindcss/vite';
+import { readColorTokens } from './src/theme/readTokens';
+
+// The browser chrome and splash screen take the page colour from the theme.
+const THEME_COLOR = readColorTokens().canvas;
 
 export default defineConfig({
   base: '/finance/',
   plugins: [
     react(),
+    tailwindcss(),
+    {
+      name: 'theme-color',
+      transformIndexHtml: (html) => html.replaceAll('%THEME_COLOR%', THEME_COLOR),
+    },
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
         name: 'Personal Finance',
         short_name: 'Finance',
         description: 'Track your monthly income, savings, and expenses.',
-        theme_color: '#E8EDE4',
-        background_color: '#E8EDE4',
+        theme_color: THEME_COLOR,
+        background_color: THEME_COLOR,
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/finance/',
@@ -27,7 +37,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,ico}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}'],
         // pdf.js is only needed for bank-statement import, which needs a connection anyway.
         globIgnores: ['**/pdf-*.js', '**/pdf.worker*'],
       },
@@ -47,6 +57,11 @@ export default defineConfig({
         },
       },
     },
+  },
+  // The statement reader is loaded only when a PDF is picked. Bundling it up
+  // front keeps the dev server from re-bundling (and reloading) mid-import.
+  optimizeDeps: {
+    include: ['pdfjs-dist/legacy/build/pdf.mjs'],
   },
   resolve: {
     alias: {

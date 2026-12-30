@@ -1,17 +1,16 @@
 import { spendableOf, totalIncome } from '@/utils/budget';
 import { useState } from 'react';
 import type { Budget, Expense } from '@/db/types';
-import { formatMKD, formatMonthLabel, formatShortDate } from '@/utils/format';
+import { CURRENCY, formatMKD, formatMonthLabel, formatNumber as n, formatShortDate } from '@/utils/format';
 import { sumAmounts, totalsBy } from '@/utils/aggregate';
 import { dailyAllowance, monthProgress } from '@/utils/analysis';
-import { Guilloche } from './Guilloche';
+import { Panel } from '@/components/ui/Panel';
 
 const MONTH_NAME = (month: string) => formatMonthLabel(month).split(' ')[0];
-const n = (amount: number) => Math.round(amount).toLocaleString('de-DE');
 
-// The banknote at the top of the Overview: what can still be spent today, and
-// the month drawn as one bar per day.
-export function AllowanceNote({ month, budget, spending }: { month: string; budget: Budget; spending: Expense[] }) {
+// The hero card of the Overview: what can still be spent today, and the month
+// drawn as one bar per day.
+export function AllowanceNote({ month, budget, spending, onOpen }: { month: string; budget: Budget; spending: Expense[]; onOpen: () => void }) {
   const progress = monthProgress(month);
   const spendable = spendableOf(budget);
   const spent = sumAmounts(spending);
@@ -45,17 +44,13 @@ export function AllowanceNote({ month, budget, spending }: { month: string; budg
   }
 
   return (
-    <section className="relative overflow-hidden rounded-[18px] bg-note text-white px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
-      <Guilloche className="pointer-events-none absolute -right-24 -top-20 w-[330px] h-[330px] text-[#C9DCCF] opacity-25" />
-      <div className="relative">
-        <p className="text-sm text-[#B9CBBF]">{label}</p>
-        <p className={`fig mt-1.5 text-[56px] sm:text-[64px] leading-none font-medium tracking-[-0.01em] ${over ? 'text-[#F2B8C1]' : 'text-white'}`}>
-          {n(figure)}<span className="ml-1.5 text-[22px] text-brass">ден</span>
-        </p>
-        <p className="mt-2.5 max-w-[34ch] text-[#D5E1D8] [&_b]:font-semibold [&_b]:text-white">{line}</p>
-        <MonthStrip month={month} spending={spending} spendable={spendable} ahead={allowance?.perDay} />
-      </div>
-    </section>
+    <Panel title={label} onOpen={onOpen} openLabel={`${label}: open Budgets`}>
+      <p className={`fig -mt-2 text-[48px] sm:text-[56px] leading-none font-bold tracking-[-0.03em] ${over ? 'text-danger' : 'text-fg'}`}>
+        {n(figure)}<span className="ml-2 text-[22px] font-semibold tracking-normal text-fg-muted">{CURRENCY}</span>
+      </p>
+      <p className="money mt-3 max-w-[40ch] text-fg-muted [&_b]:font-semibold [&_b]:text-fg">{line}</p>
+      <MonthStrip month={month} spending={spending} spendable={spendable} ahead={allowance?.perDay} />
+    </Panel>
   );
 }
 
@@ -84,14 +79,14 @@ function MonthStrip({ month, spending, spendable, ahead }: {
     : `Dashed line: an even ${formatMKD(even)} a day`;
 
   return (
-    <div className="mt-5">
-      <div className="relative grid h-[72px] items-end gap-[3px]" style={{ gridTemplateColumns: `repeat(${progress.days}, minmax(0, 1fr))` }}>
+    <div className="mt-6">
+      <div className="relative grid h-24 items-end gap-[3px]" style={{ gridTemplateColumns: `repeat(${progress.days}, minmax(0, 1fr))` }}>
         {values.map((v, i) => {
           const day = i + 1;
           const future = day > elapsed;
           const isToday = day === today;
           const height = future ? (ahead ? pct(ahead) : '6%') : v > 0 ? pct(v) : '3px';
-          const color = isToday ? 'bg-brass' : future ? 'border border-b-0 border-white/35' : v > even ? 'bg-[#E59AA6]' : 'bg-[#8FB3A1]';
+          const color = isToday ? 'bg-highlight' : future ? 'border border-b-0 border-line-strong' : v > even ? 'bg-danger' : 'bg-accent-strong';
           return (
             <button
               key={day}
@@ -101,20 +96,20 @@ function MonthStrip({ month, spending, spendable, ahead }: {
               aria-pressed={picked === day}
               className="relative h-full focus-visible:outline-offset-0"
             >
-              <span className={`absolute inset-x-0 bottom-0 rounded-t-[1px] ${color} ${picked === day ? 'ring-1 ring-white' : ''}`} style={{ height }} />
+              <span className={`absolute inset-x-0 bottom-0 rounded-t-full ${color} ${picked === day ? 'ring-1 ring-fg' : ''}`} style={{ height }} />
             </button>
           );
         })}
-        <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-white/60" style={{ bottom: pct(even) }} />
+        <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-fg-muted/60" style={{ bottom: pct(even) }} />
       </div>
-      <div className="relative mt-1.5 flex justify-between text-[11px] text-[#9DB5A8]">
+      <div className="relative mt-1.5 flex justify-between text-[11px] text-fg-muted">
         <span>1 {MONTH_NAME(month).slice(0, 3)}</span>
         {today && today > 4 && today < progress.days - 3 && (
           <span className="absolute" style={{ left: `calc(${((today - 0.5) / progress.days) * 100}% - 14px)` }}>Today</span>
         )}
         <span>{progress.days}</span>
       </div>
-      <p className="mt-1 text-xs text-[#B9CBBF]" aria-live="polite">{caption}</p>
+      <p className="money mt-1 text-xs text-fg-muted" aria-live="polite">{caption}</p>
     </div>
   );
 }

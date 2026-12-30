@@ -1,56 +1,78 @@
 import { useState } from 'react';
-import { useMonthBudget } from '@/hooks/useMonthBudget';
-import { formatMonthLabel } from '@/utils/format';
+import type { BudgetSetup } from '@/hooks/useMonthBudget';
+import { useHouseholdData } from '@/context/householdDataContext';
+import { formatMKD, formatMonthLabel, parseDenars, prevMonth } from '@/utils/format';
+import { Button } from '@/components/ui/Button';
+import { MoneyField } from '@/components/ui/MoneyField';
 
-interface MonthSetupProps {
-  month: string;
-}
-
-export function MonthSetup({ month }: MonthSetupProps) {
-  const { saveBudget } = useMonthBudget(month);
-  const [income, setIncome] = useState('');
-  const [savingsGoal, setSavingsGoal] = useState('');
+// Shown for a month without a budget yet: each account's pay (or one income,
+// before accounts) and the savings goal, filled in from the accounts and from
+// last month so a usual month is one tap.
+export function MonthSetup({ month, onCreate }: { month: string; onCreate: (setup: BudgetSetup) => Promise<void> }) {
+  const { accounts, budgets } = useHouseholdData();
+  const last = budgets[prevMonth(month)];
+  const [pays, setPays] = useState<Record<string, string>>(() => Object.fromEntries(accounts.map((a) => [a.id!, String(a.pay)])));
+  const [income, setIncome] = useState(last && !last.incomes ? String(last.income) : '');
+  const [goal, setGoal] = useState(last ? String(last.savingsGoal) : '');
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  // Accounts added after the form opened get their usual pay too.
+  const payOf = (id: string) => pays[id] ?? String(accounts.find((a) => a.id === id)?.pay ?? '');
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const inc = parseFloat(income);
-    const sav = parseFloat(savingsGoal);
-    if (!income || isNaN(inc) || inc < 0) { setError('Enter a valid income amount.'); return; }
-    if (!savingsGoal || isNaN(sav) || sav < 0) { setError('Enter a valid savings goal.'); return; }
-    if (sav > inc) { setError('Savings goal cannot exceed income.'); return; }
+    const savingsGoal = parseDenars(goal);
+    let setup: BudgetSetup;
+    let total: number;
+    if (accounts.length > 0) {
+      const incomes: Record<string, number> = {};
+      for (const a of accounts) {
+        const v = parseDenars(payOf(a.id!));
+        if (v === null) { setError(`Enter ${a.name}’s pay in denars.`); return; }
+        incomes[a.id!] = v;
+      }
+      total = Object.values(incomes).reduce((s, v) => s + v, 0);
+      setup = { incomes, savingsGoal: savingsGoal ?? 0 };
+    } else {
+      const v = parseDenars(income);
+      if (v === null) { setError('Enter the income in denars.'); return; }
+      total = v;
+      setup = { income: v, savingsGoal: savingsGoal ?? 0 };
+    }
+    if (savingsGoal === null) { setError('Enter the savings goal in denars (0 for none).'); return; }
+    if (savingsGoal > total) { setError(`The savings goal can’t be more than the income, ${formatMKD(total)}.`); return; }
     setError('');
-    saveBudget(Math.round(inc), Math.round(sav));
+    setSaving(true);
+    try {
+      await onCreate(setup);
+    } catch (err) {
+      console.error('Failed to set up the month', err);
+      setError('Couldn’t save. Check the connection and try again.');
+      setSaving(false);
+    }
   }
 
   return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <div className="bg-panel rounded-md border border-rule-bold p-8 w-full max-w-md">
+    <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="w-full max-w-md rounded-card bg-surface p-7 sm:p-8">
         <div className="mb-6">
-          <h2 className="text-lg font-semibold text-ink">Set up {formatMonthLabel(month)}</h2>
-          <p className="text-sm text-ink-soft mt-1">Enter your income and savings goal to get started.</p>
+          <h2 className="text-[19px] font-semibold text-fg">Set up {formatMonthLabel(month)}</h2>
+          <p className="mt-1 text-sm text-fg-muted">
+            {accounts.length > 0
+              ? 'Each of you, your pay this month, then how much to put aside together.'
+              : 'The month’s income and how much to put aside. You can split the income into an account each later, under Budgets.'}
+          </p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-ink mb-1.5">Monthly income</label>
-            <div className="relative">
-              <input type="number" min="0" step="1" value={income} onChange={(e) => setIncome(e.target.value)} placeholder="0"
-                className="w-full px-4 py-2.5 pr-14 text-sm border border-rule rounded-lg focus:outline-none focus:ring-2 focus:ring-ink focus:border-transparent transition" />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-ink-soft pointer-events-none">ден</span>
-            </div>
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-ink mb-1.5">Savings goal</label>
-            <div className="relative">
-              <input type="number" min="0" step="1" value={savingsGoal} onChange={(e) => setSavingsGoal(e.target.value)} placeholder="0"
-                className="w-full px-4 py-2.5 pr-14 text-sm border border-rule rounded-lg focus:outline-none focus:ring-2 focus:ring-ink focus:border-transparent transition" />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-ink-soft pointer-events-none">ден</span>
-            </div>
-          </div>
-          {error && <p className="text-xs text-debit">{error}</p>}
-          <button type="submit" className="w-full py-2.5 bg-note hover:bg-note-soft text-white text-sm font-medium rounded-lg transition-colors">
-            Get started
-          </button>
+          {accounts.length > 0
+            ? accounts.map((a) => (
+              <MoneyField key={a.id} label={`${a.name}’s pay`} value={payOf(a.id!)} onChange={(v) => setPays((p) => ({ ...p, [a.id!]: v }))} />
+            ))
+            : <MoneyField label="Monthly income" value={income} onChange={setIncome} />}
+          <MoneyField label="Savings goal" value={goal} onChange={setGoal} />
+          {error && <p className="text-sm text-danger">{error}</p>}
+          <Button type="submit" block disabled={saving}>{saving ? 'Saving…' : 'Get started'}</Button>
         </form>
       </div>
     </div>

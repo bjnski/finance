@@ -5,11 +5,11 @@ export function Spinner({ variant = 'block', height = 'h-40' }: { variant?: 'pag
     <div
       role="status"
       aria-label="Loading"
-      className={`${variant === 'page' ? 'w-6 h-6' : 'w-5 h-5'} border-2 border-note border-t-transparent rounded-full animate-spin`}
+      className={`${variant === 'page' ? 'w-6 h-6' : 'w-5 h-5'} border-2 border-accent border-t-transparent rounded-full animate-spin`}
     />
   );
   if (variant === 'page') {
-    return <div className="min-h-screen bg-paper flex items-center justify-center">{dot}</div>;
+    return <div className="min-h-screen bg-canvas flex items-center justify-center">{dot}</div>;
   }
   return <div className={`flex items-center justify-center ${height}`}>{dot}</div>;
 }

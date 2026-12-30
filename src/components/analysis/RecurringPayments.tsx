@@ -13,32 +13,34 @@ export function RecurringPayments({ items, inProgress, categoryName }: {
   const due = items.filter((r) => !r.paidThisMonth);
 
   return (
-    <Panel title="Recurring payments" aside={items.length ? `${formatMKD(total)} / month` : undefined}>
+    <Panel title="Recurring payments" aside={items.length ? <span className="money">{formatMKD(total)} / month</span> : undefined}>
       {items.length === 0 ? (
-        <p className="text-sm text-ink-soft">
+        <p className="text-sm text-fg-muted">
           Nothing recurring found yet. A payment shows up here once it&apos;s been paid at about the same amount in 3 of the last {RECURRING_LOOKBACK} months.
         </p>
       ) : (
         <>
-          <ul className="-my-1 divide-y divide-rule">
+          <ul className="-my-1 divide-y divide-line">
             {items.map((r) => (
-              <li key={r.key} className="py-2.5 flex items-baseline gap-3">
+              <li key={r.key} className="flex items-center gap-3 py-3">
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-ink truncate">{r.label}</p>
-                  <p className="text-xs text-ink-soft">
+                  <p className="text-sm text-fg truncate">{r.label}</p>
+                  <p className="text-xs text-fg-muted">
                     {categoryName(r.categoryId)}, usually around the {ordinal(r.day)}
                   </p>
                 </div>
-                <span className="fig text-lg text-ink whitespace-nowrap">{formatMKD(r.monthly)}</span>
-                <span className={`w-16 text-right text-xs ${r.paidThisMonth ? 'text-note-soft' : inProgress ? 'text-caution' : 'text-ink-soft'}`}>
+                <span className="fig whitespace-nowrap text-[15px] font-semibold text-fg">{formatMKD(r.monthly)}</span>
+                <span className={`w-[4.5rem] shrink-0 rounded-full px-2 py-0.5 text-center text-[11px] font-medium ${
+                  r.paidThisMonth ? 'bg-success/15 text-success' : inProgress ? 'bg-warning/15 text-warning' : 'bg-raised text-fg-muted'
+                }`}>
                   {r.paidThisMonth ? 'Paid ✓' : inProgress ? 'To come' : 'Not paid'}
                 </span>
               </li>
             ))}
           </ul>
           {inProgress && due.length > 0 && (
-            <p className="mt-3 text-xs text-ink-soft">
-              Still to come this month: about <span className="fig text-ink">{formatMKD(due.reduce((s, r) => s + r.monthly, 0))}</span>.
+            <p className="mt-3 text-xs text-fg-muted">
+              Still to come this month: about <span className="fig text-fg">{formatMKD(due.reduce((s, r) => s + r.monthly, 0))}</span>.
             </p>
           )}
         </>

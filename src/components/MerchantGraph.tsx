@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react';
-import { Modal } from './Modal';
+import { ToolPage } from '@/components/layout/ToolPage';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PastEntries } from './PastEntries';
+import { Button } from './ui/Button';
+import { Icon } from './ui/Icon';
+import { inputClass, inputSmClass, labelClass, selectSmClass } from './ui/field';
 import { useCategories } from '@/hooks/useCategories';
 import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
 import { isGraphFile, toGraphFile } from '@/utils/graph';
@@ -9,21 +12,17 @@ import { merchantKey } from '@/utils/merchant';
 import type { Category, KgNode } from '@/db/types';
 
 interface MerchantGraphProps {
-  onClose: () => void;
   startOn?: 'shops' | 'past';
 }
 
-const input = 'px-2.5 py-1.5 text-sm border border-rule rounded-md focus:outline-none focus:ring-2 focus:ring-ink focus:border-transparent bg-white';
-const select = 'text-xs border border-rule rounded-md px-1.5 py-1 bg-white text-ink focus:outline-none focus:ring-2 focus:ring-ink max-w-[11rem]';
-const smallBtn = 'px-3 h-8 text-[13px] border border-rule-bold rounded-lg text-ink hover:bg-ledgerbar transition-colors';
-const darkBtn = 'px-3.5 h-9 text-[13px] font-semibold bg-note text-white rounded-lg hover:bg-note-soft transition-colors';
+const select = `${selectSmClass} max-w-44`;
 
 type Pending =
   | { kind: 'move'; message: string; shopIds: string[]; categoryId: string }
   | { kind: 'merge'; from: KgNode; into: KgNode }
   | { kind: 'delete'; node: KgNode };
 
-export function MerchantGraph({ onClose, startOn = 'shops' }: MerchantGraphProps) {
+export function MerchantGraph({ startOn = 'shops' }: MerchantGraphProps) {
   const { categories, getCategoryById } = useCategories();
   const kg = useKnowledgeGraph();
   const { graph } = kg;
@@ -143,37 +142,37 @@ export function MerchantGraph({ onClose, startOn = 'shops' }: MerchantGraphProps
 
   return (
     <>
-      <Modal title={view === 'past' ? 'Match past entries' : 'Shops & rules'} onClose={onClose} maxWidth="max-w-2xl">
+      <ToolPage title={view === 'past' ? 'Match past entries' : 'Shops & rules'} width="max-w-3xl">
         {view === 'past' ? (
           <PastEntries kg={kg} categories={categories} onBack={() => setView('shops')} />
         ) : (
-        <div className="p-5 space-y-5">
+        <div className="space-y-5 p-5 sm:p-6">
           <div>
-            <label className="eyebrow block mb-1.5">Test a bank description</label>
+            <label htmlFor="kg-test" className={labelClass}>Test a bank description</label>
             <input
-              value={test} onChange={(e) => setTest(e.target.value)}
+              id="kg-test" value={test} onChange={(e) => setTest(e.target.value)}
               placeholder="e.g. POS 4321 TINEX MARKET 05 SKOPJE"
-              className={`${input} w-full text-sm`}
+              className={inputClass}
             />
-            {testResult && <p className="mt-1.5 fig text-xs text-ink">{testResult}</p>}
+            {testResult && <p className="mt-1.5 fig text-xs text-fg">{testResult}</p>}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search shops…" className={`${input} flex-1 min-w-[10rem]`} />
-            <button className={smallBtn} onClick={() => setAdding(adding === 'shop' ? null : 'shop')}>+ Shop</button>
-            <button className={smallBtn} onClick={() => setAdding(adding === 'chain' ? null : 'chain')}>+ Chain</button>
-            <button className={smallBtn} onClick={() => fileInput.current?.click()}>Import</button>
-            <button className={smallBtn} onClick={exportFile} disabled={graph.shops.length === 0}>Export</button>
-            <button className={smallBtn} onClick={() => setView('past')} disabled={graph.shops.length === 0}>Match past entries</button>
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search shops…" aria-label="Search shops" className={`${inputClass} min-w-40 flex-1 w-auto`} />
+            <Button size="sm" variant="secondary" onClick={() => setAdding(adding === 'shop' ? null : 'shop')}>+ Shop</Button>
+            <Button size="sm" variant="secondary" onClick={() => setAdding(adding === 'chain' ? null : 'chain')}>+ Chain</Button>
+            <Button size="sm" variant="secondary" onClick={() => fileInput.current?.click()}>Import</Button>
+            <Button size="sm" variant="secondary" onClick={exportFile} disabled={graph.shops.length === 0}>Export</Button>
+            <Button size="sm" variant="secondary" onClick={() => setView('past')} disabled={graph.shops.length === 0}>Match past entries</Button>
             <input ref={fileInput} type="file" accept=".json,application/json" onChange={importFile} className="hidden" />
           </div>
 
           {adding && (
-            <form onSubmit={handleAdd} className="flex flex-wrap items-center gap-2 border border-rule bg-paper p-3">
+            <form onSubmit={handleAdd} className="flex flex-wrap items-center gap-2 rounded-control bg-raised/60 p-3">
               <input
                 autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={200}
                 placeholder={adding === 'chain' ? 'Chain name, e.g. Tinex' : 'Shop name, e.g. Tinex Aerodrom'}
-                className={`${input} flex-1 min-w-[10rem]`}
+                className={`${inputSmClass} min-w-40 flex-1 w-auto`}
               />
               <CategorySelect categories={categories} value={newCategory} onChange={setNewCategory} emptyLabel="No category" />
               {adding === 'shop' && (
@@ -182,16 +181,16 @@ export function MerchantGraph({ onClose, startOn = 'shops' }: MerchantGraphProps
                   {graph.chains.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                 </select>
               )}
-              <button type="submit" className={darkBtn}>Add</button>
+              <Button type="submit" size="sm">Add</Button>
             </form>
           )}
 
-          {notice && <p className="text-xs text-credit">{notice}</p>}
+          {notice && <p className="text-xs text-success">{notice}</p>}
 
           {kg.loading ? (
-            <p className="text-sm text-ink-soft">Loading…</p>
+            <p className="text-sm text-fg-muted">Loading…</p>
           ) : graph.shops.length === 0 && graph.chains.length === 0 ? (
-            <p className="text-sm text-ink-soft">
+            <p className="text-sm text-fg-muted">
               No shops yet. They are added when you scan receipts or import a bank statement, or you can add them here.
             </p>
           ) : (
@@ -199,23 +198,23 @@ export function MerchantGraph({ onClose, startOn = 'shops' }: MerchantGraphProps
               {groups.map(({ chain, shops }) => (
                 (chain || shops.length > 0) && (
                   <section key={chain?.id ?? 'none'}>
-                    <div className="flex items-center gap-2 border-b-2 border-ink pb-1.5 mb-1">
+                    <div className="mb-1 flex items-center gap-2 border-b border-line-strong pb-2">
                       {chain ? (
                         <>
-                          <EditableLabel node={chain} onRename={(label) => kg.renameNode(chain.id, label)} className="font-semibold text-sm text-ink" />
+                          <EditableLabel node={chain} onRename={(label) => kg.renameNode(chain.id, label)} className="font-semibold text-sm text-fg" />
                           <span className="eyebrow">chain</span>
                           <span className="ml-auto" />
                           <CategorySelect
                             categories={categories} value={graph.ownCategory(chain.id) ?? ''} emptyLabel="No category"
                             onChange={(v) => changeCategory(chain, v)}
                           />
-                          <IconButton title="Delete chain" onClick={() => setPending({ kind: 'delete', node: chain })} />
+                          <DeleteButton title="Delete chain" onClick={() => setPending({ kind: 'delete', node: chain })} />
                         </>
                       ) : (
                         <span className="eyebrow">No chain</span>
                       )}
                     </div>
-                    <ul className="divide-y divide-rule">
+                    <ul className="divide-y divide-line">
                       {shops.map((shop) => (
                         <ShopRow
                           key={shop.id} shop={shop} expanded={expanded === shop.id}
@@ -226,7 +225,7 @@ export function MerchantGraph({ onClose, startOn = 'shops' }: MerchantGraphProps
                           onDelete={() => setPending({ kind: 'delete', node: shop })}
                         />
                       ))}
-                      {shops.length === 0 && <li className="py-2 text-xs text-ink-soft">No shops in this chain yet.</li>}
+                      {shops.length === 0 && <li className="py-2 text-xs text-fg-muted">No shops in this chain yet.</li>}
                     </ul>
                   </section>
                 )
@@ -235,7 +234,7 @@ export function MerchantGraph({ onClose, startOn = 'shops' }: MerchantGraphProps
           )}
         </div>
         )}
-      </Modal>
+      </ToolPage>
 
       {pending && (
         <ConfirmDialog
@@ -277,9 +276,9 @@ function ShopRow({ shop, expanded, onToggle, categories, kg, onCategory, onMerge
     <li className="py-2">
       <div className="flex items-center gap-2">
         <button onClick={onToggle} className="flex-1 min-w-0 text-left flex items-baseline gap-2" aria-expanded={expanded}>
-          <span className="text-xs text-ink-soft w-3">{expanded ? '▾' : '▸'}</span>
-          <span className="text-sm text-ink truncate">{shop.label}</span>
-          <span className="text-xs text-ink-soft shrink-0">{aliases.length} alias{aliases.length === 1 ? '' : 'es'}</span>
+          <span className="text-xs text-fg-muted w-3">{expanded ? '▾' : '▸'}</span>
+          <span className="text-sm text-fg truncate">{shop.label}</span>
+          <span className="text-xs text-fg-muted shrink-0">{aliases.length} alias{aliases.length === 1 ? '' : 'es'}</span>
           {shop.notSpending && <span className="eyebrow shrink-0">not spending</span>}
         </button>
         <CategorySelect
@@ -292,20 +291,20 @@ function ShopRow({ shop, expanded, onToggle, categories, kg, onCategory, onMerge
         <div className="ml-5 mt-2 space-y-2.5">
           <div className="flex flex-wrap gap-1.5">
             {aliases.map((a) => (
-              <span key={a.id} className="inline-flex items-center gap-1 border border-rule bg-paper pl-2 pr-1 py-0.5 text-xs text-ink">
+              <span key={a.id} className="inline-flex items-center gap-1 rounded-full bg-raised py-0.5 pl-2.5 pr-1 text-xs text-fg">
                 {a.label}
-                <button onClick={() => kg.removeAlias(a.id)} title="Remove alias" className="px-1 text-ink-soft hover:text-debit">×</button>
+                <button onClick={() => kg.removeAlias(a.id)} title="Remove alias" className="px-1 text-fg-muted hover:text-danger">×</button>
               </span>
             ))}
-            {aliases.length === 0 && <span className="text-xs text-debit">No aliases: nothing will match this shop.</span>}
+            {aliases.length === 0 && <span className="text-xs text-danger">No aliases: nothing will match this shop.</span>}
           </div>
           <form onSubmit={addAlias} className="flex gap-2">
             <input
               value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={200}
               placeholder="Add text that identifies this shop, e.g. TINEX MARKET"
-              className={`${input} flex-1 text-sm`}
+              className={`${inputSmClass} flex-1`}
             />
-            <button type="submit" className={smallBtn}>Add</button>
+            <Button type="submit" size="sm" variant="secondary">Add</Button>
           </form>
           <div className="flex flex-wrap items-center gap-2">
             <span className="eyebrow">Chain</span>
@@ -314,12 +313,12 @@ function ShopRow({ shop, expanded, onToggle, categories, kg, onCategory, onMerge
               {graph.chains.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
             <span className="eyebrow ml-2">Name</span>
-            <EditableLabel node={shop} onRename={(label) => kg.renameNode(shop.id, label)} className="text-sm text-ink" />
+            <EditableLabel node={shop} onRename={(label) => kg.renameNode(shop.id, label)} className="text-sm text-fg" />
           </div>
-          <label className="flex items-start gap-2 text-xs text-ink">
+          <label className="flex items-start gap-2 text-xs text-fg">
             <input type="checkbox" className="mt-0.5" checked={!!shop.notSpending} onChange={(e) => kg.setNotSpending(shop.id, e.target.checked)} />
             <span>
-              Not spending <span className="text-ink-soft">(investments, savings): bank imports leave these payments unticked.</span>
+              Not spending <span className="text-fg-muted">(investments, savings): bank imports leave these payments unticked.</span>
             </span>
           </label>
           <div className="flex flex-wrap items-center gap-2">
@@ -330,7 +329,7 @@ function ShopRow({ shop, expanded, onToggle, categories, kg, onCategory, onMerge
               <option value="">Merge into…</option>
               {graph.shops.filter((s) => s.id !== shop.id).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
-            <button onClick={onDelete} className="px-2.5 py-1 text-xs text-debit hover:bg-debit/10 rounded-md transition-colors">
+            <button onClick={onDelete} className="rounded-lg px-2.5 py-1 text-xs text-danger transition-colors hover:bg-danger/10">
               Delete shop
             </button>
           </div>
@@ -374,17 +373,15 @@ function EditableLabel({ node, onRename, className }: { node: KgNode; onRename: 
       autoFocus value={value} onChange={(e) => setValue(e.target.value)} maxLength={200}
       onBlur={save}
       onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEditing(false); }}
-      className={`${input} py-0.5`}
+      className={`${inputSmClass} h-7`}
     />
   );
 }
 
-function IconButton({ title, onClick }: { title: string; onClick: () => void }) {
+function DeleteButton({ title, onClick }: { title: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} title={title} className="w-7 h-7 flex items-center justify-center rounded-md text-ink-soft hover:text-debit hover:bg-debit/10 transition-colors">
-      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-      </svg>
+    <button onClick={onClick} title={title} aria-label={title} className="flex size-7 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-danger/10 hover:text-danger">
+      <Icon name="trash" className="size-3.5" />
     </button>
   );
 }

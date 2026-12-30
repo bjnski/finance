@@ -1,5 +1,8 @@
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 
+// Offers to reload when a new version of the app has been downloaded.
 export function UpdatePrompt() {
   const {
     needRefresh: [needRefresh],
@@ -9,23 +12,16 @@ export function UpdatePrompt() {
   if (!needRefresh) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-sm px-4">
-      <div className="bg-note text-white rounded-2xl shadow-xl px-4 py-3 flex items-center gap-3">
-        <div className="w-8 h-8 bg-paper text-ink rounded-md flex items-center justify-center flex-shrink-0">
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
+    <div className="fixed bottom-dock left-1/2 z-50 w-full max-w-sm -translate-x-1/2 px-4 lg:bottom-6">
+      <div className="flex items-center gap-3 rounded-card border border-line-strong bg-raised px-4 py-3 shadow-pop">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
+          <Icon name="repeat" className="size-4" />
         </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium">Update available</p>
-          <p className="text-xs text-white/60">Tap to get the latest version</p>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-fg">Update available</p>
+          <p className="text-xs text-fg-muted">Tap to get the latest version</p>
         </div>
-        <button
-          onClick={() => updateServiceWorker(true)}
-          className="px-3 py-1.5 bg-paper hover:bg-white text-ink text-xs fig rounded-md transition-colors flex-shrink-0"
-        >
-          Update
-        </button>
+        <Button size="sm" onClick={() => updateServiceWorker(true)}>Update</Button>
       </div>
     </div>
   );

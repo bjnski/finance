@@ -1,6 +1,6 @@
 import type { Expense } from '@/db/types';
 import type { GraphIndex } from './graph';
-import { merchantKey, significantWords } from './merchant';
+import { merchantKey, sharedWords, significantWords } from './merchant';
 
 // One spending line read from a bank statement.
 export interface BankRow {
@@ -86,9 +86,7 @@ export function textScore(
       ? { score: 0.6, reason: 'No description, but the category matches the shop' }
       : { score: 0, reason: 'No description to compare' };
   }
-  // A word counts as shared when one starts with the other's first 4 letters
-  // ("tineks" / "tinex"), which also absorbs transliteration differences.
-  const shared = a.length === 0 ? [] : b.filter((w) => a.some((v) => v === w || (w.length >= 4 && v.length >= 4 && v.slice(0, 4) === w.slice(0, 4))));
+  const shared = sharedWords(a, b);
   if (shared.length > 0) {
     const overlap = shared.length / Math.min(a.length, b.length);
     return { score: Math.min(1, overlap + (sameCategory ? 0.25 : 0)), reason: `Words in common: ${shared.join(', ')}` };

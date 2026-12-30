@@ -3,7 +3,7 @@ import { Panel } from '@/components/ui/Panel';
 import { formatMKD, formatMonthLabel, prevMonth } from '@/utils/format';
 import type { CategoryBaseline, MonthComparison, Recurring, ShopTotal } from '@/utils/analysis';
 
-const F = ({ children }: { children: ReactNode }) => <span className="fig text-[17px] text-ink">{children}</span>;
+const F = ({ children }: { children: ReactNode }) => <span className="fig font-semibold text-fg">{children}</span>;
 
 // The few things worth knowing about the month, in plain sentences, before
 // the charts and tables that back them up.
@@ -17,7 +17,7 @@ export function InShort({ month, inProgress, comparison, baseline, topShop, recu
   categoryName: (id: string) => string;
 }) {
   const prev = formatMonthLabel(prevMonth(month)).split(' ')[0];
-  const lines: { key: string; tone?: 'debit' | 'good'; text: ReactNode }[] = [];
+  const lines: { key: string; tone?: 'danger' | 'success'; text: ReactNode }[] = [];
 
   const { total, prevTotal } = comparison;
   if (prevTotal > 0 && total > 0) {
@@ -25,13 +25,13 @@ export function InShort({ month, inProgress, comparison, baseline, topShop, recu
     const when = inProgress ? `at this point in ${prev}` : `in ${prev}`;
     lines.push(pct === 0
       ? { key: 'cmp', text: <>Spending is the same as {when}.</> }
-      : { key: 'cmp', tone: pct > 0 ? 'debit' : 'good', text: <>Spending is <F>{Math.abs(pct)}%</F> {pct > 0 ? 'higher' : 'lower'} than {when}: <F>{formatMKD(total)}</F> against <F>{formatMKD(prevTotal)}</F>.</> });
+      : { key: 'cmp', tone: pct > 0 ? 'danger' : 'success', text: <>Spending is <F>{Math.abs(pct)}%</F> {pct > 0 ? 'higher' : 'lower'} than {when}: <F>{formatMKD(total)}</F> against <F>{formatMKD(prevTotal)}</F>.</> });
   }
 
   for (const row of baseline.filter((r) => r.flagged).slice(0, 2)) {
     lines.push({
       key: `cat-${row.categoryId}`,
-      tone: 'debit',
+      tone: 'danger',
       text: row.usual > 0
         ? <>{categoryName(row.categoryId)} is well above usual: <F>{formatMKD(row.current)}</F> against a usual <F>{formatMKD(row.usual)}</F>{inProgress ? ' by this day' : ''}.</>
         : <>{categoryName(row.categoryId)} is new this month: <F>{formatMKD(row.current)}</F>.</>,
@@ -51,11 +51,11 @@ export function InShort({ month, inProgress, comparison, baseline, topShop, recu
   if (lines.length === 0) return null;
   return (
     <Panel title="In short">
-      <ul className="-my-1 divide-y divide-rule">
+      <ul className="-my-1 divide-y divide-line">
         {lines.map((l) => (
           <li key={l.key} className="flex gap-3 py-2.5 leading-relaxed">
-            <span aria-hidden className={`mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full ${l.tone === 'debit' ? 'bg-debit' : l.tone === 'good' ? 'bg-note-soft' : 'bg-rule-bold'}`} />
-            <span>{l.text}</span>
+            <span aria-hidden className={`mt-[0.55em] size-2 shrink-0 rounded-full ${l.tone === 'danger' ? 'bg-danger' : l.tone === 'success' ? 'bg-success' : 'bg-line-strong'}`} />
+            <span className="text-fg-muted">{l.text}</span>
           </li>
         ))}
       </ul>

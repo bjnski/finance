@@ -61,3 +61,29 @@ describe('parseStatement (table layout)', () => {
     expect(rows[1].time).toBeUndefined();
   });
 });
+
+describe('parseStatement (value date)', () => {
+  // A made-up page with booking and value date columns, as Sparkasse prints them.
+  const t = (x: number, y: number, str: string) => ({ x, y, width: str.length * 5, height: 8, str });
+  const header = [
+    t(80, 812, 'Датум на'), t(160, 812, 'Датум на'),
+    t(80, 800, 'книжењето'), t(160, 800, 'валута'), t(240, 800, 'Примач'), t(320, 800, 'Опис'), t(420, 800, 'Одлив'), t(480, 800, 'Прилив'), t(540, 800, 'Состојба'),
+  ];
+
+  it('dates each row by its value date, even when it is later than the booking date', () => {
+    const rows = parseStatement(groupLines(1, [
+      ...header,
+      t(80, 760, '30.12.2026 14:27:55'), t(160, 760, '2026.12.29'), t(240, 760, 'KAFE PRIMER'), t(320, 760, 'POS'), t(420, 760, '150,00'), t(540, 760, '9.850,00'),
+      t(80, 730, '02.12.2026 09:00:00'), t(160, 730, '2026.12.04'), t(240, 730, 'MARKET PRIMER'), t(320, 730, 'POS'), t(420, 730, '420,00'), t(540, 730, '9.430,00'),
+    ]));
+    expect(rows.map((r) => r.date)).toEqual(['2026-12-29', '2026-12-04']);
+  });
+
+  it('falls back to the earliest date when there is no value-date column', () => {
+    const rows = parseStatement(groupLines(1, [
+      t(80, 800, 'Датум'), t(240, 800, 'Примач'), t(320, 800, 'Опис'), t(420, 800, 'Одлив'), t(480, 800, 'Прилив'), t(540, 800, 'Состојба'),
+      t(80, 760, '05.12.2026'), t(160, 760, '04.12.2026'), t(240, 760, 'KAFE PRIMER'), t(320, 760, 'POS'), t(420, 760, '150,00'), t(540, 760, '9.850,00'),
+    ]));
+    expect(rows.map((r) => r.date)).toEqual(['2026-12-04']);
+  });
+});

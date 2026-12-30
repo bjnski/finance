@@ -4,33 +4,103 @@ import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { addExpense } from '@/db/expenses';
 import { DuplicateCheckDialog } from '@/components/DuplicateCheckDialog';
-import { defaultDateForMonth, formatDotDate, formatShortDate, monthDateBounds, formatMKD, prevMonth, nextMonth, todayISO, toISODate } from '@/utils/format';
+import { CURRENCY, defaultDateForMonth, formatDotDate, formatMonthLabel, monthDateBounds, formatMKD, prevMonth, nextMonth, todayISO } from '@/utils/format';
 import { findLikelyDuplicate, type Candidate } from '@/utils/reconcile';
-import type { Expense } from '@/db/types';
+import type { Expense, ForeignAmount } from '@/db/types';
 import { sumAmounts } from '@/utils/aggregate';
 import { learnCategories, type CategoryGuess } from '@/utils/categoryGuess';
 import { auth } from '@/db/firebase';
+import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { Segmented } from '@/components/ui/Segmented';
+import { Switch } from '@/components/ui/Switch';
+import { DateButton } from '@/components/ui/DateButton';
+import { AccountChoice } from '@/components/ui/AccountChoice';
+import { amountInputClass, memoRowClass } from '@/components/ui/field';
+import { useToast } from '@/components/ui/toastContext';
+import { CategoryGrid } from '@/components/entries/CategoryGrid';
+import { FieldRow } from '@/components/entries/FieldRow';
+import { categoryStyle } from '@/theme/categoryStyle';
+import { RowSelect } from '@/components/entries/RowSelect';
+import { useAccounts } from '@/hooks/useAccounts';
+import { useExchangeRates } from '@/hooks/useExchangeRates';
+import type { MonthBudget } from '@/hooks/useMonthBudget';
+import { BASE_CURRENCY, CURRENCIES, currencyOf } from '@/config/currencies';
+import { convert, formatForeign } from '@/utils/currency';
+import { CurrencyRows } from '@/components/entries/CurrencyRows';
+import { DEFAULT_INCOME_CATEGORY, INCOME_CATEGORIES, SAVINGS_CATEGORY, incomeCategoryName } from '@/config/categories';
 import { receiptScanEnabled, scanReceipt, warmReceiptModel, checkReceiptServer, type ReceiptServerStatus } from '@/utils/receiptScan';
 
 interface QuickAddFormProps {
   month: string;
+  /** A category picked up front, e.g. when adding from a category's panel. */
+  initialCategoryId?: string;
+  /** Adds income to the month's budget; absent while the month has no budget. */
+  onAddIncome?: MonthBudget['addExtra'];
+  /** Moves money between two accounts ('' for shared); absent while the month has no budget. */
+  onAddTransfer?: MonthBudget['addTransfer'];
+  /** The colour of what's being added, for the sheet around the form: the category's, or none for a transfer. */
+  onAccentChange?: (color: string | undefined) => void;
+  /** Told whether anything has been typed or picked, so closing can ask before throwing it away. */
+  onDirtyChange?: (dirty: boolean) => void;
+  /** Called once an entry is recorded (queued, when offline), unless "Keep open" is on. */
+  onRecorded?: () => void;
 }
 
-const TOP_CHIPS = 5;
+/** What is being added: spending, money in, money put aside, or money moved between accounts. */
+type EntryMode = 'expense' | 'income' | 'savings' | 'transfer';
 
-// "Today", "Yesterday" or "23 Dec".
-function friendlyDate(iso: string): string {
-  const today = todayISO();
-  if (iso === today) return 'Today';
-  const y = new Date(); y.setDate(y.getDate() - 1);
-  if (iso === toISODate(y)) return 'Yesterday';
-  return formatShortDate(iso);
-}
+const MODES: { value: EntryMode; label: string }[] = [
+  { value: 'expense', label: 'Expense' },
+  { value: 'income', label: 'Income' },
+  { value: 'savings', label: 'Savings' },
+  { value: 'transfer', label: 'Transfer' },
+];
 
-export function QuickAddForm({ month }: QuickAddFormProps) {
-  const { categories, getCategoryById } = useCategories();
+const SUBMIT_LABEL: Record<EntryMode, string> = { expense: 'Add', income: 'Add income', savings: 'Save', transfer: 'Move money' };
+const MEMO_HINT: Record<EntryMode, string> = {
+  expense: 'Describe it, e.g. Ramstore',
+  income: 'What is it? e.g. Bonus',
+  savings: 'What for? e.g. Holiday fund',
+  transfer: 'What for? e.g. Share of the rent',
+};
+
+/** Remembers the "Keep open" switch on this device. */
+const KEEP_OPEN_KEY = 'addEntry.keepOpen';
+
+// The new-entry form, in three modes. An expense: amount, category, account,
+// date and memo, with a category suggested from past entries and an optional
+// receipt photo to fill it in. Income: a bonus or other money in, into an
+// account. Savings: money put aside, filed under a savings category.
+// Transfer: money moved from one account to another, which isn't spending.
+export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTransfer, onAccentChange, onDirtyChange, onRecorded }: QuickAddFormProps) {
+  const { categories: allCategories, getCategoryById, addCategory } = useCategories();
+  const { accounts, mine } = useAccounts();
+  const initialCategory = initialCategoryId ? getCategoryById(initialCategoryId) : undefined;
+  const [mode, setMode] = useState<EntryMode>(initialCategory?.kind === 'savings' ? 'savings' : 'expense');
+  // Paid from (or into): your own account until another is picked, even if the accounts arrive after the form opens.
+  const [accountChoice, setAccountId] = useState<string | null>(null);
+  const accountId = accountChoice ?? mine?.id ?? '';
+  // A transfer's other end: by default the first account that isn't the one it comes from.
+  const [toChoice, setToChoice] = useState<string | null>(null);
+  const toAccountId = toChoice ?? accounts.find((a) => a.id !== accountId)?.id ?? '';
+  const [incomeCategoryId, setIncomeCategoryId] = useState(DEFAULT_INCOME_CATEGORY);
+  // The currency the amount is typed in, and the rate it's counted at (today's, unless typed over).
+  const { rates, date: ratesDate } = useExchangeRates();
+  const [currency, setCurrency] = useState(BASE_CURRENCY);
+  const [typedRate, setTypedRate] = useState<string | null>(null);
+  const rate = typedRate !== null && parseFloat(typedRate) > 0 ? parseFloat(typedRate) : rates[currency] ?? 1;
+  const [keepOpen, setKeepOpen] = useState(() => localStorage.getItem(KEEP_OPEN_KEY) === '1');
+  const [pickingCategory, setPickingCategory] = useState(!initialCategoryId);
+  // Expenses pick from spending categories; savings from savings ones.
+  const categories = useMemo(
+    () => allCategories.filter((c) => (c.kind === 'savings') === (mode === 'savings')),
+    [allCategories, mode],
+  );
   const { graph, rememberMerchant } = useKnowledgeGraph();
-  const { forMonth, expenses: allLoaded } = useHouseholdData();
+  const { forMonth, expenses: allLoaded, limitFor } = useHouseholdData();
+  const notify = useToast();
   const expenses = forMonth(month).all;
   // Neighbouring months too: a duplicate can sit a few days across a month boundary.
   const nearbyExpenses = useMemo(
@@ -43,17 +113,18 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
   const known = useCallback((id: string) => !!getCategoryById(id), [getCategoryById]);
 
   const [amount, setAmount] = useState('');
-  const [chosenId, setChosenId] = useState(''); // the category tapped, or set from a receipt
+  const typedAmount = parseFloat(amount);
+  /** The amount in denars, as it will be saved; NaN until an amount is typed. */
+  const denars = currency === BASE_CURRENCY ? typedAmount : typedAmount * rate;
+  const [chosenId, setChosenId] = useState(initialCategoryId ?? ''); // the category tapped, or set from a receipt
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(defaultDateForMonth(month));
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [scanNote, setScanNote] = useState('');
   const [scannedMerchant, setScannedMerchant] = useState<string | null>(null);
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
   const [serverStatus, setServerStatus] = useState<ReceiptServerStatus>('checking');
-  const [showAllCategories, setShowAllCategories] = useState(false);
   const [pendingDuplicate, setPendingDuplicate] = useState<{ entry: NewEntry; match: Candidate } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -110,6 +181,7 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
         return;
       }
       setAmount(String(result.amount));
+      setCurrency(BASE_CURRENCY);
       setScannedMerchant(result.merchant);
 
       // How the household files this shop wins over the model's guess.
@@ -123,7 +195,7 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
       const notes = ['Filled from receipt — check and record.'];
       if (result.original) {
         const { amount: orig, currency, rate } = result.original;
-        notes.push(`Converted from ${orig.toLocaleString('de-DE')} ${currency} at ${rate.toLocaleString('de-DE')} ден.`);
+        notes.push(`Converted from ${orig.toLocaleString('de-DE')} ${currency} at ${rate.toLocaleString('de-DE')} ${CURRENCY}.`);
       }
       if (result.date && result.date >= dateBounds.min && result.date <= dateBounds.max) {
         setDate(result.date);
@@ -144,37 +216,47 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
   // A category suggested from how you file things: the memo's words, who is
   // entering, the amount, and for today's entries whether it's working hours.
   const memoShop = graph.resolve(description)?.shop;
-  const suggestion = useMemo(() => {
-    const num = parseFloat(amount);
-    return learner.suggest(description, {
-      who: uid,
-      amount: isNaN(num) ? undefined : num,
-      paidAt: date === todayISO() ? new Date() : null,
-    }, known);
-  }, [learner, description, amount, date, uid, known]);
+  const suggestion = useMemo(() => learner.suggest(description, {
+    who: uid,
+    amount: isNaN(denars) ? undefined : denars,
+    paidAt: date === todayISO() ? new Date() : null,
+  }, known), [learner, description, denars, date, uid, known]);
   const pick = suggestion.pick;
   const likely = suggestion.likely.map((id) => getCategoryById(id)).filter((c): c is NonNullable<typeof c> => !!c);
-  // A category you tapped wins; otherwise the suggestion, when it's sure.
-  const categoryId = chosenId || pick?.categoryId || '';
-  const isSuggested = !chosenId && !!pick;
+  // A category you tapped wins; otherwise the suggestion, when it's sure (and
+  // of this mode's kind); a lone savings category is picked for you.
+  const suggested = pick && categories.some((c) => c.id === pick.categoryId) ? pick.categoryId : '';
+  const onlyChoice = mode === 'savings' && categories.length === 1 ? categories[0].id! : '';
+  const categoryId = mode === 'income' || mode === 'transfer' ? '' : (chosenId && getCategoryById(chosenId) && categories.some((c) => c.id === chosenId) ? chosenId : '') || suggested || onlyChoice;
+  const isSuggested = !chosenId && !!suggested;
 
   // Warn if the entered amount would push the chosen category over its monthly limit.
   const selectedCat = categoryId ? getCategoryById(categoryId) : undefined;
+  const selectedLimit = categoryId ? limitFor(categoryId, month) : undefined;
   const limitWarning = (() => {
-    if (!selectedCat?.monthlyLimit) return null;
-    const num = parseFloat(amount);
-    if (isNaN(num) || num <= 0) return null;
+    if (!selectedCat || !selectedLimit) return null;
+    if (isNaN(denars) || denars <= 0) return null;
     const spentInCat = sumAmounts(expenses.filter((e) => e.categoryId === categoryId));
-    const projected = spentInCat + num;
-    if (projected <= selectedCat.monthlyLimit) return null;
-    return `This puts ${selectedCat.name} at ${formatMKD(projected)}, over its ${formatMKD(selectedCat.monthlyLimit)} limit.`;
+    const projected = spentInCat + Math.round(denars);
+    if (projected <= selectedLimit) return null;
+    return `This puts ${selectedCat.name} at ${formatMKD(projected)}, over its ${formatMKD(selectedLimit)} limit.`;
   })();
 
-  const isDirty = amount !== '' || chosenId !== '' || description !== '' || date !== defaultDateForMonth(month) || !!scanNote || !!error;
+  const receiptLabel = scanning ? 'Reading the receipt…'
+    : serverStatus === 'ready' ? 'Add from a receipt photo'
+    : serverStatus === 'checking' ? 'Checking the home PC…'
+    : serverStatus === 'not-ready' ? 'Receipt reader is starting. Tap to retry'
+    : 'Home PC is offline. Tap to retry';
 
+  // Anything changed from how the form opened (a category picked up front doesn't count).
+  const isDirty = amount !== '' || chosenId !== (initialCategoryId ?? '') || description !== '' || date !== defaultDateForMonth(month) || !!scanNote || !!error;
+  useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
+
+  // Back to how the form opened, keeping a category picked up front.
   function clearForm() {
     setAmount('');
-    setChosenId('');
+    setChosenId(initialCategoryId ?? '');
+    setPickingCategory(!initialCategoryId);
     setDescription('');
     setDate(defaultDateForMonth(month));
     setError('');
@@ -182,12 +264,65 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
     setScannedMerchant(null);
   }
 
+  function finish() {
+    if (keepOpen) return;
+    onRecorded?.();
+  }
+
+  async function recordIncome({ amount: value, original }: Converted) {
+    if (!onAddIncome) return;
+    const details = { amount: value, original, note: description.trim(), accountId: accountId || undefined, categoryId: incomeCategoryId, date };
+    clearForm();
+    finish();
+    try {
+      await onAddIncome(details);
+      notify(`Added ${shown(value, original)} to ${formatMonthLabel(month)}’s income`);
+    } catch (err) {
+      console.error('Failed to add income', err);
+      notify(`Could not add ${shown(value, original)}. Please try again.`, 'danger');
+    }
+  }
+
+  async function recordTransfer({ amount: value, original }: Converted) {
+    if (!onAddTransfer) return;
+    const details = { amount: value, original, fromAccountId: accountId, toAccountId, date, note: description.trim() };
+    const name = (id: string) => accounts.find((a) => a.id === id)?.name ?? 'Shared';
+    clearForm();
+    finish();
+    try {
+      await onAddTransfer(details);
+      notify(`Moved ${shown(value, original)} from ${name(details.fromAccountId)} to ${name(details.toAccountId)}`);
+    } catch (err) {
+      console.error('Failed to add the transfer', err);
+      notify(`Could not move ${shown(value, original)}. Please try again.`, 'danger');
+    }
+  }
+
+  async function createSavingsCategory() {
+    try {
+      setChosenId(await addCategory(SAVINGS_CATEGORY, 'savings'));
+    } catch (err) {
+      console.error('Failed to add the savings category', err);
+      setError('Couldn’t add the savings category.');
+    }
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const num = parseFloat(amount);
-    if (!amount || isNaN(num) || num <= 0) { setError('Enter a positive amount.'); return; }
-    if (!categoryId) { setError('Select a category.'); return; }
-    const entry: NewEntry = { amount: Math.round(num), categoryId, description: description.trim(), date };
+    if (!amount || isNaN(typedAmount) || typedAmount <= 0) { setError('Enter a positive amount.'); return; }
+    const converted = convert(typedAmount, currency, rate);
+    if (converted.amount <= 0) { setError(`That’s less than 1 ${CURRENCY}.`); return; }
+    if (mode === 'income') { recordIncome(converted); return; }
+    if (mode === 'transfer') {
+      if (accountId === toAccountId) { setError('Pick two different accounts.'); return; }
+      recordTransfer(converted);
+      return;
+    }
+    if (!categoryId) { setError(mode === 'savings' ? 'Pick where the savings go.' : 'Select a category.'); return; }
+    const entry: NewEntry = {
+      ...converted, categoryId, description: description.trim(), date,
+      ...(accountId ? { accountId } : {}),
+    };
 
     // Already on the list from an imported bank statement? Ask before adding it twice.
     const match = findLikelyDuplicate(entry, nearbyExpenses, graph);
@@ -221,20 +356,15 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
     // IndexedDB immediately (the promise only resolves once the server acks,
     // which never happens while offline). So we confirm as soon as it's queued
     // and only surface an error if the write is actually rejected.
-    setError('');
-    setScanNote('');
-    setAmount('');
-    setDescription('');
-    setChosenId('');
-    setSuccess(true);
-    setTimeout(() => setSuccess(false), 1500);
+    clearForm();
+    notify(`Recorded ${shown(entry.amount, entry.original)} in ${getCategoryById(entry.categoryId)?.name ?? 'a category'}`);
+    finish();
 
     try {
       await addExpense(shopId ? { ...entry, shopId } : entry);
     } catch (err) {
       console.error('Failed to record expense', err);
-      setSuccess(false);
-      setError(`Could not save ${formatMKD(entry.amount)}. Please add it again.`);
+      notify(`Could not save ${formatMKD(entry.amount)}. Please add it again.`, 'danger');
     }
   }
 
@@ -248,109 +378,162 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
     return counts;
   }, [allLoaded, uid]);
   const byUse = [...categories].sort((a, b) => (usage.get(b.id!) ?? 0) - (usage.get(a.id!) ?? 0) || a.name.localeCompare(b.name));
-  const ordered = [...new Set([...likely.slice(0, 2), ...byUse])];
-  const chips = showAllCategories ? ordered : ordered.slice(0, TOP_CHIPS);
-  if (selectedCat && !chips.includes(selectedCat)) chips.push(selectedCat);
+  const ordered = [...new Set([...likely.filter((c) => categories.includes(c)).slice(0, 2), ...byUse])];
+
+  const hasCategory = mode === 'expense' || mode === 'savings';
+  const accentName = mode === 'income' ? incomeCategoryName(incomeCategoryId) : hasCategory ? selectedCat?.name : undefined;
+  const accent = accentName ? categoryStyle(accentName).color : undefined;
+  useEffect(() => { onAccentChange?.(accent); }, [accent, onAccentChange]);
+  const accountOptions = [...accounts.map((a) => ({ value: a.id!, label: a.name })), { value: '', label: 'Shared' }];
 
   return (
     <>
-      <section>
-        <div className="flex items-baseline justify-between px-2 mb-2.5">
-          <h2 className="section-title">New entry</h2>
-          {isDirty && !scanning && (
-            <button type="button" onClick={clearForm} className="text-[13px] text-ink-soft hover:text-ink transition-colors">Clear</button>
-          )}
-        </div>
-        <form onSubmit={handleSubmit} className="bg-panel rounded-2xl border border-rule-bold p-4 sm:p-5">
-          <div className="flex items-end gap-4">
-            <div className="flex-1 min-w-0">
-              <label htmlFor="entry-amount" className="sr-only">Amount in denars</label>
-              <div className="relative border-b-[1.5px] border-note">
-                <input
-                  id="entry-amount" type="number" inputMode="decimal" min="1" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0"
-                  className="fig w-full bg-transparent pb-1 pr-12 text-[40px] leading-none text-ink placeholder:text-[#9AA79F] focus:outline-none"
-                />
-                <span className="fig pointer-events-none absolute bottom-2 right-0 text-base text-ink-soft">ден</span>
-              </div>
-            </div>
-            <label className="relative pb-2 text-sm font-semibold text-note whitespace-nowrap cursor-pointer">
-              <span aria-hidden>{friendlyDate(date)}</span>
-              <input
-                id="entry-date" type="date" value={date} min={dateBounds.min} max={dateBounds.max} onChange={(e) => e.target.value && setDate(e.target.value)}
-                aria-label="Date" className="absolute inset-0 w-full cursor-pointer opacity-0"
-              />
-            </label>
-          </div>
+      <form onSubmit={handleSubmit} className="space-y-4 px-5 pb-6 sm:px-6">
+        <Segmented
+          options={MODES} value={mode} label="What are you adding"
+          onChange={(m) => { setMode(m); setChosenId(''); setPickingCategory(true); setError(''); }}
+        />
 
-          <div className="mt-4">
-            <label htmlFor="entry-memo" className="sr-only">What was it?</label>
+        <div className="divide-y divide-line rounded-card bg-raised/50 px-4">
+          <div className="flex items-center gap-2 py-4">
+            <label htmlFor="entry-amount" className="sr-only">Amount in {currency}</label>
             <input
-              id="entry-memo" type="text" value={description} onChange={(e) => setDescription(e.target.value)}
-              placeholder="What was it? e.g. Ramstore" maxLength={200}
-              className="w-full border-0 border-b border-rule-bold bg-transparent px-0 py-2 text-ink placeholder:text-[#8D9992] focus:border-note focus:outline-none transition-colors"
+              id="entry-amount" type="number" inputMode="decimal" min="0" step={currencyOf(currency).decimals ? '0.01' : '1'}
+              value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0"
+              autoFocus className={`${amountInputClass} min-w-0 flex-1 text-[44px]`}
             />
-            <SuggestionHint
-              pick={pick} isSuggested={isSuggested} chosenId={chosenId} likely={likely} memo={description.trim()}
-              shopWithoutCategory={memoShop && !graph.resolve(description)?.categoryId ? memoShop.label : undefined}
-              categoryName={(id) => getCategoryById(id)?.name ?? ''}
-              onUse={(id) => setChosenId(id)}
+            <RowSelect
+              label="Currency" value={currency} options={CURRENCIES.map((c) => ({ value: c.code, label: c.code }))}
+              onChange={(code) => { setCurrency(code); setTypedRate(null); }}
             />
           </div>
+          {currency !== BASE_CURRENCY && (
+            <CurrencyRows currency={currency} denars={denars} rate={rate} typedRate={typedRate} onRateChange={setTypedRate} ratesDate={ratesDate} />
+          )}
 
-          <fieldset className="mt-4">
-            <legend className="sr-only">Category</legend>
-            <div className="flex flex-wrap gap-1.5">
-              {chips.map((c) => (
-                <button
-                  key={c.id} type="button" aria-pressed={c.id === categoryId}
-                  onClick={() => setChosenId(c.id === chosenId ? '' : c.id!)}
-                  className={`h-9 rounded-lg border px-3 text-sm transition-colors ${
-                    c.id === categoryId ? 'border-note bg-note text-white' : 'border-rule-bold text-ink hover:border-note'
-                  }`}
-                >
-                  {c.name}
-                </button>
-              ))}
-              {categories.length > TOP_CHIPS && (
-                <button type="button" onClick={() => setShowAllCategories((v) => !v)} className="h-9 rounded-lg px-3 text-sm text-ink-soft hover:text-ink">
-                  {showAllCategories ? 'Fewer' : 'More…'}
+          <div>
+            <label htmlFor="entry-memo" className="sr-only">{mode === 'income' ? 'What is it?' : mode === 'transfer' ? 'What for?' : 'What was it?'}</label>
+            <textarea
+              id="entry-memo" value={description} onChange={(e) => setDescription(e.target.value)} rows={1} maxLength={200}
+              placeholder={MEMO_HINT[mode]}
+              className={memoRowClass}
+            />
+            {mode === 'expense' && (
+              <div className="pb-3">
+                <SuggestionHint
+                  pick={pick} isSuggested={isSuggested} chosenId={chosenId} likely={likely} memo={description.trim()}
+                  shopWithoutCategory={memoShop && !graph.resolve(description)?.categoryId ? memoShop.label : undefined}
+                  categoryName={(id) => getCategoryById(id)?.name ?? ''}
+                  onUse={(id) => setChosenId(id)}
+                />
+              </div>
+            )}
+          </div>
+
+          {hasCategory && (
+            <FieldRow label="Category">
+              {categories.length === 0 && mode === 'savings' ? (
+                <Button variant="link" icon="plus" onClick={createSavingsCategory}>Add a “{SAVINGS_CATEGORY}” category</Button>
+              ) : (
+                <button type="button" onClick={() => setPickingCategory((v) => !v)} aria-expanded={pickingCategory} className="flex min-w-0 items-center gap-2 text-fg">
+                  {selectedCat ? <><CategoryIcon name={selectedCat.name} size="sm" /><span className="truncate">{selectedCat.name}</span></> : <span className="text-fg-muted">Select category</span>}
+                  <Icon name="chevronDown" className={`size-4 shrink-0 text-fg-muted transition-transform ${pickingCategory ? 'rotate-180' : ''}`} />
                 </button>
               )}
-            </div>
-            {limitWarning && <p className="mt-2 text-xs text-debit">{limitWarning}</p>}
-          </fieldset>
-
-          {scanNote && <p className="mt-3 text-sm text-note">{scanNote}</p>}
-          {error && <p className="mt-3 text-sm text-debit">{error}</p>}
-
-          <button
-            type="submit"
-            className={`mt-4 h-12 w-full rounded-xl text-base font-semibold transition-colors ${
-              success ? 'bg-note-soft text-white' : 'bg-ink text-white hover:bg-note'
-            }`}
-          >
-            {success ? 'Recorded ✓' : 'Record'}
-          </button>
-
-          {receiptScanEnabled && online && (
-            <>
-              <input ref={fileInput} type="file" accept="image/*" onChange={handlePicture} className="hidden" />
-              <button
-                type="button" onClick={pickPicture} disabled={scanning || serverStatus === 'checking'}
-                className={`mt-2 h-11 w-full rounded-xl border border-rule-bold text-sm transition-colors hover:bg-ledgerbar disabled:cursor-wait disabled:opacity-60 ${
-                  serverStatus === 'ready' ? 'text-ink' : 'text-ink-soft'
-                }`}
-              >
-                {scanning ? 'Reading the receipt…'
-                  : serverStatus === 'ready' ? 'Add from a receipt photo'
-                  : serverStatus === 'checking' ? 'Checking the home PC…'
-                  : serverStatus === 'not-ready' ? 'Receipt reader is starting. Tap to retry'
-                  : 'Home PC is offline. Tap to retry'}
-              </button>
-            </>
+            </FieldRow>
           )}
-        </form>
-      </section>
+          {hasCategory && pickingCategory && categories.length > 0 && (
+            <div className="py-4">
+              <CategoryGrid categories={ordered} selectedId={categoryId} onSelect={(id) => { setChosenId(id); setPickingCategory(false); }} />
+            </div>
+          )}
+          {mode === 'income' && (
+            <FieldRow label="Category">
+              <button type="button" onClick={() => setPickingCategory((v) => !v)} aria-expanded={pickingCategory} className="flex min-w-0 items-center gap-2 text-fg">
+                <CategoryIcon name={incomeCategoryName(incomeCategoryId)} size="sm" />
+                <span className="truncate">{incomeCategoryName(incomeCategoryId)}</span>
+                <Icon name="chevronDown" className={`size-4 shrink-0 text-fg-muted transition-transform ${pickingCategory ? 'rotate-180' : ''}`} />
+              </button>
+            </FieldRow>
+          )}
+          {mode === 'income' && pickingCategory && (
+            <div className="py-4">
+              <CategoryGrid categories={INCOME_CATEGORIES} selectedId={incomeCategoryId} onSelect={(id) => { setIncomeCategoryId(id); setPickingCategory(false); }} />
+            </div>
+          )}
+
+          {accounts.length > 0 && mode !== 'transfer' && (
+            <FieldRow label={mode === 'income' ? 'Into' : 'From'}>
+              <AccountChoice accounts={accounts} value={accountId} onChange={setAccountId} allowShared />
+            </FieldRow>
+          )}
+          {mode === 'transfer' && accounts.length > 0 && (
+            <div className="relative divide-y divide-line">
+              <FieldRow label="From account">
+                <RowSelect label="From account" value={accountId} options={accountOptions} onChange={setAccountId} />
+              </FieldRow>
+              <FieldRow label="To account">
+                <RowSelect label="To account" value={toAccountId} options={accountOptions} onChange={setToChoice} />
+              </FieldRow>
+              <button
+                type="button" aria-label="Swap the accounts" title="Swap"
+                onClick={() => { setAccountId(toAccountId); setToChoice(accountId); }}
+                className="absolute top-1/2 left-1/2 inline-flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface text-fg-muted transition-colors hover:text-fg"
+              >
+                <Icon name="swap" className="size-4" />
+              </button>
+            </div>
+          )}
+          {mode === 'transfer' && (accounts.length === 0 || !onAddTransfer) && (
+            <p className="py-3.5 text-sm text-fg-muted">
+              {accounts.length === 0
+                ? 'Add an account for each of you in Accounts first, then move money between them.'
+                : `Set up ${formatMonthLabel(month)}’s budget first, then move money between accounts.`}
+            </p>
+          )}
+
+          <FieldRow label="Date">
+            <DateButton id="entry-date" value={date} min={dateBounds.min} max={dateBounds.max} onChange={setDate} />
+          </FieldRow>
+          {mode === 'income' && (
+            <p className="py-3.5 text-sm text-fg-muted">
+              {onAddIncome
+                ? `Added to ${formatMonthLabel(month)}’s income, raising what there is to spend.`
+                : `Set up ${formatMonthLabel(month)}’s budget first, then add income to it.`}
+            </p>
+          )}
+        </div>
+
+
+        {mode === 'expense' && receiptScanEnabled && online && (
+          <>
+            <input ref={fileInput} type="file" accept="image/*" onChange={handlePicture} className="hidden" />
+            <button
+              type="button" onClick={pickPicture} disabled={scanning || serverStatus === 'checking'}
+              className="flex w-full items-center gap-3 rounded-card bg-raised/50 px-4 py-3.5 text-left text-fg transition-colors hover:bg-raised disabled:cursor-wait disabled:opacity-60"
+            >
+              <Icon name="camera" className="size-5 text-fg-muted" />
+              <span className="flex-1 font-medium">{receiptLabel}</span>
+              <Icon name="plus" className="size-4 text-fg-muted" />
+            </button>
+          </>
+        )}
+
+        {limitWarning && mode === 'expense' && <p className="text-sm text-danger">{limitWarning}</p>}
+        {scanNote && <p className="text-sm text-accent">{scanNote}</p>}
+        {error && <p className="text-sm text-danger">{error}</p>}
+
+        <div className="flex items-center gap-3 pt-1">
+          <Switch checked={keepOpen} onChange={(v) => { setKeepOpen(v); localStorage.setItem(KEEP_OPEN_KEY, v ? '1' : '0'); }} label="Keep open" />
+          {isDirty && !scanning && <Button variant="ghost" onClick={clearForm} className="ml-auto">Clear</Button>}
+          <Button
+            type="submit" size="lg" className={isDirty && !scanning ? 'flex-1' : 'ml-auto flex-1'}
+            disabled={(mode === 'income' && !onAddIncome) || (mode === 'transfer' && (!onAddTransfer || accounts.length === 0))}
+          >
+            {SUBMIT_LABEL[mode]}
+          </Button>
+        </div>
+      </form>
 
       {pendingDuplicate && (
         <DuplicateCheckDialog
@@ -375,7 +558,14 @@ export function QuickAddForm({ month }: QuickAddFormProps) {
   );
 }
 
-type NewEntry = Pick<Expense, 'amount' | 'categoryId' | 'description' | 'date'>;
+// A labelled row in the form's card: the label left, the control right.
+type NewEntry = Pick<Expense, 'amount' | 'categoryId' | 'description' | 'date'> & Pick<Partial<Expense>, 'accountId' | 'original'>;
+
+/** An amount ready to save: in denars, with what was typed when it was another currency. */
+type Converted = { amount: number; original?: ForeignAmount };
+
+/** "1.568 ден (25,50 €)", or just the denars. */
+const shown = (amount: number, original?: ForeignAmount) => (original ? `${formatMKD(amount)} (${formatForeign(original)})` : formatMKD(amount));
 
 // The line under the memo saying why a category was picked, or that this
 // place has gone under more than one and you should choose.
@@ -393,19 +583,19 @@ function SuggestionHint({ pick, isSuggested, chosenId, likely, memo, shopWithout
     const why = pick.basis === 'shop'
       ? `as filed for ${pick.words[0]}`
       : pick.reasons.length ? pick.reasons.join(', ') : `as you usually file “${pick.words[0]}”`;
-    return <p className="mt-1.5 text-xs text-ink-soft"><span className="text-note">✓</span> {categoryName(pick.categoryId)}: {why}</p>;
+    return <p className="mt-2 text-xs text-fg-muted"><span className="text-accent">✓</span> {categoryName(pick.categoryId)}: {why}</p>;
   }
   if (pick && chosenId && chosenId !== pick.categoryId) {
     return (
-      <p className="mt-1.5 text-xs text-ink-soft">
+      <p className="mt-1.5 text-xs text-fg-muted">
         Usually {categoryName(pick.categoryId)} here.{' '}
-        <button type="button" onClick={() => onUse(pick.categoryId)} className="font-medium text-note underline">Use {categoryName(pick.categoryId)}</button>
+        <button type="button" onClick={() => onUse(pick.categoryId)} className="font-medium text-accent underline">Use {categoryName(pick.categoryId)}</button>
       </p>
     );
   }
   if (!pick && !chosenId && likely.length >= 2 && memo) {
-    return <p className="mt-1.5 text-xs text-ink-soft">“{memo}” has gone under {likely[0].name} and {likely[1].name}. Pick one.</p>;
+    return <p className="mt-1.5 text-xs text-fg-muted">“{memo}” has gone under {likely[0].name} and {likely[1].name}. Pick one.</p>;
   }
-  if (shopWithoutCategory) return <p className="mt-1.5 text-xs text-ink-soft">{shopWithoutCategory} has no category yet in Shops &amp; rules.</p>;
+  if (shopWithoutCategory) return <p className="mt-1.5 text-xs text-fg-muted">{shopWithoutCategory} has no category yet in Shops &amp; rules.</p>;
   return null;
 }

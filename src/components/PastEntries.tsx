@@ -4,6 +4,8 @@ import { useAllExpenses } from '@/hooks/useAllExpenses';
 import { matchPastExpenses, type MatchedGroup, type UnmatchedGroup } from '@/utils/pastMatch';
 import { formatMKD, formatShortDate } from '@/utils/format';
 import type { Category, Expense } from '@/db/types';
+import { Button } from './ui/Button';
+import { inputSmClass, selectSmClass } from './ui/field';
 
 interface PastEntriesProps {
   kg: ReturnType<typeof useKnowledgeGraph>;
@@ -11,10 +13,7 @@ interface PastEntriesProps {
   onBack: () => void;
 }
 
-const input = 'px-2.5 py-1.5 text-sm border border-rule rounded-md focus:outline-none focus:ring-2 focus:ring-ink focus:border-transparent bg-white';
-const select = 'text-xs border border-rule rounded-md px-1.5 py-1 bg-white text-ink focus:outline-none focus:ring-2 focus:ring-ink max-w-[11rem]';
-const smallBtn = 'px-3 h-8 text-[13px] border border-rule-bold rounded-lg text-ink hover:bg-ledgerbar transition-colors disabled:opacity-40';
-const darkBtn = 'px-3.5 h-9 text-[13px] font-semibold bg-note text-white rounded-lg hover:bg-note-soft transition-colors disabled:opacity-40';
+const select = `${selectSmClass} max-w-44`;
 
 const entries = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`;
 const total = (list: Expense[]) => list.reduce((sum, e) => sum + e.amount, 0);
@@ -78,16 +77,16 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
   const unmatched = result.unmatched.filter((g) => !q || g.label.toLowerCase().includes(q) || g.key.includes(q));
   const visibleUnmatched = showAll || q ? unmatched : unmatched.slice(0, UNMATCHED_PAGE);
 
-  if (loading || kg.loading) return <div className="p-5 text-sm text-ink-soft">Loading every month…</div>;
+  if (loading || kg.loading) return <div className="p-5 text-sm text-fg-muted">Loading every month…</div>;
 
   return (
-    <div className="p-5 space-y-6">
+    <div className="space-y-6 p-5 sm:p-6">
       <div className="space-y-2">
-        <button onClick={onBack} className={smallBtn}>← Shops</button>
-        <p className="text-sm text-ink">
+        <Button size="sm" variant="secondary" icon="chevronLeft" onClick={onBack}>Shops</Button>
+        <p className="text-sm text-fg">
           Checked {`${entries(expenses.length)}`} from every month against the shops.
         </p>
-        <dl className="fig text-xs text-ink-soft grid grid-cols-[1fr_auto] gap-x-4 max-w-sm">
+        <dl className="fig text-xs text-fg-muted grid grid-cols-[1fr_auto] gap-x-4 max-w-sm">
           <dt>Already linked to a shop</dt><dd className="text-right">{result.linked}</dd>
           <dt>Memo matches a shop</dt><dd className="text-right">{result.matched.reduce((n, g) => n + g.expenses.length, 0)}</dd>
           <dt>Memo no shop knows</dt><dd className="text-right">{result.unmatched.reduce((n, g) => n + g.expenses.length, 0)}</dd>
@@ -95,18 +94,18 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
         </dl>
       </div>
 
-      {notice && <p className="text-xs text-credit">{notice}</p>}
+      {notice && <p className="text-xs text-success">{notice}</p>}
 
       <section>
-        <div className="border-b-2 border-ink pb-1.5 mb-1 flex items-baseline gap-2">
-          <h3 className="font-semibold text-sm text-ink">Memo matches a shop</h3>
+        <div className="mb-1 flex items-baseline gap-2 border-b border-line-strong pb-2">
+          <h3 className="text-[15px] font-semibold text-fg">Memo matches a shop</h3>
           <span className="eyebrow">link them</span>
         </div>
         {result.matched.length === 0 ? (
-          <p className="py-2 text-xs text-ink-soft">Nothing left to link.</p>
+          <p className="py-2 text-xs text-fg-muted">Nothing left to link.</p>
         ) : (
           <>
-            <ul className="divide-y divide-rule">
+            <ul className="divide-y divide-line">
               {result.matched.map((g) => (
                 <MatchedRow
                   key={g.shop.id} group={g} chainLabel={graph.chainOf(g.shop.id)?.label}
@@ -118,31 +117,31 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
                 />
               ))}
             </ul>
-            <div className="sticky bottom-0 bg-panel border-t border-rule pt-3 mt-1 flex items-center justify-end gap-3">
-              {moveCount > 0 && <span className="text-xs text-ink-soft">{moveCount} also change category</span>}
-              <button onClick={apply} disabled={busy || updates.length === 0} className={darkBtn}>
+            <div className="sticky bottom-0 bg-surface border-t border-line pt-3 mt-1 flex items-center justify-end gap-3">
+              {moveCount > 0 && <span className="text-xs text-fg-muted">{moveCount} also change category</span>}
+              <Button size="sm" onClick={apply} disabled={busy || updates.length === 0}>
                 {busy ? 'Saving…' : `Link ${entries(updates.length)}`}
-              </button>
+              </Button>
             </div>
           </>
         )}
       </section>
 
       <section>
-        <div className="border-b-2 border-ink pb-1.5 mb-2 flex flex-wrap items-baseline gap-2">
-          <h3 className="font-semibold text-sm text-ink">Memos no shop knows</h3>
+        <div className="mb-2 flex flex-wrap items-baseline gap-2 border-b border-line-strong pb-2">
+          <h3 className="text-[15px] font-semibold text-fg">Memos no shop knows</h3>
           <span className="eyebrow">teach the graph</span>
         </div>
-        <p className="text-xs text-ink-soft mb-2">
+        <p className="text-xs text-fg-muted mb-2">
           Add a memo to a shop (it becomes one of the shop's aliases) or make it a new shop. Its entries then move up to be linked.
           Leave generic memos alone.
         </p>
         {result.unmatched.length === 0 ? (
-          <p className="py-2 text-xs text-ink-soft">Every memo matches a shop.</p>
+          <p className="py-2 text-xs text-fg-muted">Every memo matches a shop.</p>
         ) : (
           <>
-            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter memos…" className={`${input} w-full mb-1`} />
-            <ul className="divide-y divide-rule">
+            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter memos…" aria-label="Filter memos" className={`${inputSmClass} mb-1`} />
+            <ul className="divide-y divide-line">
               {visibleUnmatched.map((g) => (
                 <UnmatchedRow
                   key={g.key} group={g} kg={kg} categories={categories} catName={catName}
@@ -152,9 +151,9 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
               ))}
             </ul>
             {!showAll && !q && unmatched.length > UNMATCHED_PAGE && (
-              <button onClick={() => setShowAll(true)} className={`${smallBtn} mt-2`}>
+              <Button size="sm" variant="secondary" className="mt-2" onClick={() => setShowAll(true)}>
                 Show all {unmatched.length} memos
-              </button>
+              </Button>
             )}
           </>
         )}
@@ -186,24 +185,24 @@ function MatchedRow({ group, chainLabel, catName, movable, included, onInclude, 
         <input type="checkbox" checked={included} onChange={onInclude} className="mt-1" aria-label={`Link ${group.shop.label}`} />
         <button onClick={onExpand} className="flex-1 min-w-0 text-left" aria-expanded={expanded}>
           <div className="flex items-baseline gap-2">
-            <span className="text-xs text-ink-soft w-3">{expanded ? '▾' : '▸'}</span>
-            <span className="text-sm text-ink truncate">{group.shop.label}</span>
+            <span className="text-xs text-fg-muted w-3">{expanded ? '▾' : '▸'}</span>
+            <span className="text-sm text-fg truncate">{group.shop.label}</span>
             {chainLabel && <span className="eyebrow shrink-0">{chainLabel}</span>}
             {group.notSpending && <span className="eyebrow shrink-0">not spending</span>}
-            <span className="ml-auto fig text-xs text-ink shrink-0">{group.expenses.length}×, {formatMKD(total(group.expenses))}</span>
+            <span className="ml-auto fig text-xs text-fg shrink-0">{group.expenses.length}×, {formatMKD(total(group.expenses))}</span>
           </div>
-          <p className="ml-5 text-xs text-ink-soft truncate">
+          <p className="ml-5 text-xs text-fg-muted truncate">
             {memos.slice(0, 4).join(', ')}{memos.length > 4 ? ` and ${memos.length - 4} more` : ''}
           </p>
         </button>
       </div>
 
       {included && movable.length > 0 && (
-        <label className="ml-6 mt-1 flex items-start gap-2 text-xs text-ink">
+        <label className="ml-6 mt-1 flex items-start gap-2 text-xs text-fg">
           <input type="checkbox" checked={moving} onChange={onMoving} className="mt-0.5" />
           <span>
             Also move {movable.length} to {catName(group.categoryId)}{' '}
-            <span className="text-ink-soft">(now in {from})</span>
+            <span className="text-fg-muted">(now in {from})</span>
           </span>
         </label>
       )}
@@ -212,12 +211,12 @@ function MatchedRow({ group, chainLabel, catName, movable, included, onInclude, 
         <ul className="ml-6 mt-2 space-y-1">
           {group.expenses.map((e) => (
             <li key={e.id}>
-              <label className="flex items-baseline gap-2 text-xs text-ink">
+              <label className="flex items-baseline gap-2 text-xs text-fg">
                 <input type="checkbox" checked={!excluded.has(e.id!)} onChange={() => onExclude(e.id!)} disabled={!included} />
-                <span className="text-ink-soft w-16 shrink-0">{formatShortDate(e.date)} {e.date.slice(2, 4)}</span>
+                <span className="text-fg-muted w-16 shrink-0">{formatShortDate(e.date)} {e.date.slice(2, 4)}</span>
                 <span className="flex-1 truncate">{e.description}</span>
-                <span className="text-ink-soft shrink-0">{catName(e.categoryId) ?? '—'}</span>
-                <span className="w-24 text-right shrink-0">{formatMKD(e.amount)}</span>
+                <span className="text-fg-muted shrink-0">{catName(e.categoryId) ?? '—'}</span>
+                <span className="fig w-24 shrink-0 text-right">{formatMKD(e.amount)}</span>
               </label>
             </li>
           ))}
@@ -270,42 +269,42 @@ function UnmatchedRow({ group, kg, categories, catName, expanded, onExpand, onDo
   return (
     <li className="py-2">
       <div className="flex flex-wrap items-center gap-2">
-        <button onClick={onExpand} className="flex-1 min-w-[10rem] text-left flex items-baseline gap-2" aria-expanded={expanded}>
-          <span className="text-xs text-ink-soft w-3">{expanded ? '▾' : '▸'}</span>
-          <span className="text-sm text-ink truncate">{group.label}</span>
-          <span className="text-xs text-ink-soft shrink-0">{group.expenses.length}×, {categoryBreakdown}</span>
+        <button onClick={onExpand} className="flex-1 min-w-40 text-left flex items-baseline gap-2" aria-expanded={expanded}>
+          <span className="text-xs text-fg-muted w-3">{expanded ? '▾' : '▸'}</span>
+          <span className="text-sm text-fg truncate">{group.label}</span>
+          <span className="text-xs text-fg-muted shrink-0">{group.expenses.length}×, {categoryBreakdown}</span>
         </button>
         {group.suggestion && (
-          <button onClick={() => addTo(group.suggestion!.id)} disabled={busy} className={smallBtn} title="Add this memo to that shop">
+          <Button size="sm" variant="secondary" onClick={() => addTo(group.suggestion!.id)} disabled={busy} title="Add this memo to that shop">
             = {group.suggestion.label}?
-          </button>
+          </Button>
         )}
         <select value="" disabled={busy} onChange={(e) => e.target.value && addTo(e.target.value)} className={select}>
           <option value="">Add to shop…</option>
           {graph.shops.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>
-        <button onClick={() => setCreating(!creating)} disabled={busy} className={smallBtn}>New shop</button>
+        <Button size="sm" variant="secondary" onClick={() => setCreating(!creating)} disabled={busy}>New shop</Button>
       </div>
 
       {creating && (
-        <form onSubmit={create} className="ml-5 mt-2 flex flex-wrap items-center gap-2 border border-rule bg-paper p-2.5">
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={200} className={`${input} flex-1 min-w-[10rem]`} />
+        <form onSubmit={create} className="ml-5 mt-2 flex flex-wrap items-center gap-2 rounded-control bg-raised/60 p-2.5">
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={200} aria-label="Shop name" className={`${inputSmClass} min-w-40 flex-1 w-auto`} />
           <select value={category} onChange={(e) => setCategory(e.target.value)} className={select}>
             <option value="">No category</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <button type="submit" disabled={busy || !name.trim()} className={darkBtn}>Add</button>
+          <Button type="submit" size="sm" disabled={busy || !name.trim()}>Add</Button>
         </form>
       )}
 
       {expanded && (
         <ul className="ml-5 mt-2 space-y-1">
           {group.expenses.map((e) => (
-            <li key={e.id} className="flex items-baseline gap-2 text-xs text-ink">
-              <span className="text-ink-soft w-16 shrink-0">{formatShortDate(e.date)} {e.date.slice(2, 4)}</span>
+            <li key={e.id} className="flex items-baseline gap-2 text-xs text-fg">
+              <span className="text-fg-muted w-16 shrink-0">{formatShortDate(e.date)} {e.date.slice(2, 4)}</span>
               <span className="flex-1 truncate">{e.description}</span>
-              <span className="text-ink-soft shrink-0">{catName(e.categoryId) ?? '—'}</span>
-              <span className="w-24 text-right shrink-0">{formatMKD(e.amount)}</span>
+              <span className="text-fg-muted shrink-0">{catName(e.categoryId) ?? '—'}</span>
+              <span className="fig w-24 shrink-0 text-right">{formatMKD(e.amount)}</span>
             </li>
           ))}
         </ul>

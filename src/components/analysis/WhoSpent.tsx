@@ -14,7 +14,7 @@ export function WhoSpent({ expenses }: { expenses: Expense[] }) {
   return (
     <Panel title="Who spent what">
       {spenders.length === 0 && unattributed === 0 ? (
-        <p className="text-sm text-ink-soft">No attributed spending yet.</p>
+        <p className="text-sm text-fg-muted">No attributed spending yet.</p>
       ) : (
         <div className="space-y-3">
           {spenders.map(([name, amt]) => <Row key={name} name={name} amount={amt} total={total} max={max} />)}
@@ -30,14 +30,14 @@ function Row({ name, amount, total, max, muted }: { name: string; amount: number
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
-        <span className={`text-sm ${muted ? 'text-ink-soft italic' : 'text-ink'}`}>{name}</span>
+        <span className={`text-sm ${muted ? 'text-fg-muted italic' : 'text-fg'}`}>{name}</span>
         <span className="whitespace-nowrap">
-          <span className={`fig text-lg ${muted ? 'text-ink-soft' : 'text-ink'}`}>{formatMKD(amount)}</span>
-          <span className="text-ink-soft ml-1.5 text-xs">{pct}%</span>
+          <span className={`fig text-[15px] font-semibold ${muted ? 'text-fg-muted' : 'text-fg'}`}>{formatMKD(amount)}</span>
+          <span className="text-fg-muted ml-1.5 text-xs">{pct}%</span>
         </span>
       </div>
-      <div className="h-[5px] rounded-full bg-rule overflow-hidden">
-        <div className={`h-full rounded-full ${muted ? 'bg-rule-bold' : 'bg-note'}`} style={{ width: `${Math.round((amount / max) * 100)}%` }} />
+      <div className="h-1.5 overflow-hidden rounded-full bg-raised">
+        <div className={`h-full rounded-full ${muted ? 'bg-line-strong' : 'bg-accent'}`} style={{ width: `${Math.round((amount / max) * 100)}%` }} />
       </div>
     </div>
   );

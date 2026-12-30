@@ -1,0 +1,78 @@
+/*
+  Design tokens: the one place colours, type, radii and shadows are defined.
+
+  Tailwind turns each token into utilities (`--color-surface` → `bg-surface`,
+  `--radius-card` → `rounded-card`), TypeScript reads them as CSS variables
+  through `src/theme/tokens.ts`, and the build reads the hex values for the
+  PWA manifest (`src/theme/readTokens.ts`). Tailwind's default palette is
+  switched off, so a colour that isn't defined here can't be used. `static`
+  keeps every variable in the CSS even when no class uses it, because charts
+  and category colours read them from code.
+
+  Look: a dark, card-based money app. Near-black canvas, raised charcoal cards,
+  one green accent for actions and money in, coral for money out of plan.
+*/
+@theme static {
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Only the colours below exist. */
+  --color-*: initial;
+
+  /* Surfaces, from back to front. */
+  --color-canvas: #0e0f11; /* the page behind everything */
+  --color-surface: #1a1b1f; /* cards, sheets, the sidebar */
+  --color-raised: #25262b; /* controls, chips, bar tracks, hovered rows */
+  --color-overlay: #000000; /* dimmer behind dialogs, used with an opacity */
+
+  /* Text. */
+  --color-fg: #f3f4f6;
+  --color-fg-muted: #9c9fa7;
+
+  /* Hairlines. */
+  --color-line: #2a2c31;
+  --color-line-strong: #3a3d44;
+
+  /* Actions and state. */
+  --color-accent: #36a56a; /* primary buttons, links, active tab */
+  --color-accent-strong: #45b97a; /* hover on accent, progress fills */
+  --color-on-accent: #ffffff; /* text on accent, danger and success fills */
+  --color-highlight: #f5b83d; /* today, a single thing to notice */
+  --color-success: #4cc38a; /* money in, on track */
+  --color-warning: #f2a93b; /* ahead of pace, short of a goal */
+  --color-danger: #f0646a; /* over budget, money out of plan */
+
+  /* Categories: bright inks that read on the dark cards, ordered so that
+     neighbours differ in hue (src/theme/categoryStyle.ts picks one). */
+  --color-cat-1: #f5a524; /* orange */
+  --color-cat-2: #4c9aff; /* blue */
+  --color-cat-3: #c774e8; /* purple */
+  --color-cat-4: #2fc5b4; /* teal */
+  --color-cat-5: #f2c94c; /* yellow */
+  --color-cat-6: #ef6a8c; /* pink */
+  --color-cat-7: #7c86f2; /* indigo */
+  --color-cat-8: #8bcb5a; /* lime */
+  --color-cat-9: #e8805a; /* coral */
+  --color-cat-10: #56b7e6; /* sky */
+  --color-cat-11: #c9a27a; /* tan */
+  --color-cat-12: #a3a8b3; /* grey */
+
+  /* Shape. */
+  --radius-card: 1.25rem;
+  --radius-control: 0.75rem;
+
+  --shadow-pop: 0 16px 40px rgb(0 0 0 / 0.45);
+  --shadow-sheet: 0 -12px 40px rgb(0 0 0 / 0.5);
+
+  /* Layout: the desktop sidebar's width, and the room the floating bottom
+     bar takes on phones (content keeps clear of it). */
+  --spacing-sidebar: 15rem;
+  --spacing-dock: 6.5rem;
+
+  /* The liquid in the budget circle drifts sideways, one wavelength a loop. */
+  --animate-wave: wave 5s linear infinite;
+  --animate-wave-slow: wave 8s linear infinite reverse;
+
+  @keyframes wave {
+    to { transform: translateX(var(--wavelength, 100px)); }
+  }
+}

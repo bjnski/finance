@@ -1,8 +1,29 @@
 export interface Budget {
   id: string; // "YYYY-MM"
-  income: number; // the regular monthly income
+  // The regular monthly income. With accounts it is the sum of `incomes`, kept
+  // in step so older copies of the app still read the right total.
+  income: number;
+  /** Each account's pay this month, by account id. */
+  incomes?: Record<string, number>;
   savingsGoal: number;
   extras?: ExtraIncome[]; // one-off money this month: bonuses, gifts, refunds
+  transfers?: Transfer[]; // money moved between the household's own accounts
+}
+
+/**
+ * Money moved from one of the household's accounts to another. Neither
+ * spending nor income: the household's total stays the same, only what's
+ * left in each account changes. No account means the shared pot.
+ */
+export interface Transfer {
+  id: string;
+  amount: number;
+  date: string; // "YYYY-MM-DD"
+  fromAccountId?: string;
+  toAccountId?: string;
+  note?: string;
+  addedBy?: string;
+  original?: ForeignAmount; // when moved in another currency; `amount` is in denars
 }
 
 export interface ExtraIncome {
@@ -10,13 +31,38 @@ export interface ExtraIncome {
   amount: number;
   note: string; // what it was, e.g. "Bonus"
   addedBy?: string;
+  accountId?: string; // whose account it came into; none for the household as a whole
+  categoryId?: string; // an income category (config/categories); older extras have none
+  date?: string; // "YYYY-MM-DD" it came in; older extras have none
+  original?: ForeignAmount; // when it came in another currency; `amount` is in denars
 }
+
+/** A household member's account: where their pay comes in. */
+export interface Account {
+  id?: string;
+  name: string; // e.g. "Marko"
+  ownerUid?: string; // the member it belongs to
+  pay: number; // regular monthly pay, the starting point for each new month
+}
+
+/** spending: counted against the budget. savings: money put aside, counted as saved. */
+export type CategoryKind = 'spending' | 'savings';
 
 export interface Category {
   id?: string; // Firestore document ID
   name: string;
   isDefault: boolean;
-  monthlyLimit?: number;
+  // A monthly limit is set one of two ways, never both:
+  monthlyLimit?: number; // a fixed amount in denars
+  limitPercent?: number; // a share of what there is to spend that month (0–100)
+  kind?: CategoryKind; // absent means spending
+}
+
+/** What was paid in another currency, and the denars per unit it was counted at. */
+export interface ForeignAmount {
+  amount: number;
+  currency: string; // ISO 4217, from config/currencies
+  rate: number;
 }
 
 export interface Expense {
@@ -31,6 +77,8 @@ export interface Expense {
   createdAt?: unknown; // Firestore server timestamp
   shopId?: string; // Knowledge-graph shop it was bought at, when known
   bankRef?: string; // Fingerprint of the bank-statement row it was matched to
+  accountId?: string; // the account it was paid from (or saved from)
+  original?: ForeignAmount; // when paid in another currency; `amount` is in denars
 }
 
 // Merchant knowledge graph: chains group shops, aliases are the texts
@@ -66,12 +114,49 @@ export interface Household {
   createdAt?: unknown;
 }
 
+/**
+ * How a member appears in the app, kept at households/{id}/profiles/{uid}.
+ * Each member writes their own when they open the app. It lives under the
+ * household, so only members can read it (the household doc itself is
+ * readable by anyone signed in, so names don't go there).
+ */
+export interface MemberProfile {
+  id?: string; // the member's UID
+  name: string;
+  updatedAt?: unknown;
+}
+
+/** The household's own settings, at households/{id}/settings/info. */
+export interface HouseholdInfo {
+  name?: string;
+}
+
 export interface ExportData {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   exportedAt: string;
   budgets: Budget[];
   expenses: Expense[];
   categories: Category[];
   kgNodes?: KgNode[]; // version 2+
   kgEdges?: KgEdge[]; // version 2+
+  accounts?: Account[]; // version 3+
+  scheduled?: ScheduledItem[]; // version 3+
+}
+
+/**
+ * A payment or income that comes back every month on about the same day
+ * (rent, a subscription, pay). It isn't recorded by itself: when it's due the
+ * app offers to record it, so a bank import can't end up counting it twice.
+ */
+export interface ScheduledItem {
+  id?: string;
+  kind: 'expense' | 'income';
+  amount: number;
+  description: string;
+  categoryId?: string; // expenses only
+  accountId?: string; // paid from, or paid into
+  dayOfMonth: number; // 1–31; in shorter months, the last day
+  startMonth: string; // "YYYY-MM", the first month it applies to
+  endMonth?: string; // the last month, if it stops
+  createdAt?: unknown;
 }

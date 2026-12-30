@@ -193,7 +193,10 @@ const AMOUNT_TOLERANCE = 0.15;
 // a payee counts when it shows up in at least 3 of them, at most twice a
 // month, with amounts within ±15% of the usual one. Investments and other
 // "not spending" payments are left out.
-export function findRecurring(expenses: Expense[], graph: GraphIndex, month: string, lookback = RECURRING_LOOKBACK): Recurring[] {
+export function findRecurring(
+  expenses: Expense[], graph: GraphIndex, month: string,
+  { lookback = RECURRING_LOOKBACK, savingsCategories }: { lookback?: number; savingsCategories?: ReadonlySet<string> } = {},
+): Recurring[] {
   const window = new Set(recentMonths(lookback, prevMonth(month)));
 
   const keyOf = (e: Expense): { key: string; label: string } | null => {
@@ -204,7 +207,7 @@ export function findRecurring(expenses: Expense[], graph: GraphIndex, month: str
   };
 
   const tagged = expenses
-    .filter((e) => (window.has(e.month) || e.month === month) && isSpending(e, graph))
+    .filter((e) => (window.has(e.month) || e.month === month) && isSpending(e, graph, savingsCategories))
     .map((e) => ({ e, k: keyOf(e) }))
     .filter((x): x is { e: Expense; k: { key: string; label: string } } => x.k !== null);
 

@@ -89,7 +89,7 @@ describe('data check', () => {
       expense({ amount: 24000, date: '2026-11-05', categoryId: 'groceries' }),
       expense({ amount: 90000, date: '2026-12-05', categoryId: 'clothing' }), // month in progress: ignored
     ];
-    expect(limitGaps(spend, cats, ['2026-10', '2026-11'])).toEqual([
+    expect(limitGaps(spend, cats, ['2026-10', '2026-11'], (c) => c.monthlyLimit)).toEqual([
       { categoryId: 'clothing', limit: 10000, average: 15500, months: 2 },
       { categoryId: 'work', limit: 9000, average: 4500, months: 2 },
     ]);

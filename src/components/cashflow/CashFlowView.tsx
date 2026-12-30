@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import type { Budget, Expense } from '@/db/types';
+import type { View } from '@/navigation';
+import { useHouseholdData } from '@/context/householdDataContext';
+import { INCOME_CATEGORIES, incomeCategoryName } from '@/config/categories';
+import { dailyFlow, flowLines, inflowsOf } from '@/utils/cashflow';
+import { formatMonthLabel, prevMonth } from '@/utils/format';
+import { Panel } from '@/components/ui/Panel';
+import { BigAmount } from '@/components/ui/BigAmount';
+import { FlowChip } from '@/components/ui/FlowChip';
+import { Icon } from '@/components/ui/Icon';
+import type { IconName } from '@/components/ui/icons';
+import { EntriesByDay } from '@/components/entries/EntriesByDay';
+import { EntryDetails } from '@/components/entries/EntryDetails';
+import { TransactionRow } from '@/components/transactions/TransactionRow';
+import { CategoryFilterMenu } from './CategoryFilterMenu';
+import { DailyFlowChart, type FlowChartMode } from './DailyFlowChart';
+import { FlowTable } from './FlowTable';
+
+const CHART_MODES: { value: FlowChartMode; icon: IconName; label: string }[] = [
+  { value: 'bars', icon: 'barChart', label: 'Day by day' },
+  { value: 'line', icon: 'trendingUp', label: 'Running total' },
+];
+
+// The month's money in against money out: a chart by day, a table per side
+// by category with the change on last month, and the entries themselves.
+// A category menu narrows all of it at once.
+export function CashFlowView({ month, budget, onSelectCategory, onNavigate }: {
+  month: string;
+  budget: Budget | null | undefined;
+  onSelectCategory: (id: string) => void;
+  onNavigate: (view: View) => void;
+}) {
+  const { forMonth, kindOf, categories, categoryName, budgets } = useHouseholdData();
+  const [hiddenOut, setHiddenOut] = useState<ReadonlySet<string>>(new Set());
+  const [hiddenIn, setHiddenIn] = useState<ReadonlySet<string>>(new Set());
+  const [mode, setMode] = useState<FlowChartMode>('bars');
+  const [open, setOpen] = useState<Expense | null>(null);
+
+  const before = prevMonth(month);
+  const outOf = (m: string) => forMonth(m).all.filter((e) => kindOf(e) !== 'invested' && !hiddenOut.has(e.categoryId));
+  const outflows = outOf(month);
+  const inflows = inflowsOf(budget, month).filter((i) => !hiddenIn.has(i.categoryId));
+
+  // A month of entries is small: everything is worked out afresh on each render.
+  const inLines = flowLines(inflows, inflowsOf(budgets[before], before).filter((i) => !hiddenIn.has(i.categoryId)));
+  const outLines = flowLines(outflows, outOf(before));
+  const days = dailyFlow(month, inflows, outflows);
+
+  const totalIn = inflows.reduce((s, i) => s + i.amount, 0);
+  const totalOut = outflows.reduce((s, e) => s + e.amount, 0);
+
+  return (
+    <div className="space-y-6">
+      <CategoryFilterMenu
+        expense={categories.map((c) => ({ id: c.id!, name: c.name }))} income={INCOME_CATEGORIES}
+        hiddenOut={hiddenOut} hiddenIn={hiddenIn}
+        onChange={(out, inn) => { setHiddenOut(out); setHiddenIn(inn); }}
+      />
+
+      <Panel>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <BigAmount amount={totalIn - totalOut} />
+            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+              <FlowChip direction="in" label="Inflow" amount={totalIn} />
+              <FlowChip direction="out" label="Outflow" amount={totalOut} />
+            </div>
+          </div>
+          <div role="radiogroup" aria-label="Chart" className="flex shrink-0 rounded-full bg-raised p-1">
+            {CHART_MODES.map((m) => (
+              <button
+                key={m.value} type="button" role="radio" aria-checked={mode === m.value} aria-label={m.label} title={m.label}
+                onClick={() => setMode(m.value)}
+                className={`inline-flex size-8 items-center justify-center rounded-full transition-colors ${mode === m.value ? 'bg-line-strong text-fg' : 'text-fg-muted hover:text-fg'}`}
+              >
+                <Icon name={m.icon} className="size-4" />
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="mt-5"><DailyFlowChart days={days} mode={mode} /></div>
+      </Panel>
+
+      <FlowTable title="Inflow" lines={inLines} nameOf={incomeCategoryName} direction="in" onOpenAll={() => onNavigate('accounts')} />
+      <FlowTable title="Outflow" lines={outLines} nameOf={categoryName} direction="out" onOpen={onSelectCategory} onOpenAll={() => onNavigate('transactions')} />
+
+      <section>
+        <h2 className="mb-2 px-1 text-lg font-semibold text-fg">Transactions</h2>
+        {outflows.length === 0 ? (
+          <p className="rounded-card bg-surface px-4 py-8 text-center text-sm text-fg-muted">No entries in {formatMonthLabel(month)} for these categories.</p>
+        ) : (
+          <EntriesByDay entries={outflows} onOpen={setOpen} row={(e) => <TransactionRow entry={e} showDate={false} onOpen={setOpen} />} />
+        )}
+      </section>
+
+      {open && <EntryDetails entry={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
