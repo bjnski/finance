@@ -33,7 +33,6 @@ export const MAIN: ScreenItem[] = [
 
 /** Everyday tools. */
 export const TOOLS: ScreenItem[] = [
-  { view: 'history', label: 'Recently added', icon: 'history', usesMonth: false },
   { view: 'import', label: 'Import statement', icon: 'import', usesMonth: false },
   { view: 'shops', label: 'Shops & rules', icon: 'shops', usesMonth: false },
   { view: 'categories', label: 'Categories', icon: 'categories', usesMonth: true },
@@ -46,8 +45,9 @@ export const SETTINGS: ScreenItem[] = [
   { view: 'backup', label: 'Backup & restore', icon: 'backup', usesMonth: false },
 ];
 
-/** Reached from other screens only. */
+/** Reached from other screens only (Recently added: from the clock button in the header). */
 const SUB_SCREENS: ScreenItem[] = [
+  { view: 'history', label: 'Recently added', icon: 'history', usesMonth: false },
   { view: 'cashflow', label: 'Cash flow', icon: 'barChart', usesMonth: true, parent: 'overview' },
   { view: 'matchPast', label: 'Match past entries', icon: 'shops', usesMonth: false, parent: 'shops' },
 ];

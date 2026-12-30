@@ -7,7 +7,7 @@ export const COLOR_TOKENS = [
   'fg', 'fg-muted',
   'line', 'line-strong',
   'accent', 'accent-strong', 'on-accent',
-  'highlight', 'success', 'warning', 'danger',
+  'highlight', 'success', 'warning', 'danger', 'transfer',
 ] as const;
 
 export type ColorToken = (typeof COLOR_TOKENS)[number];
@@ -17,6 +17,11 @@ export const color = (token: ColorToken) => `var(--color-${token})`;
 
 /** How many category colours theme.css defines (`--color-cat-1` …). */
 export const CATEGORY_COLOR_COUNT = 12;
+
+/** What each category colour slot looks like, for labels (matches theme.css). */
+export const CATEGORY_COLOR_NAMES = [
+  'Orange', 'Blue', 'Purple', 'Teal', 'Yellow', 'Pink', 'Indigo', 'Lime', 'Coral', 'Sky', 'Tan', 'Grey',
+] as const satisfies readonly string[] & { length: typeof CATEGORY_COLOR_COUNT };
 
 /** The category colour in slot `slot` (wraps around). */
 export const categoryColor = (slot: number) =>

@@ -1,4 +1,4 @@
-import { categoryStyle } from '@/theme/categoryStyle';
+import { useCategoryStyle } from '@/theme/useCategoryStyle';
 import { tint } from '@/theme';
 import { Icon } from './Icon';
 
@@ -11,7 +11,7 @@ const SIZES = {
 
 // A category's icon on a tinted disc of its colour.
 export function CategoryIcon({ name, size = 'md', className = '' }: { name: string; size?: keyof typeof SIZES; className?: string }) {
-  const { icon, color } = categoryStyle(name);
+  const { icon, color } = useCategoryStyle()(name);
   const s = SIZES[size];
   return (
     <span

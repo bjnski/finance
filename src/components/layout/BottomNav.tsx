@@ -2,11 +2,10 @@ import { PHONE_TABS, isOnScreen, screenOf, type View } from '@/navigation';
 import { Icon, type IconName } from '@/components/ui/Icon';
 
 // The phone's floating tab bar: the main screens, and More for the rest.
-export function BottomNav({ view, onNavigate, onMore, moreBadge }: {
+export function BottomNav({ view, onNavigate, onMore }: {
   view: View;
   onNavigate: (view: View) => void;
   onMore: () => void;
-  moreBadge: number;
 }) {
   const inMore = !PHONE_TABS.includes(view);
   return (
@@ -18,13 +17,13 @@ export function BottomNav({ view, onNavigate, onMore, moreBadge }: {
         const s = screenOf(v);
         return <Tab key={v} icon={s.icon} label={s.phoneLabel ?? s.label} active={isOnScreen(view, v)} onClick={() => onNavigate(v)} />;
       })}
-      <Tab icon="more" label="More" active={inMore} onClick={onMore} dot={moreBadge > 0} />
+      <Tab icon="more" label="More" active={inMore} onClick={onMore} />
     </nav>
   );
 }
 
-function Tab({ icon, label, active = false, dot = false, onClick }: {
-  icon: IconName; label: string; active?: boolean; dot?: boolean; onClick: () => void;
+function Tab({ icon, label, active = false, onClick }: {
+  icon: IconName; label: string; active?: boolean; onClick: () => void;
 }) {
   return (
     <button
@@ -37,7 +36,6 @@ function Tab({ icon, label, active = false, dot = false, onClick }: {
     >
       <Icon name={icon} className="size-[22px]" strokeWidth={active ? 2.2 : 1.9} />
       {label}
-      {dot && <span aria-label="New entries" className="absolute top-2.5 right-[calc(50%-14px)] size-2 rounded-full bg-danger" />}
     </button>
   );
 }

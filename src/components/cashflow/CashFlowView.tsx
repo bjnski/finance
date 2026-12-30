@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { Budget, Expense } from '@/db/types';
 import type { View } from '@/navigation';
 import { useHouseholdData } from '@/context/householdDataContext';
-import { INCOME_CATEGORIES, incomeCategoryName } from '@/config/categories';
 import { dailyFlow, flowLines, inflowsOf } from '@/utils/cashflow';
 import { formatMonthLabel, prevMonth } from '@/utils/format';
 import { Panel } from '@/components/ui/Panel';
@@ -31,7 +30,7 @@ export function CashFlowView({ month, budget, onSelectCategory, onNavigate }: {
   onSelectCategory: (id: string) => void;
   onNavigate: (view: View) => void;
 }) {
-  const { forMonth, kindOf, categories, categoryName, budgets } = useHouseholdData();
+  const { forMonth, kindOf, categories, categoryName, budgets, incomeCategories, incomeCategoryOf, incomeCategoryName } = useHouseholdData();
   const [hiddenOut, setHiddenOut] = useState<ReadonlySet<string>>(new Set());
   const [hiddenIn, setHiddenIn] = useState<ReadonlySet<string>>(new Set());
   const [mode, setMode] = useState<FlowChartMode>('bars');
@@ -40,10 +39,10 @@ export function CashFlowView({ month, budget, onSelectCategory, onNavigate }: {
   const before = prevMonth(month);
   const outOf = (m: string) => forMonth(m).all.filter((e) => kindOf(e) !== 'invested' && !hiddenOut.has(e.categoryId));
   const outflows = outOf(month);
-  const inflows = inflowsOf(budget, month).filter((i) => !hiddenIn.has(i.categoryId));
+  const inflows = inflowsOf(budget, month, incomeCategoryOf).filter((i) => !hiddenIn.has(i.categoryId));
 
   // A month of entries is small: everything is worked out afresh on each render.
-  const inLines = flowLines(inflows, inflowsOf(budgets[before], before).filter((i) => !hiddenIn.has(i.categoryId)));
+  const inLines = flowLines(inflows, inflowsOf(budgets[before], before, incomeCategoryOf).filter((i) => !hiddenIn.has(i.categoryId)));
   const outLines = flowLines(outflows, outOf(before));
   const days = dailyFlow(month, inflows, outflows);
 
@@ -53,7 +52,7 @@ export function CashFlowView({ month, budget, onSelectCategory, onNavigate }: {
   return (
     <div className="space-y-6">
       <CategoryFilterMenu
-        expense={categories.map((c) => ({ id: c.id!, name: c.name }))} income={INCOME_CATEGORIES}
+        expense={categories.map((c) => ({ id: c.id!, name: c.name }))} income={incomeCategories.map((c) => ({ id: c.id!, name: c.name }))}
         hiddenOut={hiddenOut} hiddenIn={hiddenIn}
         onChange={(out, inn) => { setHiddenOut(out); setHiddenIn(inn); }}
       />

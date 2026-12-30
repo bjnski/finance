@@ -2,7 +2,7 @@ import { Cell, Pie, PieChart } from 'recharts';
 import type { Expense } from '@/db/types';
 import { sumAmounts, totalsBy } from '@/utils/aggregate';
 import { CURRENCY, formatMKD, formatNumber } from '@/utils/format';
-import { categoryStyle } from '@/theme/categoryStyle';
+import { useCategoryStyle } from '@/theme/useCategoryStyle';
 import { Panel } from '@/components/ui/Panel';
 import { BigAmount } from '@/components/ui/BigAmount';
 import { VsLastMonth } from './VsLastMonth';
@@ -21,6 +21,7 @@ export function SpendingDonut({ month, spending, previousTotal, categoryName, on
   onSelectCategory: (id: string) => void;
   onOpen: () => void;
 }) {
+  const categoryStyle = useCategoryStyle();
   const total = sumAmounts(spending);
   const slices = [...totalsBy(spending, (e) => e.categoryId)]
     .map(([id, amount]) => {

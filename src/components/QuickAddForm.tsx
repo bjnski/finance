@@ -21,7 +21,7 @@ import { amountInputClass, memoRowClass } from '@/components/ui/field';
 import { useToast } from '@/components/ui/toastContext';
 import { CategoryGrid } from '@/components/entries/CategoryGrid';
 import { FieldRow } from '@/components/entries/FieldRow';
-import { categoryStyle } from '@/theme/categoryStyle';
+import { useCategoryStyle } from '@/theme/useCategoryStyle';
 import { RowSelect } from '@/components/entries/RowSelect';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
@@ -29,7 +29,7 @@ import type { MonthBudget } from '@/hooks/useMonthBudget';
 import { BASE_CURRENCY, CURRENCIES, currencyOf } from '@/config/currencies';
 import { convert, formatForeign } from '@/utils/currency';
 import { CurrencyRows } from '@/components/entries/CurrencyRows';
-import { DEFAULT_INCOME_CATEGORY, INCOME_CATEGORIES, SAVINGS_CATEGORY, incomeCategoryName } from '@/config/categories';
+import { DEFAULT_INCOME_CATEGORY, SAVINGS_CATEGORY } from '@/config/categories';
 import { receiptScanEnabled, scanReceipt, warmReceiptModel, checkReceiptServer, type ReceiptServerStatus } from '@/utils/receiptScan';
 
 interface QuickAddFormProps {
@@ -99,7 +99,8 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
     [allCategories, mode],
   );
   const { graph, rememberMerchant } = useKnowledgeGraph();
-  const { forMonth, expenses: allLoaded, limitFor } = useHouseholdData();
+  const { forMonth, expenses: allLoaded, limitFor, incomeCategories, incomeCategoryOf, incomeCategoryName } = useHouseholdData();
+  const categoryStyle = useCategoryStyle();
   const notify = useToast();
   const expenses = forMonth(month).all;
   // Neighbouring months too: a duplicate can sit a few days across a month boundary.
@@ -271,7 +272,8 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
 
   async function recordIncome({ amount: value, original }: Converted) {
     if (!onAddIncome) return;
-    const details = { amount: value, original, note: description.trim(), accountId: accountId || undefined, categoryId: incomeCategoryId, date };
+    const categoryId = incomeCategoryOf(incomeCategoryId);
+    const details = { amount: value, original, note: description.trim() || incomeCategoryName(categoryId), accountId: accountId || undefined, categoryId, date };
     clearForm();
     finish();
     try {
@@ -458,7 +460,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
           )}
           {mode === 'income' && pickingCategory && (
             <div className="py-4">
-              <CategoryGrid categories={INCOME_CATEGORIES} selectedId={incomeCategoryId} onSelect={(id) => { setIncomeCategoryId(id); setPickingCategory(false); }} />
+              <CategoryGrid categories={incomeCategories} selectedId={incomeCategoryOf(incomeCategoryId)} onSelect={(id) => { setIncomeCategoryId(id); setPickingCategory(false); }} />
             </div>
           )}
 

@@ -1,12 +1,12 @@
 import type { Expense } from '@/db/types';
-import { ForeignNote } from '@/components/entries/ForeignNote';
+import { SignedAmount } from '@/components/entries/SignedAmount';
 import { useHouseholdData } from '@/context/householdDataContext';
-import { firstName, formatNumber, formatShortDate } from '@/utils/format';
+import { firstName, formatShortDate } from '@/utils/format';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { KIND_NOTE } from '@/components/entries/kindNote';
 
 /** Column widths, shared by the header and every row (wide screens only). */
-export const TRANSACTION_COLUMNS = 'lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1.5fr)_7rem] lg:gap-4';
+export const TRANSACTION_COLUMNS = 'lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1.5fr)_8.5rem] lg:gap-4';
 
 // An entry on the Transactions screen: in columns on wide screens (category,
 // shop, description, amount), stacked on phones.
@@ -39,10 +39,7 @@ export function TransactionRow({ entry, showDate = false, onOpen }: { entry: Exp
       </span>
       <span className="hidden truncate text-sm text-fg lg:block">{shop ?? <span className="text-fg-muted">—</span>}</span>
       <span className="hidden truncate text-sm text-fg-muted lg:block">{entry.description}</span>
-      <span className={`fig whitespace-nowrap text-right font-semibold ${kind === 'spending' ? 'text-fg' : 'text-fg-muted'}`}>
-        −{formatNumber(entry.amount)}
-        <ForeignNote original={entry.original} />
-      </span>
+      <SignedAmount kind={kind} amount={entry.amount} original={entry.original} />
     </button>
   );
 }

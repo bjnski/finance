@@ -46,7 +46,7 @@ export function Dashboard({ month, budget, onSelectCategory, onNavigate }: Dashb
           />
           <IncomeCard month={month} budget={budget} onOpen={() => onNavigate('budgets')} />
           <AllowanceNote month={month} budget={budget} spending={spending} onOpen={() => onNavigate('budgets')} />
-          <Latest expenses={all} onShowAll={() => onNavigate('transactions')} />
+          <Latest month={month} expenses={all} budget={budget} onShowAll={() => onNavigate('transactions')} />
         </div>
       </div>
       {openBudget && (

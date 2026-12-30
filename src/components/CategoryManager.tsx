@@ -6,8 +6,11 @@ import { useCategories } from '@/hooks/useCategories';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { limitSetting } from '@/utils/budget';
 import { formatMKD } from '@/utils/format';
-import type { Category } from '@/db/types';
-import { FALLBACK_CATEGORY } from '@/config/categories';
+import type { Category, CategoryKind } from '@/db/types';
+import { FALLBACK_CATEGORY, LOCKED_INCOME_CATEGORIES } from '@/config/categories';
+import { Segmented } from './ui/Segmented';
+import { LookPicker } from './categories/LookPicker';
+import { lookOf, type Look } from '@/theme/categoryStyle';
 import { Button, IconButton } from './ui/Button';
 import { CategoryIcon } from './ui/CategoryIcon';
 import { Switch } from './ui/Switch';
@@ -15,28 +18,55 @@ import { inputClass } from './ui/field';
 
 const MAX_NAME = 50;
 
-// Add, rename and delete categories, and set each one's monthly limit.
+const TABS: { value: CategoryKind; label: string }[] = [
+  { value: 'spending', label: 'Expenses' },
+  { value: 'income', label: 'Income' },
+  { value: 'savings', label: 'Savings' },
+];
+
+/** What each tab is for, and the placeholder of its "new" field. */
+const ABOUT: Record<CategoryKind, { hint: string; placeholder: string }> = {
+  spending: { hint: 'What money is spent on. Each can have a monthly limit.', placeholder: 'New expense category…' },
+  income: { hint: 'Where money comes from: pay counts as Salary, and anything else you add picks one of these.', placeholder: 'New income category…' },
+  savings: { hint: 'Money put aside: counted as saved, not spent.', placeholder: 'New savings category…' },
+};
+
+const kindOfCategory = (c: Category): CategoryKind => c.kind ?? 'spending';
+
+// Add, rename and delete categories (expenses, income and savings, each on its
+// own tab), and set each expense or savings category's monthly limit.
 export function CategoryManager({ month }: { month: string }) {
-  const { categories, addCategory, renameCategory, setCategoryKind, deleteCategory } = useCategories();
+  const { categories, incomeCategories, addCategory, renameCategory, setCategoryLook, setCategoryKind, deleteCategory } = useCategories();
   const { limitFor, spendableIn } = useHouseholdData();
+  const [tab, setTab] = useState<CategoryKind>('spending');
   const [newName, setNewName] = useState('');
   const [addError, setAddError] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editError, setEditError] = useState('');
   const [editSavings, setEditSavings] = useState(false);
+  const [editLook, setEditLook] = useState<Look>({});
   const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
   const [limitTarget, setLimitTarget] = useState<Category | null>(null);
 
+  const shown = tab === 'income' ? incomeCategories : categories.filter((c) => kindOfCategory(c) === tab);
+  // Names only need to differ within expenses and savings, or within income.
+  const sameSide = tab === 'income' ? incomeCategories : categories;
   const taken = (name: string, exceptId?: string) =>
-    categories.some((c) => c.id !== exceptId && c.name.toLowerCase() === name.toLowerCase());
+    sameSide.some((c) => c.id !== exceptId && c.name.toLowerCase() === name.toLowerCase());
+
+  function switchTab(next: CategoryKind) {
+    setTab(next);
+    setEditingId(null);
+    setAddError('');
+  }
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = newName.trim();
     if (!trimmed) { setAddError('Enter a name.'); return; }
     if (taken(trimmed)) { setAddError('Category already exists.'); return; }
-    await addCategory(trimmed);
+    await addCategory(trimmed, tab);
     setNewName('');
     setAddError('');
   }
@@ -45,6 +75,7 @@ export function CategoryManager({ month }: { month: string }) {
     setEditingId(cat.id!);
     setEditName(cat.name);
     setEditSavings(cat.kind === 'savings');
+    setEditLook(lookOf(cat));
     setEditError('');
   }
 
@@ -53,6 +84,8 @@ export function CategoryManager({ month }: { month: string }) {
     if (!trimmed) { setEditError('Name cannot be empty.'); return; }
     if (taken(trimmed, cat.id)) { setEditError('Name already taken.'); return; }
     if (trimmed !== cat.name) await renameCategory(cat.id!, trimmed);
+    const before = lookOf(cat);
+    if (editLook.icon !== before.icon || editLook.colorSlot !== before.colorSlot) await setCategoryLook(cat.id!, editLook);
     if (editSavings !== (cat.kind === 'savings')) await setCategoryKind(cat.id!, editSavings ? 'savings' : 'spending');
     setEditingId(null);
     setEditError('');
@@ -66,17 +99,30 @@ export function CategoryManager({ month }: { month: string }) {
     return `Limit ${setting.percent}% of the budget${amount ? `, ${formatMKD(amount)} this month` : ''}`;
   }
 
-  const isFallback = (c: Category) => c.name === FALLBACK_CATEGORY;
+  /** Why a category can't be deleted, if it can't: what other entries fall back to, or pay. */
+  const locked = (c: Category): string | null => {
+    if (tab === 'income') {
+      if (!LOCKED_INCOME_CATEGORIES.includes(c.id!)) return null;
+      return c.id === LOCKED_INCOME_CATEGORIES[0] ? 'Monthly pay counts as this' : 'Income from deleted categories counts as this';
+    }
+    return c.name === FALLBACK_CATEGORY ? `"${FALLBACK_CATEGORY}" can’t be deleted` : null;
+  };
+  const fallbackIncome = incomeCategories.find((c) => c.id === LOCKED_INCOME_CATEGORIES[1])?.name ?? 'Other';
 
   return (
     <>
       <ToolPage title="Categories" width="max-w-xl">
         <div className="space-y-5 px-5 pb-6 sm:px-6">
+          <div>
+            <Segmented options={TABS} value={tab} onChange={switchTab} label="Kind of category" />
+            <p className="mt-2 text-xs text-fg-muted">{ABOUT[tab].hint}</p>
+          </div>
+
           <form onSubmit={handleAdd}>
             <div className="flex gap-2">
               <input
                 type="text" value={newName} onChange={(e) => setNewName(e.target.value)}
-                placeholder="New category name…" maxLength={MAX_NAME} aria-label="New category name" className={inputClass}
+                placeholder={ABOUT[tab].placeholder} maxLength={MAX_NAME} aria-label={ABOUT[tab].placeholder.replace('…', '')} className={inputClass}
               />
               <Button type="submit" icon="plus">Add</Button>
             </div>
@@ -84,7 +130,8 @@ export function CategoryManager({ month }: { month: string }) {
           </form>
 
           <ul className="-mx-2">
-            {categories.map((cat) => (
+            {shown.length === 0 && <li className="px-2 py-3 text-sm text-fg-muted">None yet.</li>}
+            {shown.map((cat) => (
               <li key={cat.id} className="rounded-control px-2 py-2 hover:bg-raised/60">
                 {editingId === cat.id ? (
                   <div className="space-y-2">
@@ -93,7 +140,10 @@ export function CategoryManager({ month }: { month: string }) {
                       autoFocus maxLength={MAX_NAME} aria-label="Category name" className={inputClass}
                       onKeyDown={(e) => { if (e.key === 'Enter') saveRename(cat); if (e.key === 'Escape') setEditingId(null); }}
                     />
-                    <Switch checked={editSavings} onChange={setEditSavings} label="Counts as savings: money put aside, not spent" />
+                    <LookPicker name={editName} look={editLook} onChange={setEditLook} />
+                    {tab !== 'income' && (
+                      <Switch checked={editSavings} onChange={setEditSavings} label="Counts as savings: money put aside, not spent" />
+                    )}
                     {editError && <p className="text-xs text-danger">{editError}</p>}
                     <div className="flex gap-2">
                       <Button size="sm" onClick={() => saveRename(cat)}>Save</Button>
@@ -106,17 +156,18 @@ export function CategoryManager({ month }: { month: string }) {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-fg">
                         {cat.name}
-                        {cat.kind === 'savings' && <span className="ml-1.5 rounded-full bg-success/15 px-1.5 py-0.5 text-[11px] font-medium text-success">savings</span>}
                         {cat.isDefault && <span className="ml-1.5 text-xs font-normal text-fg-muted">default</span>}
                       </p>
-                      <button type="button" onClick={() => setLimitTarget(cat)} className="money text-xs text-fg-muted hover:text-accent">
-                        {limitLabel(cat) ?? 'Set a monthly limit'}
-                      </button>
+                      {tab !== 'income' && (
+                        <button type="button" onClick={() => setLimitTarget(cat)} className="money text-xs text-fg-muted hover:text-accent">
+                          {limitLabel(cat) ?? 'Set a monthly limit'}
+                        </button>
+                      )}
                     </div>
                     <IconButton icon="pencil" label={`Edit ${cat.name}`} onClick={() => startRename(cat)} className="size-8" />
                     <IconButton
-                      icon="trash" label={isFallback(cat) ? `"${FALLBACK_CATEGORY}" can’t be deleted` : `Delete ${cat.name}`}
-                      disabled={isFallback(cat)} onClick={() => setDeleteTarget(cat)}
+                      icon="trash" label={locked(cat) ?? `Delete ${cat.name}`}
+                      disabled={locked(cat) !== null} onClick={() => setDeleteTarget(cat)}
                       className="size-8 hover:text-danger disabled:opacity-30 disabled:hover:bg-transparent"
                     />
                   </div>
@@ -133,7 +184,9 @@ export function CategoryManager({ month }: { month: string }) {
 
       {deleteTarget && (
         <ConfirmDialog
-          message={`Delete "${deleteTarget.name}"? Any expenses in this category will be moved to "${FALLBACK_CATEGORY}".`}
+          message={tab === 'income'
+            ? `Delete "${deleteTarget.name}"? Income filed under it will count as "${fallbackIncome}".`
+            : `Delete "${deleteTarget.name}"? Any entries in this category will be moved to "${FALLBACK_CATEGORY}".`}
           confirmLabel="Delete"
           onConfirm={async () => { await deleteCategory(deleteTarget.id!); setDeleteTarget(null); }}
           onCancel={() => setDeleteTarget(null)}

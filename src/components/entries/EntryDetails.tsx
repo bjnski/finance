@@ -12,7 +12,7 @@ import { useHouseholdData } from '@/context/householdDataContext';
 import { deleteExpense, setPaidFrom, updateExpense } from '@/db/expenses';
 import { useScheduled } from '@/hooks/useScheduled';
 import { useDismiss } from '@/hooks/useDismiss';
-import { categoryStyle } from '@/theme/categoryStyle';
+import { useCategoryStyle } from '@/theme/useCategoryStyle';
 import { CURRENCY, formatDayHeading, formatMKD, firstName, nextMonth, ordinal, parseDenars } from '@/utils/format';
 import { CategoryGrid } from './CategoryGrid';
 import { FieldRow } from './FieldRow';
@@ -33,6 +33,7 @@ const scheduleOf = (items: ScheduledItem[] | undefined, e: Expense) =>
 // saved as it's made.
 export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () => void }) {
   const { categories, categoryName, graph, kindOf, accounts } = useHouseholdData();
+  const categoryStyle = useCategoryStyle();
   const { items: schedule, addItem, updateItem } = useScheduled();
   const notify = useToast();
   // What's shown follows what was saved, without waiting for the list to reload.

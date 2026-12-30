@@ -10,11 +10,10 @@ import { SidebarSection } from './SidebarSection';
 
 // The desktop sidebar: screens, the accounts, then tools, then household settings and the
 // signed-in person.
-export function Sidebar({ view, month, onNavigate, unseenCount, userName, onSignOut, amountsHidden, onToggleAmounts }: {
+export function Sidebar({ view, month, onNavigate, userName, onSignOut, amountsHidden, onToggleAmounts }: {
   view: View;
   month: string;
   onNavigate: (view: View) => void;
-  unseenCount: number;
   userName: string;
   onSignOut: () => void;
   amountsHidden: boolean;
@@ -22,7 +21,7 @@ export function Sidebar({ view, month, onNavigate, unseenCount, userName, onSign
 }) {
   const row = (s: ScreenItem) => (
     <NavRow
-      key={s.view} icon={s.icon} label={s.label} badge={s.view === 'history' ? unseenCount : 0}
+      key={s.view} icon={s.icon} label={s.label}
       active={isActive(s)} onClick={() => onNavigate(s.view)}
     />
   );
@@ -42,7 +41,6 @@ export function Sidebar({ view, month, onNavigate, unseenCount, userName, onSign
 
       <SidebarSection
         title="Tools"
-        aside={unseenCount > 0 ? <span className="size-2 rounded-full bg-accent" aria-label={`${unseenCount} new`} /> : undefined}
         whenClosed={openTool && <nav aria-label="Tools" className="space-y-0.5">{row(openTool)}</nav>}
       >
         <nav aria-label="Tools" className="space-y-0.5">{TOOLS.map(row)}</nav>

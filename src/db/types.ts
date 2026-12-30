@@ -46,7 +46,7 @@ export interface Account {
 }
 
 /** spending: counted against the budget. savings: money put aside, counted as saved. */
-export type CategoryKind = 'spending' | 'savings';
+export type CategoryKind = 'spending' | 'savings' | 'income';
 
 export interface Category {
   id?: string; // Firestore document ID
@@ -55,7 +55,10 @@ export interface Category {
   // A monthly limit is set one of two ways, never both:
   monthlyLimit?: number; // a fixed amount in denars
   limitPercent?: number; // a share of what there is to spend that month (0–100)
-  kind?: CategoryKind; // absent means spending
+  kind?: CategoryKind; // absent means spending; income categories are listed apart (incomeCategories)
+  // A look picked by hand; either one absent means it comes from the name.
+  icon?: string; // an icon name from the app's icon set
+  colorSlot?: number; // a category colour slot, 0-based (theme.css --color-cat-N is slot N-1)
 }
 
 /** What was paid in another currency, and the denars per unit it was counted at. */

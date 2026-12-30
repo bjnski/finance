@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { categoryStyle } from '@/theme/categoryStyle';
+import { useCategoryStyle } from '@/theme/useCategoryStyle';
 import type { Budget, Expense } from '@/db/types';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { sumAmounts } from '@/utils/aggregate';
@@ -35,6 +35,7 @@ export function BudgetSheet({ target, month, budget, onClose, onEditBudget }: {
   onEditBudget: () => void;
 }) {
   const { forMonth, categoryById, categoryName, limitFor } = useHouseholdData();
+  const categoryStyle = useCategoryStyle();
   const [editingLimit, setEditingLimit] = useState(false);
   const { spending: all } = forMonth(month);
   const spendable = spendableOf(budget);

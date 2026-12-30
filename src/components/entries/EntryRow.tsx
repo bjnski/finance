@@ -1,20 +1,20 @@
 import type { Expense } from '@/db/types';
-import { ForeignNote } from '@/components/entries/ForeignNote';
+import { SignedAmount } from './SignedAmount';
 import { useHouseholdData } from '@/context/householdDataContext';
-import { formatNumber, firstName } from '@/utils/format';
+import { firstName } from '@/utils/format';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { KIND_NOTE } from './kindNote';
 
 // One entry in a list: category icon, what it was, and the amount. Opens its details.
-export function EntryRow({ entry, detail, showCategory = true, onOpen }: {
+export function EntryRow({ entry, title, detail, showCategory = true, onOpen }: {
   entry: Expense;
+  title?: string; // the first line; defaults to the description, or the category without one
   detail?: string; // the second line; defaults to the category and who added it
   showCategory?: boolean; // off in a list that is all one category
   onOpen: (entry: Expense) => void;
 }) {
   const { categoryName, kindOf } = useHouseholdData();
   const kind = kindOf(entry);
-  const counted = kind === 'spending';
   const category = categoryName(entry.categoryId);
   const second = detail ?? [
     KIND_NOTE[kind] ?? (showCategory && entry.description ? category : null),
@@ -28,13 +28,10 @@ export function EntryRow({ entry, detail, showCategory = true, onOpen }: {
     >
       <CategoryIcon name={category} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-fg">{entry.description || category}</span>
+        <span className="block truncate font-medium text-fg">{title ?? (entry.description || category)}</span>
         {second && <span className="block truncate text-xs text-fg-muted">{second}</span>}
       </span>
-      <span className={`fig whitespace-nowrap text-right font-semibold ${counted ? 'text-fg' : 'text-fg-muted'}`}>
-        −{formatNumber(entry.amount)}
-        <ForeignNote original={entry.original} />
-      </span>
+      <SignedAmount kind={kind} amount={entry.amount} original={entry.original} />
     </button>
   );
 }

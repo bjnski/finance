@@ -5,7 +5,7 @@ import { HOUSEHOLD_ID } from '@/config/household';
 import type { Budget, ExtraIncome, ForeignAmount, Transfer } from '@/db/types';
 import { regularIncome } from '@/utils/budget';
 import { defaultDateForMonth } from '@/utils/format';
-import { DEFAULT_INCOME_CATEGORY, incomeCategoryName } from '@/config/categories';
+import { DEFAULT_INCOME_CATEGORY } from '@/config/categories';
 
 const MAX_NOTE = 100;
 
@@ -81,7 +81,7 @@ export function useMonthBudget(month: string) {
     const extra: ExtraIncome = {
       id: crypto.randomUUID(),
       amount: Math.round(amount),
-      note: note.trim().slice(0, MAX_NOTE) || incomeCategoryName(categoryId),
+      note: note.trim().slice(0, MAX_NOTE) || 'Extra income',
       categoryId,
       date: date ?? defaultDateForMonth(month),
       ...(user ? { addedBy: user.displayName ?? user.email ?? undefined } : {}),

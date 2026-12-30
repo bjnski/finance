@@ -10,7 +10,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Segmented } from '@/components/ui/Segmented';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { LIMIT_WARNING_PCT } from '@/theme';
-import { categoryStyle } from '@/theme/categoryStyle';
+import { useCategoryStyle } from '@/theme/useCategoryStyle';
 import { CURRENCY, formatMKD, formatNumber, todayISO } from '@/utils/format';
 import { PERIODS, summarisePeriod, type Period } from '@/utils/periods';
 import { PeriodBars } from './PeriodBars';
@@ -29,6 +29,7 @@ export function CategoryDetails({ categoryId, month, onClose, onAddEntry }: {
   const [editingLimit, setEditingLimit] = useState(false);
 
   const name = categoryName(categoryId);
+  const categoryStyle = useCategoryStyle();
   const { color: fill } = categoryStyle(name);
   const inCategory = useMemo(() => expenses.filter((e) => e.categoryId === categoryId), [expenses, categoryId]);
   const summary = useMemo(

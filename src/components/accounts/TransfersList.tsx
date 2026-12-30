@@ -25,14 +25,14 @@ export function TransfersList({ transfers, accounts, onRemove }: {
       <ul className="divide-y divide-line rounded-card bg-surface">
         {newestFirst.map((t) => (
           <li key={t.id} className="flex items-center gap-3 px-4 py-3">
-            <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-raised text-fg-muted">
+            <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-transfer/15 text-transfer">
               <Icon name="transfer" className="size-5" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium text-fg">{name(t.fromAccountId)} → {name(t.toAccountId)}</span>
               <span className="block truncate text-xs text-fg-muted">{formatShortDate(t.date)}{t.note ? `, ${t.note}` : ''}</span>
             </span>
-            <span className="fig shrink-0 text-right font-semibold text-fg">
+            <span className="fig shrink-0 text-right font-semibold text-transfer">
               {formatNumber(t.amount)}
               <ForeignNote original={t.original} />
             </span>

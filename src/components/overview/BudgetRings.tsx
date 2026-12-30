@@ -8,7 +8,7 @@ import { formatNumber } from '@/utils/format';
 import { color, type ColorToken } from '@/theme';
 import { BudgetGauge } from '@/components/charts/BudgetGauge';
 import type { BudgetTarget } from '@/components/budgets/BudgetSheet';
-import { categoryStyle } from '@/theme/categoryStyle';
+import { useCategoryStyle } from '@/theme/useCategoryStyle';
 import { Icon } from '@/components/ui/Icon';
 
 /** Green on pace, amber ahead of it, red over the limit. */
@@ -68,7 +68,7 @@ export function BudgetRings({ month, budget, spending, onOpen, onOpenBudgets }: 
 
 /** A category's icon in its colour, without the disc. */
 function CategoryGlyph({ name, className }: { name: string; className: string }) {
-  const { icon, color: c } = categoryStyle(name);
+  const { icon, color: c } = useCategoryStyle()(name);
   return <span className="inline-flex" style={{ color: c }}><Icon name={icon} className={className} /></span>;
 }
 

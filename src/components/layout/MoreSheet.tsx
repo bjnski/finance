@@ -3,11 +3,10 @@ import { Modal } from '@/components/Modal';
 import { NavRow } from './NavRow';
 
 // The phone's "More": every screen, tool and setting the bottom bar has no room for.
-export function MoreSheet({ view, onNavigate, onClose, unseenCount, userName, onSignOut, amountsHidden, onToggleAmounts }: {
+export function MoreSheet({ view, onNavigate, onClose, userName, onSignOut, amountsHidden, onToggleAmounts }: {
   view: View;
   onNavigate: (view: View) => void;
   onClose: () => void;
-  unseenCount: number;
   userName: string;
   onSignOut: () => void;
   amountsHidden: boolean;
@@ -17,7 +16,7 @@ export function MoreSheet({ view, onNavigate, onClose, unseenCount, userName, on
   const row = (s: ScreenItem) => (
     <NavRow
       key={s.view} size="lg" icon={s.icon} label={s.label} active={view === s.view}
-      badge={s.view === 'history' ? unseenCount : 0} onClick={() => { onClose(); onNavigate(s.view); }}
+      onClick={() => { onClose(); onNavigate(s.view); }}
     />
   );
   return (

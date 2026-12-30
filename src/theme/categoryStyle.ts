@@ -1,4 +1,4 @@
-import type { IconName } from '@/components/ui/icons';
+import { ICONS, type IconName } from '@/components/ui/icons';
 import { categoryColor, CATEGORY_COLOR_COUNT } from './tokens';
 
 // Each category gets an icon and a colour from its name, in English or
@@ -57,9 +57,54 @@ function hashSlot(name: string): number {
 /** A steady colour for any name, e.g. a person's avatar. */
 export const nameColor = (name: string) => categoryColor(hashSlot(name.toLowerCase()));
 
+/** The icons a category can be given by hand, in the order the picker shows them. */
+export const CATEGORY_ICON_CHOICES: readonly IconName[] = [
+  'cart', 'utensils', 'coffee', 'car', 'fuel', 'plane', 'sofa', 'bolt', 'droplet', 'wifi',
+  'repeat', 'receipt', 'heart', 'shirt', 'sparkles', 'ticket', 'education', 'gift', 'baby', 'shield',
+  'banknote', 'briefcase', 'landmark', 'trendingUp', 'wallet', 'target', 'household', 'camera', 'calendar', 'dots',
+];
+
+/** A look picked by hand, as a category stores it (either part may be missing or stale). */
+export interface StyleChoice {
+  icon?: string;
+  colorSlot?: number;
+}
+
+export const isIconName = (value: string | undefined): value is IconName => !!value && Object.prototype.hasOwnProperty.call(ICONS, value);
+export const isColorSlot = (value: number | undefined): value is number =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) < CATEGORY_COLOR_COUNT;
+
+/** The colour slot a name gets on its own, for showing which colour "automatic" means. */
+export function autoColorSlot(name: string): number {
+  const lower = name.toLowerCase();
+  return RULES.find((r) => r.words.some((w) => lower.includes(w)))?.slot ?? hashSlot(lower);
+}
+
+/** A category's look as picked by hand; a part left undefined comes from the name. */
+export interface Look {
+  icon?: IconName;
+  colorSlot?: number;
+}
+
+/** The look a category has picked, ignoring anything no longer valid. */
+export const lookOf = (c: StyleChoice): Look => ({
+  icon: isIconName(c.icon) ? c.icon : undefined,
+  colorSlot: isColorSlot(c.colorSlot) ? c.colorSlot : undefined,
+});
+
+/** A category's look: what was picked by hand, and the rest from its name. */
+export function styleWithChoice(name: string, choice: StyleChoice | undefined): CategoryStyle {
+  const auto = categoryStyle(name);
+  if (!choice) return auto;
+  return {
+    icon: isIconName(choice.icon) ? choice.icon : auto.icon,
+    color: isColorSlot(choice.colorSlot) ? categoryColor(choice.colorSlot) : auto.color,
+  };
+}
+
 const cache = new Map<string, CategoryStyle>();
 
-/** The icon and colour for a category, from its name. */
+/** The icon and colour for a category, from its name alone. */
 export function categoryStyle(name: string): CategoryStyle {
   const hit = cache.get(name);
   if (hit) return hit;

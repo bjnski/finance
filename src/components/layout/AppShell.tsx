@@ -38,7 +38,7 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
 
   return (
     <div className="min-h-screen">
-      <Sidebar view={view} month={month} onNavigate={onNavigate} unseenCount={unseenCount} userName={userName} onSignOut={onSignOut} amountsHidden={amountsHidden} onToggleAmounts={toggleAmounts} />
+      <Sidebar view={view} month={month} onNavigate={onNavigate} userName={userName} onSignOut={onSignOut} amountsHidden={amountsHidden} onToggleAmounts={toggleAmounts} />
 
       <div className="lg:pl-[calc(var(--spacing-sidebar)+1.5rem)]">
         <header className="sticky top-0 z-30 bg-canvas/85 backdrop-blur-md safe-top">
@@ -60,7 +60,7 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
               </h1>
             </div>
             <AmountsToggle hidden={amountsHidden} onToggle={toggleAmounts} tone="raised" className="lg:hidden" />
-            <div className="relative lg:hidden">
+            <div className="relative">
               <IconButton icon="history" label={unseenCount ? `Recently added, ${unseenCount} new` : 'Recently added'} tone="raised" onClick={() => onNavigate('history')} />
               <CountBadge count={unseenCount} className="absolute -top-0.5 -right-0.5 ring-2 ring-canvas" />
             </div>
@@ -93,9 +93,9 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
         <Icon name="plus" className="size-7" strokeWidth={2.4} />
       </button>
 
-      <BottomNav view={view} onNavigate={onNavigate} onMore={() => setMoreOpen(true)} moreBadge={unseenCount} />
+      <BottomNav view={view} onNavigate={onNavigate} onMore={() => setMoreOpen(true)} />
       {moreOpen && (
-        <MoreSheet view={view} onNavigate={onNavigate} onClose={() => setMoreOpen(false)} unseenCount={unseenCount} userName={userName} onSignOut={onSignOut} amountsHidden={amountsHidden} onToggleAmounts={toggleAmounts} />
+        <MoreSheet view={view} onNavigate={onNavigate} onClose={() => setMoreOpen(false)} userName={userName} onSignOut={onSignOut} amountsHidden={amountsHidden} onToggleAmounts={toggleAmounts} />
       )}
     </div>
   );

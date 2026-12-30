@@ -1,3 +1,4 @@
+import type { CategoryStyle } from '@/theme/categoryStyle';
 import { createContext, useContext } from 'react';
 import type { Account, Budget, Category, Expense, MemberProfile } from '@/db/types';
 import type { EntryKind } from '@/utils/spending';
@@ -21,6 +22,15 @@ export interface HouseholdData {
   categoriesLoading: boolean;
   categoryById: Map<string, Category>;
   categoryName: (id: string) => string;
+  /** Where money in comes from: the household's own, or the defaults until it has edited them. */
+  incomeCategories: Category[];
+  /** Whether the household has its own income categories yet (else the defaults are shown). */
+  incomeCategoriesSaved: boolean;
+  /** An income category's id, or the fallback's when it was deleted (or never existed). */
+  incomeCategoryOf: (id: string | undefined) => string;
+  incomeCategoryName: (id: string | undefined) => string;
+  /** A category's icon and colour, by its name: as picked in Categories, else from the name. */
+  categoryStyleOf: (name: string) => CategoryStyle;
   /** Ids of the categories that hold money put aside. */
   savingsCategories: ReadonlySet<string>;
   /** Whether an entry is spending, saved or invested. */

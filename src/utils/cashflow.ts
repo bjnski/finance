@@ -39,13 +39,18 @@ export interface FlowLine {
  * A month's money in: each account's pay (as Salary, on the 1st) and the
  * extras on the day they came in. Pay with no account is one sum.
  */
-export function inflowsOf(budget: IncomeParts | null | undefined, month: string): Inflow[] {
+export function inflowsOf(
+  budget: IncomeParts | null | undefined,
+  month: string,
+  /** Maps a stored category to one that exists, e.g. a deleted one to Other. */
+  resolve: (id: string | undefined) => string = (id) => id ?? DEFAULT_INCOME_CATEGORY,
+): Inflow[] {
   if (!budget) return [];
   const first = `${month}-01`;
   const pays = budget.incomes ? Object.values(budget.incomes) : [budget.income];
   return [
     ...pays.filter((amount) => amount > 0).map((amount) => ({ categoryId: PAY_INCOME_CATEGORY, amount, date: first })),
-    ...(budget.extras ?? []).map((x) => ({ categoryId: x.categoryId ?? DEFAULT_INCOME_CATEGORY, amount: x.amount, date: x.date ?? first })),
+    ...(budget.extras ?? []).map((x) => ({ categoryId: resolve(x.categoryId), amount: x.amount, date: x.date ?? first })),
   ];
 }
 
