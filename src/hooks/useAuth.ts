@@ -45,7 +45,7 @@ export function useAuth() {
           if (!result) {
             // Redirect result lost — typical on iOS Safari
             setAuthError(
-              'Sign-in could not complete after redirect. On iPhone, open this page in Safari (not the home screen app) and try again.',
+              'Sign-in could not complete after the redirect. Try again, or open this page in Safari or Chrome.',
             );
             setUser(null);
           }

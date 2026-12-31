@@ -6,9 +6,18 @@ import {
   persistentMultipleTabManager,
 } from 'firebase/firestore';
 
+// Where Google sign-in runs. On the live site that's the site's own address:
+// vercel.json forwards /__/auth/* to Firebase, so sign-in never leaves the
+// app's domain and browsers that block cross-site storage (Safari, Firefox,
+// home-screen apps) can still finish a full-page sign-in. In development
+// there's no forwarding, so sign-in runs on Firebase's own domain.
+const authDomain = import.meta.env.PROD && typeof window !== 'undefined'
+  ? window.location.host
+  : import.meta.env.VITE_FIREBASE_AUTH_DOMAIN;
+
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  authDomain,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,

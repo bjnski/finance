@@ -41,7 +41,13 @@ The CI workflow runs all three and a build on every push and pull request. The
 site is deployed by Vercel, which builds each push to `main` (and a preview of
 every other branch). Its settings, including the response headers, are in
 `vercel.json`; the `VITE_*` values from `.env.example` are set in the Vercel
-project's Environment Variables. Tests live next to the code (`src/**/*.test.ts`) and use synthetic data
+project's Environment Variables.
+
+Google sign-in on the live site runs through the site's own address: `vercel.json`
+forwards `/__/auth/*` to Firebase, so browsers that block cross-site storage can
+finish a full-page sign-in. Each live domain needs `https://<domain>/__/auth/handler`
+in the Google Cloud OAuth client's authorized redirect URIs, and the domain in
+Firebase's authorized domains. Tests live next to the code (`src/**/*.test.ts`) and use synthetic data
 only: no real statements or household data go in the repo.
 
 ## How data is shared
