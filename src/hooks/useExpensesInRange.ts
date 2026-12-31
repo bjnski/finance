@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
-import { firestore } from '@/db/firebase';
-import { HOUSEHOLD_ID } from '@/config/household';
+import { query, where, onSnapshot } from 'firebase/firestore';
+import { householdCol } from '@/db/householdRef';
 import type { Expense } from '@/db/types';
 
 // Reactively loads every expense whose `month` is in the given list.
@@ -17,7 +16,7 @@ export function useExpensesInRange(months: string[]) {
       return;
     }
     const q = query(
-      collection(firestore, 'households', HOUSEHOLD_ID, 'expenses'),
+      householdCol('expenses'),
       where('month', 'in', months),
     );
     return onSnapshot(q, (snap) => {

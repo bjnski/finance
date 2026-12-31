@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { useAuth } from '@/hooks/useAuth';
-import { useHousehold } from '@/hooks/useHousehold';
+import { useHousehold, type HouseholdMembership } from '@/hooks/useHousehold';
+import { setActiveHousehold } from '@/db/householdRef';
 import { UpdatePrompt } from '@/components/UpdatePrompt';
 import { AppShell } from '@/components/layout/AppShell';
 import { Spinner } from '@/components/ui/Spinner';
@@ -12,7 +13,7 @@ import { Dashboard } from '@/components/Dashboard';
 import { MonthSetup } from '@/components/MonthSetup';
 import { CategoryDetails } from '@/components/category/CategoryDetails';
 import { LoginScreen } from '@/components/LoginScreen';
-import { HouseholdSetup } from '@/components/HouseholdSetup';
+import { HouseholdSetup, HouseholdUnavailable } from '@/components/HouseholdSetup';
 import { HouseholdDataProvider } from '@/context/HouseholdData';
 import { useMonthBudget } from '@/hooks/useMonthBudget';
 import { useRecentExpenses } from '@/hooks/useRecentExpenses';
@@ -46,13 +47,11 @@ function storedView(): View {
 
 function AppContent({
   user,
-  members,
-  addMember,
+  membership,
   onSignOut,
 }: {
   user: User;
-  members: string[];
-  addMember: (memberUid: string) => Promise<void>;
+  membership: HouseholdMembership;
   onSignOut: () => void;
 }) {
   const [month, setMonth] = useState(currentMonth);
@@ -123,7 +122,7 @@ function AppContent({
       case 'dataCheck':
         return <DataCheck onNavigate={navigate} />;
       case 'household':
-        return <HouseholdSettings uid={user.uid} members={members} onAddMember={addMember} />;
+        return <HouseholdSettings uid={user.uid} membership={membership} />;
       case 'backup':
         return <DataPortability onRestored={() => navigate(DEFAULT_VIEW)} />;
     }
@@ -164,29 +163,19 @@ function AppContent({
 }
 
 function HouseholdGate({ user, onSignOut }: { user: User; onSignOut: () => void }) {
-  const { household, status, createHousehold, addMember } = useHousehold(user.uid);
+  const { households, household, status, create, choose, addMember } = useHousehold(user.uid, user.displayName);
 
   if (status === 'loading') return <Spinner variant="page" />;
+  if (status === 'error') return <HouseholdUnavailable onSignOut={onSignOut} />;
+  if (!household?.id) return <HouseholdSetup uid={user.uid} onCreate={create} onSignOut={onSignOut} />;
 
-  if (status !== 'linked') {
-    return (
-      <HouseholdSetup
-        uid={user.uid}
-        status={status}
-        onCreate={createHousehold}
-        onSignOut={onSignOut}
-      />
-    );
-  }
-
+  // Everything below reads and writes this household. Keyed by it, so
+  // switching households starts the app afresh with the other one's data.
+  setActiveHousehold(household.id);
+  const membership: HouseholdMembership = { households, current: household, choose, addMember };
   return (
-    <ToastProvider>
-      <AppContent
-        user={user}
-        members={household?.members ?? []}
-        addMember={addMember}
-        onSignOut={onSignOut}
-      />
+    <ToastProvider key={household.id}>
+      <AppContent user={user} membership={membership} onSignOut={onSignOut} />
       <UpdatePrompt />
     </ToastProvider>
   );

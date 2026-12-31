@@ -1,15 +1,15 @@
+import { householdCol } from '@/db/householdRef';
 import {
-  addDoc, collection, deleteDoc, deleteField, doc, serverTimestamp, updateDoc,
+  addDoc, deleteDoc, deleteField, doc, serverTimestamp, updateDoc,
 } from 'firebase/firestore';
 import { commitInChunks } from '@/db/batch';
-import { auth, firestore } from '@/db/firebase';
-import { HOUSEHOLD_ID } from '@/config/household';
+import { auth } from '@/db/firebase';
 import type { Expense } from '@/db/types';
 
 // Writes for expenses. Reading goes through HouseholdDataProvider, so
 // components don't each open their own listener.
 
-const expensesCol = () => collection(firestore, 'households', HOUSEHOLD_ID, 'expenses');
+const expensesCol = () => householdCol('expenses');
 
 export type NewExpense = Pick<Expense, 'amount' | 'categoryId' | 'description' | 'date'>
   & Partial<Pick<Expense, 'shopId' | 'bankRef' | 'accountId'>>;

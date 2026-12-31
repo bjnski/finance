@@ -50,7 +50,7 @@ describe('data check', () => {
 
   it('finds transfers and cash still counted as spending', () => {
     const out = transfers([
-      expense({ amount: 6000, date: '2026-12-19', description: 'Prefrleni kaj Bojan' }),
+      expense({ amount: 6000, date: '2026-12-19', description: 'Prefrleni kaj Marko' }),
       expense({ amount: 2000, date: '2026-11-23', description: 'Kesh' }),
       expense({ amount: 500, date: '2026-11-23', description: 'Keshirani kroasani' }),
       expense({ amount: 10000, date: '2026-11-23', description: 'Trading 212 transfer' }), // already not counted

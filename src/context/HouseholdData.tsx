@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { collection, doc, onSnapshot, orderBy, query, where } from 'firebase/firestore';
-import { firestore } from '@/db/firebase';
-import { HOUSEHOLD_ID } from '@/config/household';
+import { onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { householdCol, householdDoc } from '@/db/householdRef';
 import type { Account, Budget, Category, Expense, HouseholdInfo, KgEdge, KgNode, MemberProfile } from '@/db/types';
 import { nextMonth, recentMonths } from '@/utils/format';
 import { Ctx, HISTORY_MONTHS } from './householdDataContext';
@@ -11,7 +10,7 @@ import { makeHouseholdData } from './makeHouseholdData';
 // collection and shared through context. Before this, each component opened
 // its own listener (categories alone had about eight).
 
-const col = (name: string) => collection(firestore, 'households', HOUSEHOLD_ID, name);
+const col = householdCol;
 
 function useSnapshotList<T>(subscribe: (set: (list: T[]) => void) => () => void, deps: unknown[]) {
   const [list, setList] = useState<T[] | undefined>(undefined);
@@ -37,7 +36,7 @@ export function HouseholdDataProvider({ month, children }: { month: string; chil
   const profiles = useSnapshotList<MemberProfile>((set) =>
     onSnapshot(col('profiles'), (snap) => set(snap.docs.map((d) => ({ id: d.id, ...d.data() } as MemberProfile)))), []);
   const [info, setInfo] = useState<HouseholdInfo>({});
-  useEffect(() => onSnapshot(doc(firestore, 'households', HOUSEHOLD_ID, 'settings', 'info'), (snap) =>
+  useEffect(() => onSnapshot(householdDoc('settings', 'info'), (snap) =>
     setInfo((snap.data() as HouseholdInfo | undefined) ?? {})), []);
 
   const budgetList = useSnapshotList<Budget>((set) =>

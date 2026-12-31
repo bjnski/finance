@@ -1,13 +1,13 @@
+import { householdCol } from '@/db/householdRef';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { ToolPage } from '@/components/layout/ToolPage';
-import { collection, doc, getDocs, query, serverTimestamp, where, type WriteBatch } from 'firebase/firestore';
+import { doc, getDocs, query, serverTimestamp, where, type WriteBatch } from 'firebase/firestore';
 import { ReasonList } from './DuplicateCheckDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Button } from './ui/Button';
 import { Icon } from './ui/Icon';
 import { selectSmClass } from './ui/field';
-import { auth, firestore } from '@/db/firebase';
-import { HOUSEHOLD_ID } from '@/config/household';
+import { auth } from '@/db/firebase';
 import { commitInChunks, type BatchOp } from '@/db/batch';
 import { useCategories } from '@/hooks/useCategories';
 import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
@@ -39,7 +39,7 @@ const choice = (picked: boolean, size: 'sm' | 'md' = 'md') =>
 const OWNER_KEY = 'finance.statementOwner';
 const KIND_LABEL = { atm: 'Cash withdrawal', transfer: 'Transfer', fee: 'Bank fee', purchase: 'Purchase' } as const;
 
-const expensesCol = () => collection(firestore, 'households', HOUSEHOLD_ID, 'expenses');
+const expensesCol = () => householdCol('expenses');
 
 // Every month the statement touches, plus one either side for late postings.
 type ImportStep = 'read' | 'load' | 'match';

@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import {
-  collection, query, orderBy, limit, onSnapshot,
+  query, orderBy, limit, onSnapshot,
 } from 'firebase/firestore';
-import { firestore } from '@/db/firebase';
-import { HOUSEHOLD_ID } from '@/config/household';
+import { householdCol } from '@/db/householdRef';
 import type { Expense } from '@/db/types';
 
 // Most-recently-added expenses across the whole household, newest first.
@@ -14,7 +13,7 @@ export function useRecentExpenses(max = 50) {
 
   useEffect(() => {
     const q = query(
-      collection(firestore, 'households', HOUSEHOLD_ID, 'expenses'),
+      householdCol('expenses'),
       orderBy('createdAt', 'desc'),
       limit(max),
     );

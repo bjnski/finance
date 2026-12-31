@@ -1,7 +1,7 @@
+import { householdDoc } from '@/db/householdRef';
 import { useState, useEffect } from 'react';
-import { doc, onSnapshot, setDoc, updateDoc, arrayUnion } from 'firebase/firestore';
-import { auth, firestore } from '@/db/firebase';
-import { HOUSEHOLD_ID } from '@/config/household';
+import { onSnapshot, setDoc, updateDoc, arrayUnion } from 'firebase/firestore';
+import { auth } from '@/db/firebase';
 import type { Budget, ExtraIncome, ForeignAmount, Transfer } from '@/db/types';
 import { regularIncome } from '@/utils/budget';
 import { defaultDateForMonth } from '@/utils/format';
@@ -44,13 +44,13 @@ export function useMonthBudget(month: string) {
   const [budget, setBudget] = useState<Budget | null | undefined>(undefined);
 
   useEffect(() => {
-    const ref = doc(firestore, 'households', HOUSEHOLD_ID, 'budgets', month);
+    const ref = householdDoc('budgets', month);
     return onSnapshot(ref, (snap) => {
       setBudget(snap.exists() ? ({ id: snap.id, ...snap.data() } as Budget) : null);
     });
   }, [month]);
 
-  const ref = () => doc(firestore, 'households', HOUSEHOLD_ID, 'budgets', month);
+  const ref = () => householdDoc('budgets', month);
 
   /** Sets up the month (or overwrites income and goal), keeping any extras. */
   async function createBudget(setup: BudgetSetup) {

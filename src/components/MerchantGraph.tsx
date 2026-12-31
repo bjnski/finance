@@ -191,7 +191,7 @@ export function MerchantGraph({ startOn = 'shops' }: MerchantGraphProps) {
             <p className="text-sm text-fg-muted">Loading…</p>
           ) : graph.shops.length === 0 && graph.chains.length === 0 ? (
             <p className="text-sm text-fg-muted">
-              No shops yet. They are added when you scan receipts or import a bank statement, or you can add them here.
+              No shops yet. They are added when you import a bank statement, or you can add them here.
             </p>
           ) : (
             <div className="space-y-5">

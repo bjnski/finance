@@ -16,7 +16,7 @@ export function TopShops({ rows, shopCount, unlinked, unlinkedCount, total }: {
     <Panel title="Top shops" aside={shopCount > rows.length ? `${rows.length} of ${shopCount}` : undefined}>
       {rows.length === 0 ? (
         <p className="text-sm text-fg-muted">
-          No spending this month is linked to a shop yet. Shops come from receipts and bank imports, and from memos that name a known shop.
+          No spending this month is linked to a shop yet. Shops come from bank imports, and from memos that name a known shop.
         </p>
       ) : (
         <table className="w-full text-sm">

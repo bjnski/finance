@@ -85,8 +85,9 @@ export interface Expense {
 }
 
 // Merchant knowledge graph: chains group shops, aliases are the texts
-// (bank descriptions, receipt names) that identify a shop.
+// (bank descriptions, memos) that identify a shop.
 export type KgNodeType = 'chain' | 'shop' | 'alias';
+// 'receipt' marks shops learned by the old receipt scanner; kept for that data.
 export type KgSource = 'seed' | 'manual' | 'receipt' | 'import';
 
 export interface KgNode {

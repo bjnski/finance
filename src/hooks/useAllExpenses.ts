@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { collection, doc, onSnapshot } from 'firebase/firestore';
-import { firestore } from '@/db/firebase';
-import { HOUSEHOLD_ID } from '@/config/household';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { householdCol } from '@/db/householdRef';
 import { commitInChunks } from '@/db/batch';
 import type { Expense } from '@/db/types';
 
-const expenses = () => collection(firestore, 'households', HOUSEHOLD_ID, 'expenses');
+const expenses = () => householdCol('expenses');
 
 // Every expense of every month, kept live. Only for screens that need the
 // whole history (matching past entries to shops), not for the dashboard.

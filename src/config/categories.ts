@@ -1,6 +1,12 @@
 /** The category that can't be deleted: a deleted category's entries move into it. */
 export const FALLBACK_CATEGORY = 'Other';
 
+/** The spending categories a new household starts with; each can be renamed or removed. */
+export const STARTER_CATEGORIES: readonly string[] = [
+  'Electricity', 'Water', 'Internet/Phone', 'Bills Other', 'Subscriptions', 'Groceries',
+  'Transport', 'Dining Out', 'Health', 'Entertainment', 'Clothing', 'Household', FALLBACK_CATEGORY,
+];
+
 /** The name given to the savings category the app offers to create. */
 export const SAVINGS_CATEGORY = 'Savings';
 

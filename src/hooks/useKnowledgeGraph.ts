@@ -1,16 +1,14 @@
-import { useEffect } from 'react';
 import {
-  collection, doc, getDocs, query, serverTimestamp, where, type WriteBatch,
+  doc, getDocs, query, serverTimestamp, where, type WriteBatch,
 } from 'firebase/firestore';
-import { firestore } from '@/db/firebase';
-import { HOUSEHOLD_ID } from '@/config/household';
+import { householdCol } from '@/db/householdRef';
 import { commitInChunks, type BatchOp } from '@/db/batch';
 import type { Category, KgNode, KgNodeType, KgRel, KgSource } from '@/db/types';
 import { merchantKey, shopName } from '@/utils/merchant';
 import { aliasId, edgeId, type GraphFile } from '@/utils/graph';
 import { useHouseholdData } from '@/context/householdDataContext';
 
-const col = (name: string) => collection(firestore, 'households', HOUSEHOLD_ID, name);
+const col = householdCol;
 const nodeRef = (id: string) => doc(col('kgNodes'), id);
 const edgeRef = (from: string, rel: KgRel) => doc(col('kgEdges'), edgeId(from, rel));
 const newNodeId = () => doc(col('kgNodes')).id;
@@ -43,46 +41,9 @@ async function expenseRefsOfShops(shopIds: string[]) {
   return refs;
 }
 
-// One-time copy of the old flat per-shop memory (merchantCategories, written by
-// receipt scans) into the graph. Each copied doc is marked `migrated`, so a
-// deliberately deleted shop doesn't come back. The old docs stay as a backup.
-let migrationStarted = false;
-async function migrateMerchantMemory() {
-  if (migrationStarted) return;
-  migrationStarted = true;
-  const [memory, nodes] = await Promise.all([getDocs(col('merchantCategories')), getDocs(col('kgNodes'))]);
-  const pending = memory.docs.filter((d) => !d.data().migrated);
-  if (pending.length === 0) return;
-
-  const taken = new Set(nodes.docs.map((d) => d.id));
-  const ops: BatchOp[] = [];
-  for (const d of pending) {
-    const { merchant, categoryId } = d.data() as { merchant?: string; categoryId?: string };
-    const key = merchant ? merchantKey(merchant) : '';
-    if (merchant && key && !taken.has(aliasId(key))) {
-      taken.add(aliasId(key));
-      const shopId = newNodeId();
-      ops.push((b) => {
-        putNode(b, shopId, 'shop', merchant, 'receipt');
-        putAlias(b, shopId, merchant, 'receipt');
-        if (categoryId) putEdge(b, shopId, 'IN_CATEGORY', categoryId);
-      });
-    }
-    ops.push((b) => b.update(d.ref, { migrated: true }));
-  }
-  await commitInChunks(ops);
-}
-
 // The merchant graph (from the shared listener) and its writes.
 export function useKnowledgeGraph() {
   const { graph, graphLoading } = useHouseholdData();
-
-  useEffect(() => {
-    migrateMerchantMemory().catch((err) => {
-      migrationStarted = false;
-      console.warn('Merchant memory migration skipped', err);
-    });
-  }, []);
 
   const run = (fill: BatchOp) => commitInChunks([fill]);
 

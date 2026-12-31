@@ -1,9 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import path from 'path';
 import { VitePWA } from 'vite-plugin-pwa';
 import tailwindcss from '@tailwindcss/vite';
-import { readColorTokens } from './src/theme/readTokens';
+import { readColorTokens } from './src/theme/readTokens.ts';
 
 // The browser chrome and splash screen take the page colour from the theme.
 const THEME_COLOR = readColorTokens().canvas;
@@ -48,16 +47,18 @@ export default defineConfig({
     }),
   ],
   build: {
-    rollupOptions: {
+    // Firebase alone is ~600 kB before compression and can't usefully be split.
+    chunkSizeWarningLimit: 650,
+    rolldownOptions: {
       output: {
         // Vendor code changes far less often than the app: separate chunks
         // stay cached across deploys.
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return undefined;
-          if (id.includes('/firebase/') || id.includes('/@firebase/')) return 'firebase';
-          if (id.includes('/recharts/') || id.includes('/d3-') || id.includes('/victory-vendor/')) return 'charts';
-          if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) return 'react';
-          return undefined;
+        codeSplitting: {
+          groups: [
+            { name: 'firebase', test: /node_modules[\\/](firebase|@firebase)[\\/]/ },
+            { name: 'charts', test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor)[\\/]/ },
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+          ],
         },
       },
     },
@@ -69,7 +70,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': `${import.meta.dirname}/src`,
     },
   },
 });

@@ -1,16 +1,15 @@
 import {
-  collection, query, where,
-  addDoc, updateDoc, deleteDoc, doc, getDocs, deleteField, writeBatch, type WriteBatch,
+  query, where, addDoc, updateDoc, deleteDoc, getDocs, deleteField, writeBatch, type WriteBatch,
 } from 'firebase/firestore';
 import { firestore } from '@/db/firebase';
-import { HOUSEHOLD_ID } from '@/config/household';
+import { householdCol, householdDoc } from '@/db/householdRef';
 import { DEFAULT_INCOME_CATEGORIES, FALLBACK_CATEGORY } from '@/config/categories';
 import type { Category, CategoryKind } from '@/db/types';
 import type { LimitSetting } from '@/utils/budget';
 import { commitInChunks } from '@/db/batch';
 import { useHouseholdData } from '@/context/householdDataContext';
 
-const categoryDoc = (id: string) => doc(firestore, 'households', HOUSEHOLD_ID, 'categories', id);
+const categoryDoc = (id: string) => householdDoc('categories', id);
 
 // The household's categories (from the shared listener) and their writes.
 export function useCategories() {
@@ -29,7 +28,7 @@ export function useCategories() {
 
   async function addCategory(name: string, kind: CategoryKind = 'spending'): Promise<string> {
     if (kind === 'income') await saveDefaultIncomeCategories();
-    const ref = await addDoc(collection(firestore, 'households', HOUSEHOLD_ID, 'categories'), {
+    const ref = await addDoc(householdCol('categories'), {
       name: name.trim(),
       isDefault: false,
       ...(kind !== 'spending' ? { kind } : {}),
@@ -75,8 +74,8 @@ export function useCategories() {
     }
     const other = categories.find((c) => c.name === FALLBACK_CATEGORY);
     if (other?.id && other.id !== id) {
-      const expensesRef = collection(firestore, 'households', HOUSEHOLD_ID, 'expenses');
-      const edgesRef = collection(firestore, 'households', HOUSEHOLD_ID, 'kgEdges');
+      const expensesRef = householdCol('expenses');
+      const edgesRef = householdCol('kgEdges');
       const [expenses, edges] = await Promise.all([
         getDocs(query(expensesRef, where('categoryId', '==', id))),
         getDocs(query(edgesRef, where('to', '==', id))),

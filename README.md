@@ -1,8 +1,8 @@
 # Personal Finance Overview
 
-A shared household finance tracker for a two-person budget. Set a monthly income
-and savings goal, log expenses by category, and see where the money went — synced
-live between both partners. Installable as a PWA and works offline.
+A shared household finance tracker. Set a monthly income and savings goal, log
+expenses by category, and see where the money went — synced live between
+everyone in the household. Installable as a PWA and works offline.
 
 Built with React + Vite + TypeScript + Tailwind CSS 4 + Recharts, backed by Firebase
 (Google Auth + Firestore). Amounts are in Macedonian denars (MKD), formatted as
@@ -18,9 +18,9 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173).
 
-The `VITE_FIREBASE_*` values come from your Firebase project settings. Access is
-additionally gated by `VITE_ALLOWED_EMAILS` (comma-separated allowlist); leave it
-empty to allow any Google account.
+The `VITE_FIREBASE_*` values come from your Firebase project settings. Any Google
+account can sign in; what it can see is decided by `firestore.rules` (only the
+members of a household can read or change its data).
 
 ## Build for production
 
@@ -52,16 +52,20 @@ only: no real statements or household data go in the repo.
 
 ## How data is shared
 
-Data is **not** stored per-user. Both partners share a single household document
-at `households/{HOUSEHOLD_ID}` (`HOUSEHOLD_ID` is a constant in
-`src/config/household.ts`), with budgets, expenses, and categories as
-subcollections underneath it.
+Data is **not** stored per-user. Anyone can sign in with Google and start a
+household; each one is a document at `households/{id}` (a random id) with
+budgets, expenses, categories and the rest as subcollections underneath it.
 
-- The first user creates the household and migrates any existing data.
-- The partner signs in and shares their opaque Firebase UID ("link code"); an
-  existing member adds it in the Household modal. There is no self-join.
+- Starting a household makes you its only member and adds starter categories.
+- To join one, sign in and share your opaque Firebase UID ("link code"); a
+  member adds it on the Household screen, and the household opens by itself.
+  There is no self-join.
+- Someone in more than one household can switch between them on the Household
+  screen; each device remembers which one it opened last.
 - Access is enforced in `firestore.rules` by membership
-  (`request.auth.uid in members`). Rules are deployed via the Firebase Console.
+  (`request.auth.uid in members`): members can read and write everything under
+  their household and add or remove members; nobody else can see it. Rules are
+  deployed via the Firebase Console (Firestore → Rules).
 
 Expenses capture attribution (`createdBy` / `createdByName` / `createdAt`) from
 the Google profile at write time, which powers the history feed and the
@@ -130,25 +134,8 @@ works.
   spend, and amounts far above the usual at a shop. Nothing changes until a
   button is pressed.
 - **History** — a live feed of recently added items across the household, with an
-  unread badge for entries added by your partner.
+  unread badge for entries added by others.
 - **Backup / Restore** — export all data as JSON; import to restore.
-- **Add from picture** — photograph a receipt, invoice or slip and the form fills
-  itself in (total, date, shop, category). See [Receipt scanning](#receipt-scanning).
-
-## Receipt scanning
-
-The **Add from picture** button sends a receipt photo to a small server on the
-home PC (`receipt-server/`). A local vision model (Ollama + `qwen3-vl`) reads the
-final total, the date and the shop, and picks one of your categories. The form is
-only pre-filled: you check it and tap Record. Typing an entry by hand works as
-before.
-
-- Photos are never stored: shrunk on the phone, read in memory on the PC, then dropped.
-- Only signed-in accounts in the server's `ALLOWED_EMAILS` can use it.
-- The button appears only when `VITE_RECEIPT_API_URL` is set (in `.env.local`,
-  and as a GitHub Actions secret for the live site) and the phone is online.
-
-**Setting up the home PC (Windows): [receipt-server/SETUP-WINDOWS.md](receipt-server/SETUP-WINDOWS.md).**
 
 ## Data model
 

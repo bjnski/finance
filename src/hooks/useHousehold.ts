@@ -1,55 +1,82 @@
-import { useState, useEffect } from 'react';
-import {
-  doc, onSnapshot, setDoc, updateDoc, arrayUnion, serverTimestamp,
-} from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { firestore } from '@/db/firebase';
-import { HOUSEHOLD_ID } from '@/config/household';
-import { migratePersonalDataToHousehold } from '@/db/migrate';
+import { addHouseholdMember, createHousehold } from '@/db/household';
 import type { Household } from '@/db/types';
+
+/** Which household this device opens, when its person belongs to more than one. */
+const CHOSEN_KEY = 'household';
+
+/** The households someone belongs to, the one open, and what they can do with them. */
+export interface HouseholdMembership {
+  households: Household[];
+  current: Household;
+  choose: (id: string) => void;
+  addMember: (memberUid: string) => Promise<void>;
+}
 
 export type HouseholdStatus =
   | 'loading'
-  | 'linked' // current user is a member
-  | 'exists-not-member' // household exists but user isn't in it yet
-  | 'none'; // no household exists yet
+  | 'linked' // a member of at least one household
+  | 'none' // not in any household yet
+  | 'error'; // couldn't look (offline on first run, or the rules refused)
 
-export function useHousehold(uid: string) {
-  const [household, setHousehold] = useState<Household | null | undefined>(undefined);
+// The households the signed-in person belongs to, live: being added to one
+// opens it without a reload. Opens the one last chosen on this device, or
+// else the oldest.
+export function useHousehold(uid: string, signInName: string | null) {
+  const [households, setHouseholds] = useState<Household[] | undefined>(undefined);
+  const [chosenId, setChosenId] = useState(() => localStorage.getItem(CHOSEN_KEY));
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    const ref = doc(firestore, 'households', HOUSEHOLD_ID);
-    return onSnapshot(
-      ref,
-      (snap) => setHousehold(snap.exists() ? ({ id: snap.id, ...snap.data() } as Household) : null),
-      // A read error (shouldn't happen — the doc is readable by any signed-in
-      // user) is treated as "not linked" so the setup screen can still show.
-      () => setHousehold(null),
-    );
-  }, [uid]);
+  useEffect(() => onSnapshot(
+    query(collection(firestore, 'households'), where('members', 'array-contains', uid)),
+    // Also told when the server confirms the offline copy, so "none" arrives.
+    { includeMetadataChanges: true },
+    (snap) => {
+      // An empty answer from this device's offline copy only means it hasn't
+      // heard from the server yet: wait for it rather than offer to start one.
+      if (snap.empty && snap.metadata.fromCache) return;
+      setFailed(false);
+      setHouseholds(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Household)).sort(byAge));
+    },
+    // Not "no household": offering to start one here could strand someone in
+    // an empty household when theirs just couldn't be read.
+    (err) => {
+      console.error('Could not load households', err);
+      setFailed(true);
+    },
+  ), [uid]);
 
-  const status: HouseholdStatus =
-    household === undefined ? 'loading'
-      : household === null ? 'none'
-        : household.members.includes(uid) ? 'linked'
-          : 'exists-not-member';
+  const household = households?.find((h) => h.id === chosenId) ?? households?.[0];
+  const status: HouseholdStatus = failed ? 'error'
+    : households === undefined ? 'loading'
+      : household ? 'linked' : 'none';
 
-  // First-time setup: create the household with this user as the sole member,
-  // then copy their existing personal data in (non-destructive).
-  async function createHousehold() {
-    await setDoc(doc(firestore, 'households', HOUSEHOLD_ID), {
-      members: [uid],
-      createdBy: uid,
-      createdAt: serverTimestamp(),
-    });
-    await migratePersonalDataToHousehold(uid, HOUSEHOLD_ID);
+  function choose(id: string) {
+    localStorage.setItem(CHOSEN_KEY, id);
+    setChosenId(id);
   }
 
-  // Add a partner by their link code (their Firebase Auth UID).
+  async function create(name: string) {
+    choose(await createHousehold(uid, name, signInName ?? ''));
+  }
+
   async function addMember(memberUid: string) {
-    await updateDoc(doc(firestore, 'households', HOUSEHOLD_ID), {
-      members: arrayUnion(memberUid.trim()),
-    });
+    if (!household?.id) return;
+    await addHouseholdMember(household.id, memberUid);
   }
 
-  return { household, status, householdId: HOUSEHOLD_ID, createHousehold, addMember };
+  return { households: households ?? [], household, status, create, choose, addMember };
+}
+
+/** Oldest first; one still being created (no server time yet) goes last. */
+function byAge(a: Household, b: Household): number {
+  return millis(a.createdAt) - millis(b.createdAt);
+}
+
+function millis(at: unknown): number {
+  return at && typeof at === 'object' && 'toMillis' in at && typeof at.toMillis === 'function'
+    ? at.toMillis()
+    : Number.MAX_SAFE_INTEGER;
 }

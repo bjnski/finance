@@ -1,10 +1,10 @@
-import { addDoc, collection, deleteDoc, deleteField, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { auth, firestore } from '@/db/firebase';
-import { HOUSEHOLD_ID } from '@/config/household';
+import { householdCol } from '@/db/householdRef';
+import { addDoc, deleteDoc, deleteField, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { auth } from '@/db/firebase';
 import type { Account } from '@/db/types';
 import { useHouseholdData } from '@/context/householdDataContext';
 
-const accountsCol = () => collection(firestore, 'households', HOUSEHOLD_ID, 'accounts');
+const accountsCol = () => householdCol('accounts');
 
 // The household's accounts (from the shared listener) and their writes.
 export function useAccounts() {

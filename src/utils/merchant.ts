@@ -1,5 +1,5 @@
 // Macedonian (plus a few Serbian/Russian) Cyrillic letters, so a bank line
-// written "ВЕРО МАРКЕТ" and a receipt reading "Vero Market" normalize alike.
+// written "ВЕРО МАРКЕТ" and a memo reading "Vero Market" normalize alike.
 const CYRILLIC: Record<string, string> = {
   а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ѓ: 'gj', е: 'e', ж: 'zh', з: 'z', ѕ: 'dz',
   и: 'i', ј: 'j', к: 'k', л: 'l', љ: 'lj', м: 'm', н: 'n', њ: 'nj', о: 'o', п: 'p',

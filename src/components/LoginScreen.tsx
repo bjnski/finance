@@ -28,14 +28,14 @@ export function LoginScreen({ onSignIn, error }: LoginScreenProps) {
 
           {error && (
             <div className="mt-4 rounded-control bg-danger/10 px-3.5 py-3 text-left">
-              <p className="mb-1 text-sm text-danger">Sign-in didn’t work. Try again, or check you’re using a household member’s Google account.</p>
+              <p className="mb-1 text-sm text-danger">Sign-in didn’t work. Try again.</p>
               <p className="wrap-break-word text-xs leading-relaxed text-danger/80">{error}</p>
             </div>
           )}
         </div>
 
         <p className="mt-4 text-center text-xs text-fg-muted">
-          Only household members can sign in.
+          Sign in to start a household or join one.
         </p>
       </div>
     </div>

@@ -1,13 +1,5 @@
-// Single shared household for this app. All finance data lives under
-// households/{HOUSEHOLD_ID}/... in Firestore, so both signed-in accounts read
-// and write the same budgets, expenses and categories.
-//
-// Access is gated in firestore.rules by Firebase Auth UID (opaque, non-personal
-// identifiers) — no emails or names live in the repo. Attribution for the
-// added-items history is captured at write time from the signed-in user's
-// Google profile (see db/expenses.ts), so display names come from Firebase at
-// runtime rather than being hardcoded here.
-export const HOUSEHOLD_ID = 'jovanoski-home';
-
-/** What the household is called until someone names it. */
+/** What a household is called until someone names it. */
 export const DEFAULT_HOUSEHOLD_NAME = 'Our budget';
+
+/** The longest household or member name that is kept. */
+export const MAX_NAME_LENGTH = 60;

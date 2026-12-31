@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCategories } from '@/hooks/useCategories';
 import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
 import { useHouseholdData } from '@/context/householdDataContext';
@@ -30,7 +30,6 @@ import { BASE_CURRENCY, CURRENCIES, currencyOf } from '@/config/currencies';
 import { convert, formatForeign } from '@/utils/currency';
 import { CurrencyRows } from '@/components/entries/CurrencyRows';
 import { DEFAULT_INCOME_CATEGORY, SAVINGS_CATEGORY } from '@/config/categories';
-import { receiptScanEnabled, scanReceipt, warmReceiptModel, checkReceiptServer, type ReceiptServerStatus } from '@/utils/receiptScan';
 
 interface QuickAddFormProps {
   month: string;
@@ -70,8 +69,7 @@ const MEMO_HINT: Record<EntryMode, string> = {
 const KEEP_OPEN_KEY = 'addEntry.keepOpen';
 
 // The new-entry form, in three modes. An expense: amount, category, account,
-// date and memo, with a category suggested from past entries and an optional
-// receipt photo to fill it in. Income: a bonus or other money in, into an
+// date and memo, with a category suggested from past entries. Income: a bonus or other money in, into an
 // account. Savings: money put aside, filed under a savings category.
 // Transfer: money moved from one account to another, which isn't spending.
 export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTransfer, onAccentChange, onDirtyChange, onRecorded }: QuickAddFormProps) {
@@ -98,7 +96,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
     () => allCategories.filter((c) => (c.kind === 'savings') === (mode === 'savings')),
     [allCategories, mode],
   );
-  const { graph, rememberMerchant } = useKnowledgeGraph();
+  const { graph } = useKnowledgeGraph();
   const { forMonth, expenses: allLoaded, limitFor, incomeCategories, incomeCategoryOf, incomeCategoryName } = useHouseholdData();
   const categoryStyle = useCategoryStyle();
   const notify = useToast();
@@ -117,102 +115,14 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
   const typedAmount = parseFloat(amount);
   /** The amount in denars, as it will be saved; NaN until an amount is typed. */
   const denars = currency === BASE_CURRENCY ? typedAmount : typedAmount * rate;
-  const [chosenId, setChosenId] = useState(initialCategoryId ?? ''); // the category tapped, or set from a receipt
+  const [chosenId, setChosenId] = useState(initialCategoryId ?? ''); // the category tapped
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(defaultDateForMonth(month));
   const [error, setError] = useState('');
-  const [scanning, setScanning] = useState(false);
-  const [scanNote, setScanNote] = useState('');
-  const [scannedMerchant, setScannedMerchant] = useState<string | null>(null);
-  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
-  const [serverStatus, setServerStatus] = useState<ReceiptServerStatus>('checking');
+  const [note, setNote] = useState('');
   const [pendingDuplicate, setPendingDuplicate] = useState<{ entry: NewEntry; match: Candidate } | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const dateBounds = monthDateBounds(month);
-
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    return () => {
-      window.removeEventListener('online', update);
-      window.removeEventListener('offline', update);
-    };
-  }, []);
-
-  async function refreshServerStatus() {
-    if (!receiptScanEnabled || !navigator.onLine) return;
-    setServerStatus('checking');
-    setServerStatus(await checkReceiptServer());
-  }
-
-  // Check the home PC on load, and again whenever the app comes back into view.
-  useEffect(() => {
-    refreshServerStatus();
-    const onVisible = () => { if (document.visibilityState === 'visible') refreshServerStatus(); };
-    document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('online', refreshServerStatus);
-    return () => {
-      document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('online', refreshServerStatus);
-    };
-  }, []);
-
-  function pickPicture() {
-    if (serverStatus !== 'ready') { refreshServerStatus(); return; }
-    warmReceiptModel();
-    fileInput.current?.click();
-  }
-
-  // Fills the form from a receipt photo. Nothing is saved until the user taps Record.
-  async function handlePicture(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-
-    setError('');
-    setScanNote('');
-    setScannedMerchant(null);
-    setScanning(true);
-    try {
-      const result = await scanReceipt(file, categories);
-      if (!result.amount) {
-        setError('Could not find a total on that picture. Enter it by hand.');
-        return;
-      }
-      setAmount(String(result.amount));
-      setCurrency(BASE_CURRENCY);
-      setScannedMerchant(result.merchant);
-
-      // How the household files this shop wins over the model's guess.
-      const filed = result.merchant && learner.suggest(result.merchant, { who: uid, amount: result.amount, paidAt: result.date === todayISO() ? new Date() : null }, known).pick;
-      const rememberedCat = filed ? getCategoryById(filed.categoryId) : undefined;
-      const scannedCategoryId = rememberedCat?.id ?? result.categoryId;
-      if (scannedCategoryId) setChosenId(scannedCategoryId);
-      const memo = [result.merchant, result.summary].filter(Boolean).join(': ');
-      if (memo) setDescription(memo.slice(0, 200));
-
-      const notes = ['Filled from receipt — check and record.'];
-      if (result.original) {
-        const { amount: orig, currency, rate } = result.original;
-        notes.push(`Converted from ${orig.toLocaleString('de-DE')} ${currency} at ${rate.toLocaleString('de-DE')} ${CURRENCY}.`);
-      }
-      if (result.date && result.date >= dateBounds.min && result.date <= dateBounds.max) {
-        setDate(result.date);
-      } else if (result.date) {
-        notes.push(`Receipt is dated ${result.date}, outside this month, so the date was left as is.`);
-      }
-      if (rememberedCat) notes.push(`${rememberedCat.name}, as you usually file ${result.merchant}.`);
-      if (!scannedCategoryId) notes.push('Pick a category.');
-      setScanNote(notes.join(' '));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not read the receipt.');
-      refreshServerStatus();
-    } finally {
-      setScanning(false);
-    }
-  }
 
   // A category suggested from how you file things: the memo's words, who is
   // entering, the amount, and for today's entries whether it's working hours.
@@ -243,14 +153,8 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
     return `This puts ${selectedCat.name} at ${formatMKD(projected)}, over its ${formatMKD(selectedLimit)} limit.`;
   })();
 
-  const receiptLabel = scanning ? 'Reading the receipt…'
-    : serverStatus === 'ready' ? 'Add from a receipt photo'
-    : serverStatus === 'checking' ? 'Checking the home PC…'
-    : serverStatus === 'not-ready' ? 'Receipt reader is starting. Tap to retry'
-    : 'Home PC is offline. Tap to retry';
-
   // Anything changed from how the form opened (a category picked up front doesn't count).
-  const isDirty = amount !== '' || chosenId !== (initialCategoryId ?? '') || description !== '' || date !== defaultDateForMonth(month) || !!scanNote || !!error;
+  const isDirty = amount !== '' || chosenId !== (initialCategoryId ?? '') || description !== '' || date !== defaultDateForMonth(month) || !!note || !!error;
   useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
 
   // Back to how the form opened, keeping a category picked up front.
@@ -261,8 +165,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
     setDescription('');
     setDate(defaultDateForMonth(month));
     setError('');
-    setScanNote('');
-    setScannedMerchant(null);
+    setNote('');
   }
 
   function finish() {
@@ -337,22 +240,14 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
     const { match } = pendingDuplicate;
     setPendingDuplicate(null);
     clearForm();
-    setScanNote(`Not added: it's already recorded from the bank statement (${formatMKD(match.expense.amount)} on ${formatDotDate(match.expense.date)}).`);
+    setNote(`Not added: it's already recorded from the bank statement (${formatMKD(match.expense.amount)} on ${formatDotDate(match.expense.date)}).`);
   }
 
   async function record(entry: NewEntry) {
     setPendingDuplicate(null);
     // A typed memo naming a known shop links the expense to it (new shops are
-    // only learned from receipts and imports, not from free-form memos).
-    let shopId: string | undefined = graph.resolve(entry.description)?.shop.id;
-
-    // Remember the category chosen for a scanned shop, so the next scan uses it.
-    if (scannedMerchant) {
-      const remembered = rememberMerchant(scannedMerchant, entry.categoryId, 'receipt');
-      shopId = remembered.shopId;
-      remembered.saved.catch((err) => console.error('Failed to remember category', err));
-      setScannedMerchant(null);
-    }
+    // only learned from bank imports, not from free-form memos).
+    const shopId: string | undefined = graph.resolve(entry.description)?.shop.id;
 
     // Optimistic: with offline persistence the write is durably queued in
     // IndexedDB immediately (the promise only resolves once the server acks,
@@ -507,29 +402,15 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
         </div>
 
 
-        {mode === 'expense' && receiptScanEnabled && online && (
-          <>
-            <input ref={fileInput} type="file" accept="image/*" onChange={handlePicture} className="hidden" />
-            <button
-              type="button" onClick={pickPicture} disabled={scanning || serverStatus === 'checking'}
-              className="flex w-full items-center gap-3 rounded-card bg-raised/50 px-4 py-3.5 text-left text-fg transition-colors hover:bg-raised disabled:cursor-wait disabled:opacity-60"
-            >
-              <Icon name="camera" className="size-5 text-fg-muted" />
-              <span className="flex-1 font-medium">{receiptLabel}</span>
-              <Icon name="plus" className="size-4 text-fg-muted" />
-            </button>
-          </>
-        )}
-
         {limitWarning && mode === 'expense' && <p className="text-sm text-danger">{limitWarning}</p>}
-        {scanNote && <p className="text-sm text-accent">{scanNote}</p>}
+        {note && <p className="text-sm text-accent">{note}</p>}
         {error && <p className="text-sm text-danger">{error}</p>}
 
         <div className="flex items-center gap-3 pt-1">
           <Switch checked={keepOpen} onChange={(v) => { setKeepOpen(v); localStorage.setItem(KEEP_OPEN_KEY, v ? '1' : '0'); }} label="Keep open" />
-          {isDirty && !scanning && <Button variant="ghost" onClick={clearForm} className="ml-auto">Clear</Button>}
+          {isDirty && <Button variant="ghost" onClick={clearForm} className="ml-auto">Clear</Button>}
           <Button
-            type="submit" size="lg" className={isDirty && !scanning ? 'flex-1' : 'ml-auto flex-1'}
+            type="submit" size="lg" className={isDirty ? 'flex-1' : 'ml-auto flex-1'}
             disabled={(mode === 'income' && !onAddIncome) || (mode === 'transfer' && (!onAddTransfer || accounts.length === 0))}
           >
             {SUBMIT_LABEL[mode]}

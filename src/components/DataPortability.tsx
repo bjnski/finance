@@ -1,12 +1,11 @@
 import { useRef, useState } from 'react';
-import { collection, deleteDoc, doc, getDocs, Timestamp } from 'firebase/firestore';
+import { deleteDoc, doc, getDocs, Timestamp } from 'firebase/firestore';
 import { ToolPage } from '@/components/layout/ToolPage';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
-import { firestore } from '@/db/firebase';
+import { householdCol } from '@/db/householdRef';
 import { commitInChunks } from '@/db/batch';
-import { HOUSEHOLD_ID } from '@/config/household';
 import { BACKUP_COLLECTIONS, BACKUP_VERSION, readBackup, restoredCollections, reviveTimestamps } from '@/db/backupFormat';
 import type { ExportData } from '@/db/types';
 import { todayISO } from '@/utils/format';
@@ -16,7 +15,7 @@ interface DataPortabilityProps {
   onRestored: () => void;
 }
 
-const col = (name: string) => collection(firestore, 'households', HOUSEHOLD_ID, name);
+const col = householdCol;
 
 // Download everything as one JSON file, or replace everything with one.
 export function DataPortability({ onRestored }: DataPortabilityProps) {

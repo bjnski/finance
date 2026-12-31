@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { addDoc, collection, deleteDoc, deleteField, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { firestore } from '@/db/firebase';
-import { HOUSEHOLD_ID } from '@/config/household';
+import { addDoc, deleteDoc, deleteField, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { householdCol } from '@/db/householdRef';
 import type { ScheduledItem } from '@/db/types';
 
-const scheduledCol = () => collection(firestore, 'households', HOUSEHOLD_ID, 'scheduled');
+const scheduledCol = () => householdCol('scheduled');
 
 /** What the form edits: everything but the id and the timestamp. */
 export type ScheduledInput = Omit<ScheduledItem, 'id' | 'createdAt'>;

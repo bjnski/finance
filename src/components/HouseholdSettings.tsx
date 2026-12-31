@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ToolPage } from '@/components/layout/ToolPage';
 import { LinkCode } from './LinkCode';
 import { Avatar } from '@/components/ui/Avatar';
@@ -6,22 +6,25 @@ import { Button, IconButton } from '@/components/ui/Button';
 import { inputClass } from '@/components/ui/field';
 import { useToast } from '@/components/ui/toastContext';
 import { useHouseholdData } from '@/context/householdDataContext';
-import { renameHousehold, saveMemberName } from '@/db/household';
-import { DEFAULT_HOUSEHOLD_NAME } from '@/config/household';
+import { householdName, renameHousehold, saveMemberName } from '@/db/household';
+import { DEFAULT_HOUSEHOLD_NAME, MAX_NAME_LENGTH } from '@/config/household';
+import type { HouseholdMembership } from '@/hooks/useHousehold';
+import type { Household } from '@/db/types';
 import { accountOfMember, householdPeople } from '@/utils/accounts';
 
 interface HouseholdSettingsProps {
   uid: string;
-  members: string[];
-  onAddMember: (memberUid: string) => Promise<void>;
+  membership: HouseholdMembership;
 }
 
 /** How much of a link code to show for a member who hasn't been named yet. */
 const CODE_TAIL = 6;
 
 // The household's name, its members by name with the account each pays from,
-// and adding a partner by link code.
-export function HouseholdSettings({ uid, members, onAddMember }: HouseholdSettingsProps) {
+// adding someone by link code, and switching to another household you're in.
+export function HouseholdSettings({ uid, membership }: HouseholdSettingsProps) {
+  const { households, current, choose, addMember } = membership;
+  const members = current.members;
   const { householdName, profiles, expenses, accounts } = useHouseholdData();
   const notify = useToast();
   const people = householdPeople(null, expenses, profiles);
@@ -55,13 +58,15 @@ export function HouseholdSettings({ uid, members, onAddMember }: HouseholdSettin
           </ul>
         </section>
 
-        <AddPartner members={members} onAddMember={onAddMember} />
+        <AddMember members={members} onAddMember={addMember} />
 
         <section className="space-y-2 border-t border-line pt-5">
           <h3 className="text-sm font-semibold text-fg">Your link code</h3>
-          <p className="text-xs text-fg-muted">Share this if your partner needs to add you instead.</p>
+          <p className="text-xs text-fg-muted">Share this when someone else needs to add you to their household.</p>
           <LinkCode code={uid} />
         </section>
+
+        {households.length > 1 && <OtherHouseholds households={households} currentId={current.id} onOpen={choose} />}
       </div>
     </ToolPage>
   );
@@ -120,7 +125,7 @@ function NameForm({ label, initial, placeholder, hint, autoFocus, onSave, onCanc
       <label className="block">
         <span className="mb-1.5 block text-sm font-semibold text-fg">{label}</span>
         <div className="flex gap-2">
-          <input value={value} onChange={(e) => setValue(e.target.value)} maxLength={60} placeholder={placeholder} autoFocus={autoFocus} className={inputClass} />
+          <input value={value} onChange={(e) => setValue(e.target.value)} maxLength={MAX_NAME_LENGTH} placeholder={placeholder} autoFocus={autoFocus} className={inputClass} />
           <Button type="submit" disabled={!changed}>Save</Button>
           {onCancel && <Button variant="ghost" onClick={onCancel}>Cancel</Button>}
         </div>
@@ -130,7 +135,7 @@ function NameForm({ label, initial, placeholder, hint, autoFocus, onSave, onCanc
   );
 }
 
-function AddPartner({ members, onAddMember }: { members: string[]; onAddMember: (memberUid: string) => Promise<void> }) {
+function AddMember({ members, onAddMember }: { members: string[]; onAddMember: (memberUid: string) => Promise<void> }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -138,7 +143,7 @@ function AddPartner({ members, onAddMember }: { members: string[]; onAddMember: 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = code.trim();
-    if (!trimmed) { setError('Paste your partner’s link code.'); return; }
+    if (!trimmed) { setError('Paste their link code.'); return; }
     if (members.includes(trimmed)) { setError('That person is already a member.'); return; }
     setError('');
     setBusy(true);
@@ -154,16 +159,48 @@ function AddPartner({ members, onAddMember }: { members: string[]; onAddMember: 
 
   return (
     <form onSubmit={handleAdd} className="space-y-2 border-t border-line pt-5">
-      <h3 className="text-sm font-semibold text-fg">Add your partner</h3>
+      <h3 className="text-sm font-semibold text-fg">Add a member</h3>
       <p className="text-xs text-fg-muted">
-        Ask your partner to sign in, copy the link code shown on their screen, and paste it here.
+        Ask them to sign in, copy the link code shown on their screen, and paste it here.
       </p>
       <input
         type="text" value={code} onChange={(e) => setCode(e.target.value)}
-        placeholder="Paste link code…" aria-label="Partner’s link code" className={inputClass}
+        placeholder="Paste link code…" aria-label="Their link code" className={inputClass}
       />
       {error && <p className="text-xs text-danger">{error}</p>}
       <Button type="submit" block disabled={busy}>{busy ? 'Adding…' : 'Add member'}</Button>
     </form>
+  );
+}
+
+/** Every household you're in, by name, with a way to open another. */
+function OtherHouseholds({ households, currentId, onOpen }: {
+  households: Household[];
+  currentId: string | undefined;
+  onOpen: (id: string) => void;
+}) {
+  const [names, setNames] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let live = true;
+    Promise.all(households.map(async (h) => [h.id!, await householdName(h.id!).catch(() => undefined)] as const))
+      .then((pairs) => { if (live) setNames(Object.fromEntries(pairs.map(([id, n]) => [id, n ?? DEFAULT_HOUSEHOLD_NAME]))); });
+    return () => { live = false; };
+  }, [households]);
+
+  return (
+    <section className="space-y-2 border-t border-line pt-5">
+      <h3 className="text-sm font-semibold text-fg">Your households</h3>
+      <ul className="divide-y divide-line">
+        {households.map((h) => (
+          <li key={h.id} className="flex items-center gap-3 py-2.5">
+            <Avatar name={names[h.id!] ?? '…'} />
+            <p className="min-w-0 flex-1 truncate font-medium text-fg">{names[h.id!] ?? '…'}</p>
+            {h.id === currentId
+              ? <span className="text-xs text-fg-muted">Open</span>
+              : <Button variant="secondary" size="sm" onClick={() => onOpen(h.id!)}>Switch</Button>}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
