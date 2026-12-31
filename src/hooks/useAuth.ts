@@ -75,35 +75,41 @@ export function useAuth() {
     });
   }, []);
 
-  async function signIn() {
+  // A full-page sign-in: for browsers that can't open a pop-up.
+  async function signInByRedirect() {
     try {
-      setAuthError(null);
-      // Try popup first — works on desktop Chrome/Safari and iOS Safari browser
+      localStorage.setItem(PENDING_KEY, 'true');
+      setPendingRedirect(true);
+      await signInWithRedirect(auth, new GoogleAuthProvider());
+    } catch (err) {
+      localStorage.removeItem(PENDING_KEY);
+      setPendingRedirect(false);
+      setAuthError(err instanceof Error ? err.message : 'Sign-in failed');
+    }
+  }
+
+  async function signIn() {
+    setAuthError(null);
+    // Some browsers can't open windows at all (an app's built-in browser, some
+    // home-screen apps): go straight to the full-page sign-in there.
+    if (typeof window.open !== 'function') {
+      await signInByRedirect();
+      return;
+    }
+    try {
+      // A pop-up keeps the page as it is; it works in desktop browsers and Safari.
       await signInWithPopup(auth, new GoogleAuthProvider());
     } catch (err) {
       const code = (err as { code?: string }).code;
-
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        // User dismissed the popup — not an error
+      // Closing the pop-up isn't an error.
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+      // A refused sign-in is final; anything else means the pop-up couldn't do
+      // its job (blocked, unsupported, or no window), so try the full page.
+      if (code === 'auth/user-disabled' || code === 'auth/unauthorized-domain') {
+        setAuthError(err instanceof Error ? err.message : 'Sign-in failed');
         return;
       }
-
-      if (code === 'auth/popup-blocked') {
-        // Browser blocked the popup — fall back to full-page redirect
-        // Works on desktop Firefox/Chrome; note iOS Safari may lose sessionStorage
-        try {
-          localStorage.setItem(PENDING_KEY, 'true');
-          setPendingRedirect(true);
-          await signInWithRedirect(auth, new GoogleAuthProvider());
-        } catch (redirectErr) {
-          localStorage.removeItem(PENDING_KEY);
-          setPendingRedirect(false);
-          setAuthError(redirectErr instanceof Error ? redirectErr.message : 'Sign-in failed');
-        }
-        return;
-      }
-
-      setAuthError(err instanceof Error ? err.message : 'Sign-in failed');
+      await signInByRedirect();
     }
   }
 
