@@ -57,7 +57,7 @@ export function MonthSetup({ month, onCreate }: { month: string; onCreate: (setu
     <div className="flex min-h-[60vh] items-center justify-center">
       <div className="w-full max-w-md rounded-card bg-surface p-7 sm:p-8">
         <div className="mb-6">
-          <h2 className="text-[19px] font-semibold text-fg">Set up {formatMonthLabel(month)}</h2>
+          <h2 className="text-heading font-semibold text-fg">Set up {formatMonthLabel(month)}</h2>
           <p className="mt-1 text-sm text-fg-muted">
             {accounts.length > 0
               ? 'Each of you, your pay this month, then how much to put aside together.'

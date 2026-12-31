@@ -60,7 +60,7 @@ export function AccountsView({ month, budget, actions }: {
   const monthName = formatMonthLabel(month).split(' ')[0];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Panel>
         <p className="text-sm text-fg-muted"><span className="font-medium text-fg">{selected.name}</span>, left of {monthName}’s money</p>
         <BigAmount amount={selected.left} className="mt-1" />

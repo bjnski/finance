@@ -22,8 +22,8 @@ function DayTooltip({ active, payload, running }: { active?: boolean; payload?: 
   return (
     <div style={chart.tooltip}>
       <p style={chart.tooltipLabel}>{running ? `Up to ${formatShortDate(d.date)}` : formatShortDate(d.date)}</p>
-      <p className="flex justify-between gap-6"><span className="text-fg-muted">Inflow</span><span className="fig font-semibold">{formatMKD(d.in)}</span></p>
-      <p className="flex justify-between gap-6"><span className="text-fg-muted">Outflow</span><span className="fig font-semibold">{formatMKD(d.out)}</span></p>
+      <p className="flex justify-between gap-4"><span className="text-fg-muted">Inflow</span><span className="fig font-semibold">{formatMKD(d.in)}</span></p>
+      <p className="flex justify-between gap-4"><span className="text-fg-muted">Outflow</span><span className="fig font-semibold">{formatMKD(d.out)}</span></p>
     </div>
   );
 }
@@ -46,7 +46,7 @@ export function DailyFlowChart({ days, mode }: { days: readonly DayFlow[]; mode:
       tick={({ x, y, payload }: { x: number; y: number; payload: { value: string } }) => {
         const isToday = payload.value === today;
         return (
-          <text x={x} y={y + 14} textAnchor="middle" fontSize={12} fill={color(isToday ? 'fg' : 'fg-muted')} fontWeight={isToday ? 600 : 400}>
+          <text x={x} y={y + 14} textAnchor="middle" fontSize="0.75rem" fill={color(isToday ? 'fg' : 'fg-muted')} fontWeight={isToday ? 600 : 400}>
             {formatShortDate(payload.value)}
           </text>
         );

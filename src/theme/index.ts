@@ -7,21 +7,21 @@ export { color, categoryColor, tint, type ColorToken } from './tokens';
 // SVG, whose presentation attributes accept CSS variables.
 export const chart = {
   tooltip: {
-    borderRadius: '12px',
+    borderRadius: 'var(--radius-control)',
     border: `1px solid ${color('line-strong')}`,
     background: color('raised'),
     boxShadow: 'var(--shadow-pop)',
-    fontSize: '13px',
-    padding: '8px 12px',
+    fontSize: 'var(--text-caption)',
+    padding: '0.5rem 0.75rem',
     color: color('fg'),
   } satisfies CSSProperties,
   tooltipLabel: { color: color('fg-muted'), marginBottom: 2 },
   tooltipItem: { color: color('fg'), padding: 0 },
-  axisTick: { fontSize: 12, fill: color('fg-muted') },
+  axisTick: { fontSize: '0.75rem', fill: color('fg-muted') },
   axisLine: { stroke: color('line-strong') },
   grid: { stroke: color('line'), strokeDasharray: '3 4' },
   cursor: { fill: color('raised') },
-  label: { fontSize: 12, fill: color('fg-muted') },
+  label: { fontSize: '0.75rem', fill: color('fg-muted') },
 };
 
 // How a figure stands: over a limit, ahead of pace, or fine.

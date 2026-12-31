@@ -13,7 +13,7 @@ export function SidebarSection({ title, aside, whenClosed, children }: {
   const [open, setOpen] = useState(false);
   const body = useId();
   return (
-    <section className="mt-6">
+    <section className="mt-4">
       <button
         type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={body}
         className="flex w-full items-center gap-1.5 rounded-control px-3 py-1.5 text-xs font-medium text-fg-muted hover:text-fg"

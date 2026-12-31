@@ -53,7 +53,7 @@ export function InShort({ month, inProgress, comparison, baseline, topShop, recu
     <Panel title="In short">
       <ul className="-my-1 divide-y divide-line">
         {lines.map((l) => (
-          <li key={l.key} className="flex gap-3 py-2.5 leading-relaxed">
+          <li key={l.key} className="flex gap-3 py-2 leading-relaxed">
             <span aria-hidden className={`mt-[0.55em] size-2 shrink-0 rounded-full ${l.tone === 'danger' ? 'bg-danger' : l.tone === 'success' ? 'bg-success' : 'bg-line-strong'}`} />
             <span className="text-fg-muted">{l.text}</span>
           </li>

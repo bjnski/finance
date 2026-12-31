@@ -52,8 +52,8 @@ export function TransactionsView({ month, budget, onAddEntry }: { month: string;
   const filtered = JSON.stringify(filter) !== JSON.stringify(NO_FILTER);
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Panel title="Cash flow" aside={formatMonthLabel(month)}>
           <BigAmount amount={net} />
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">

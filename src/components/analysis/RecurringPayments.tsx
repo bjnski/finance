@@ -29,8 +29,8 @@ export function RecurringPayments({ items, inProgress, categoryName }: {
                     {categoryName(r.categoryId)}, usually around the {ordinal(r.day)}
                   </p>
                 </div>
-                <span className="fig whitespace-nowrap text-[15px] font-semibold text-fg">{formatMKD(r.monthly)}</span>
-                <span className={`w-[4.5rem] shrink-0 rounded-full px-2 py-0.5 text-center text-[11px] font-medium ${
+                <span className="fig whitespace-nowrap text-body font-semibold text-fg">{formatMKD(r.monthly)}</span>
+                <span className={`w-[4.5rem] shrink-0 rounded-full px-2 py-0.5 text-center text-2xs font-medium ${
                   r.paidThisMonth ? 'bg-success/15 text-success' : inProgress ? 'bg-warning/15 text-warning' : 'bg-raised text-fg-muted'
                 }`}>
                   {r.paidThisMonth ? 'Paid ✓' : inProgress ? 'To come' : 'Not paid'}

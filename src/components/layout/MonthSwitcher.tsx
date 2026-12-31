@@ -15,22 +15,22 @@ export function MonthSwitcher({ month, onChange }: { month: string; onChange: (m
   useDismiss(box, close, open);
   const marked = useMemo(() => new Set(Object.keys(budgets)), [budgets]);
 
-  const step = 'inline-flex size-9 items-center justify-center rounded-full text-fg-muted hover:text-fg hover:bg-line-strong transition-colors';
+  const step = 'inline-flex size-7 items-center justify-center rounded-full text-fg-muted hover:text-fg hover:bg-line-strong transition-colors';
   return (
     <div ref={box} className="relative">
-      <div className="inline-flex h-10 items-center gap-0.5 rounded-full border border-line bg-surface p-0.5">
+      <div className="inline-flex h-8 items-center gap-0.5 rounded-full border border-line bg-surface p-0.5">
         <button type="button" onClick={() => onChange(prevMonth(month))} aria-label="Previous month" className={step}>
-          <Icon name="chevronLeft" className="size-4" />
+          <Icon name="chevronLeft" className="size-3.5" />
         </button>
         <button
           type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog"
-          className="inline-flex h-9 min-w-36 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold text-fg transition-colors hover:bg-line-strong"
+          className="inline-flex h-7 min-w-28 items-center justify-center gap-1 rounded-full px-2.5 text-caption font-semibold text-fg transition-colors hover:bg-line-strong"
         >
           {formatMonthLabel(month)}
-          <Icon name="chevronDown" className={`size-4 text-fg-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+          <Icon name="chevronDown" className={`size-3.5 text-fg-muted transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
         <button type="button" onClick={() => onChange(nextMonth(month))} aria-label="Next month" className={step}>
-          <Icon name="chevronRight" className="size-4" />
+          <Icon name="chevronRight" className="size-3.5" />
         </button>
       </div>
       {open && (

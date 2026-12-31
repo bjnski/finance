@@ -4,7 +4,7 @@ import { Icon } from './Icon';
 
 const SIZES = {
   sm: { box: 'size-8', icon: 'size-4' },
-  md: { box: 'size-10', icon: 'size-5' },
+  md: { box: 'size-9', icon: 'size-4.5' },
   lg: { box: 'size-14', icon: 'size-7' },
   xl: { box: 'size-24', icon: 'size-11' },
 };

@@ -34,7 +34,7 @@ export function BudgetsView({ month, budget, actions, onSelectCategory, onAddEnt
   const allowance = dailyAllowance(spendable - spent, progress);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Panel title="Total budget">
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <RemainingCircle
@@ -44,12 +44,12 @@ export function BudgetsView({ month, budget, actions, onSelectCategory, onAddEnt
           />
           <BudgetProgress month={month} spending={spending} spendable={spendable} />
         </div>
-        <div className="mt-6 border-t border-line pt-4">
+        <div className="mt-4 border-t border-line pt-4">
           <BudgetDetails budget={budget} totalSpent={spent} notSpendingTotal={sumAmounts(notSpending)} month={month} />
         </div>
       </Panel>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <IncomePanel month={month} budget={budget} actions={actions} />
         <SavingsPanel month={month} budget={budget} actions={actions} onRecordSavings={onAddEntry} />
       </div>

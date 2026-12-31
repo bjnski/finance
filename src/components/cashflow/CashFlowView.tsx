@@ -50,7 +50,7 @@ export function CashFlowView({ month, budget, onSelectCategory, onNavigate }: {
   const totalOut = outflows.reduce((s, e) => s + e.amount, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <CategoryFilterMenu
         expense={categories.map((c) => ({ id: c.id!, name: c.name }))} income={incomeCategories.map((c) => ({ id: c.id!, name: c.name }))}
         hiddenOut={hiddenOut} hiddenIn={hiddenIn}

@@ -34,7 +34,7 @@ export function HouseholdSettings({ uid, members, onAddMember }: HouseholdSettin
 
   return (
     <ToolPage title="Household" width="max-w-xl">
-      <div className="space-y-6 p-5 sm:p-6">
+      <div className="space-y-4 p-5 sm:p-5">
         <NameForm
           key={householdName} label="Household name" initial={householdName === DEFAULT_HOUSEHOLD_NAME ? '' : householdName}
           placeholder="e.g. Home" hint="Shown at the top of the sidebar."

@@ -25,14 +25,12 @@ export function PhoneHome({ month, budget, onNavigate, onOpenBudget }: {
   const flow = useCashFlow(month);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <BudgetRings month={month} budget={budget} spending={spending} onOpen={onOpenBudget} onOpenBudgets={() => onNavigate('budgets')} />
 
       <section>
         <FlowHeading shown={flow.shown} selected={flow.selected} onClear={() => flow.select(null)} stacked />
-        <button type="button" onClick={() => onNavigate('cashflow')} className="mt-1 text-sm text-fg-muted hover:text-fg">
-          Cash flow, {formatMonthLabel(flow.selected ?? month)} ›
-        </button>
+        <p className="mt-1 text-sm text-fg-muted">Cash flow, {formatMonthLabel(flow.selected ?? month)}</p>
         <div className="mt-4"><MonthsChart data={flow.data} month={month} selected={flow.selected} onSelect={flow.select} /></div>
       </section>
 

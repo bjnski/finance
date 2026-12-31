@@ -9,7 +9,7 @@ import { SignedAmount } from './SignedAmount';
 const accountName = (accounts: readonly Account[], id: string | undefined) => accounts.find((a) => a.id === id)?.name ?? SHARED_NAME;
 
 /** The same footprint as an entry row, for lists that mix them. */
-const ROW = 'flex w-full items-center gap-3 px-2 py-2.5';
+const ROW = 'flex w-full items-center gap-3 px-2 py-2';
 
 /** Income added on top of pay: its category as the title, then the date, what it was and where it went; the amount in green. */
 export function IncomeRow({ extra, accounts }: { extra: ExtraIncome; accounts: readonly Account[] }) {
@@ -38,8 +38,8 @@ export function TransferRow({ transfer, accounts }: { transfer: Transfer; accoun
   const detail = [formatShortDate(transfer.date), route, transfer.note].filter(Boolean).join(', ');
   return (
     <div className={ROW}>
-      <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-transfer/15 text-transfer">
-        <Icon name="transfer" className="size-5" />
+      <span aria-hidden className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-transfer/15 text-transfer">
+        <Icon name="transfer" className="size-4.5" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium text-fg">Transfer</span>

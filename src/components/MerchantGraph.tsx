@@ -146,7 +146,7 @@ export function MerchantGraph({ startOn = 'shops' }: MerchantGraphProps) {
         {view === 'past' ? (
           <PastEntries kg={kg} categories={categories} onBack={() => setView('shops')} />
         ) : (
-        <div className="space-y-5 p-5 sm:p-6">
+        <div className="space-y-5 p-5 sm:p-5">
           <div>
             <label htmlFor="kg-test" className={labelClass}>Test a bank description</label>
             <input

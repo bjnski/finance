@@ -87,7 +87,7 @@ export function DataPortability({ onRestored }: DataPortabilityProps) {
   return (
     <>
       <ToolPage title="Backup & restore" width="max-w-xl">
-        <div className="space-y-6 p-5 sm:p-6">
+        <div className="space-y-4 p-5 sm:p-5">
           <section className="space-y-2">
             <h3 className="text-sm font-semibold text-fg">Export</h3>
             <p className="text-xs text-fg-muted">Download all your data as a JSON file.</p>

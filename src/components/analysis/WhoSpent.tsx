@@ -32,7 +32,7 @@ function Row({ name, amount, total, max, muted }: { name: string; amount: number
       <div className="flex items-center justify-between mb-1">
         <span className={`text-sm ${muted ? 'text-fg-muted italic' : 'text-fg'}`}>{name}</span>
         <span className="whitespace-nowrap">
-          <span className={`fig text-[15px] font-semibold ${muted ? 'text-fg-muted' : 'text-fg'}`}>{formatMKD(amount)}</span>
+          <span className={`fig text-body font-semibold ${muted ? 'text-fg-muted' : 'text-fg'}`}>{formatMKD(amount)}</span>
           <span className="text-fg-muted ml-1.5 text-xs">{pct}%</span>
         </span>
       </div>

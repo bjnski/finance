@@ -43,7 +43,7 @@ export function RecentlyAdded({ recent, currentUid, seenThreshold }: RecentlyAdd
                         )}
                       </span>
                       {isNew && (
-                        <span className="shrink-0 rounded-full bg-danger/15 px-1.5 text-[11px] font-medium leading-[18px] text-danger">
+                        <span className="shrink-0 rounded-full bg-danger/15 px-1.5 text-2xs font-medium leading-4.5 text-danger">
                           New
                         </span>
                       )}

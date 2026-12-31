@@ -22,7 +22,7 @@ export function TransactionRow({ entry, showDate = false, onOpen }: { entry: Exp
   return (
     <button
       type="button" onClick={() => onOpen(entry)}
-      className={`flex w-full items-center gap-3 rounded-control px-2 py-2.5 text-left transition-colors hover:bg-raised ${TRANSACTION_COLUMNS} lg:items-center`}
+      className={`flex w-full items-center gap-3 rounded-control px-2 py-2 text-left transition-colors hover:bg-raised ${TRANSACTION_COLUMNS} lg:items-center`}
     >
       <span className="flex min-w-0 flex-1 items-center gap-3">
         <CategoryIcon name={category} />

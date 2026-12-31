@@ -50,14 +50,14 @@ export function DataCheck({ onNavigate }: { onNavigate: (view: View) => void }) 
           <div className="py-16 flex justify-center"><Spinner /></div>
         ) : (
           <div className="space-y-4 px-5 py-5 sm:px-6">
-            <p className="text-[15px] text-fg-muted">
+            <p className="text-body text-fg-muted">
               Checked <span className="fig text-fg">{c.entries}</span> entries.{' '}
               {issues === 0 ? 'Nothing needs fixing.' : <>{issues} {issues === 1 ? 'thing' : 'things'} to look at below; nothing changes until you press a button.</>}
             </p>
 
             <Section title="Linked to shops" count={c.recognised + unknownMemos.length} good={c.recognised === 0 && unknownMemos.length === 0}>
               <div className="flex items-baseline justify-between gap-3">
-                <span className="fig text-[32px] font-semibold leading-none text-fg">{linkedPct}%</span>
+                <span className="fig text-figure font-semibold leading-none text-fg">{linkedPct}%</span>
                 <span className="text-sm text-fg-muted text-right">{c.linked} of {c.entries} entries have a shop</span>
               </div>
               <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-raised">
@@ -91,7 +91,7 @@ export function DataCheck({ onNavigate }: { onNavigate: (view: View) => void }) 
             <Section title="Possible double entries" count={duplicates.length} good={duplicates.length === 0} empty="No entry looks entered twice.">
               <ul>
                 {duplicates.map((p) => (
-                  <li key={`${p.keep.id}-${p.extra.id}`} className="border-b border-line py-2.5 last:border-b-0">
+                  <li key={`${p.keep.id}-${p.extra.id}`} className="border-b border-line py-2 last:border-b-0">
                     <Row
                       text={<>
                         <span className="text-fg">{p.extra.description || categoryName(p.extra.categoryId)}</span>, <span className="fig text-fg">{formatMKD(p.extra.amount)}</span>{' '}
@@ -113,7 +113,7 @@ export function DataCheck({ onNavigate }: { onNavigate: (view: View) => void }) 
               <p className="text-sm text-fg-muted">Entries filed differently from almost everything else at the same shop. Some are on purpose, like a gift bought at the supermarket.</p>
               <ul className="mt-1">
                 {misfiled.map((m) => (
-                  <li key={m.expense.id} className="border-b border-line py-2.5 last:border-b-0">
+                  <li key={m.expense.id} className="border-b border-line py-2 last:border-b-0">
                     <Row
                       text={<>
                         <span className="text-fg">{m.expense.description}</span>, <span className="fig text-fg">{formatMKD(m.expense.amount)}</span> on {formatShortDate(m.expense.date)}
@@ -152,7 +152,7 @@ export function DataCheck({ onNavigate }: { onNavigate: (view: View) => void }) 
                 {limits.map((l) => {
                   const suggested = roundLimit(l.average);
                   return (
-                    <li key={l.categoryId} className="border-b border-line py-2.5 last:border-b-0">
+                    <li key={l.categoryId} className="border-b border-line py-2 last:border-b-0">
                       <Row
                         text={<>
                           <span className="text-fg">{categoryName(l.categoryId)}</span>: usually <span className="fig text-fg">{formatMKD(l.average)}</span>, limit <span className="fig text-fg">{formatMKD(l.limit)}</span>
@@ -214,10 +214,10 @@ function Section({ title, count, good, empty, children }: { title: string; count
   return (
     <section className="rounded-card bg-raised/40 p-4 sm:p-5">
       <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h3 className="text-[17px] font-semibold text-fg">{title}</h3>
+        <h3 className="text-lead font-semibold text-fg">{title}</h3>
         {good
-          ? <span className="inline-flex items-center gap-1 text-[13px] text-success"><Icon name="check" className="size-3.5" /> All good</span>
-          : count > 0 && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[12px] font-medium text-warning">{count} to check</span>}
+          ? <span className="inline-flex items-center gap-1 text-caption text-success"><Icon name="check" className="size-3.5" /> All good</span>
+          : count > 0 && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">{count} to check</span>}
       </div>
       {good && empty ? <p className="text-sm text-fg-muted">{empty}</p> : children}
     </section>

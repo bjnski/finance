@@ -52,6 +52,9 @@ const SUB_SCREENS: ScreenItem[] = [
   { view: 'matchPast', label: 'Match past entries', icon: 'shops', usesMonth: false, parent: 'shops' },
 ];
 
+/** Reached from another screen on a wide screen, but listed in the phone's "More" (the phone's home doesn't link to them). */
+export const PHONE_MORE_EXTRAS: View[] = ['cashflow'];
+
 /** The phone's bottom bar, before "More"; everything else is in "More". */
 // On a phone the home screen lists the month's entries, so Transactions sits in More.
 export const PHONE_TABS: View[] = ['overview', 'accounts', 'analysis', 'budgets'];

@@ -7,25 +7,25 @@ const base = 'rounded-control bg-raised text-fg border border-transparent transi
 export const inputClass = `h-10 w-full px-3 text-sm ${base}`;
 
 /** A compact input, for inline edits in tables and lists. */
-export const inputSmClass = `h-8 w-full px-2.5 text-[13px] ${base}`;
+export const inputSmClass = `h-8 w-full px-2.5 text-caption ${base}`;
 
 /** A native select. */
 export const selectClass = `h-10 px-3 pr-8 text-sm ${base}`;
 
 /** A compact native select. */
-export const selectSmClass = `h-8 px-2 text-[13px] ${base}`;
+export const selectSmClass = `h-8 px-2 text-caption ${base}`;
 
 /** A multi-line text box. */
 export const textareaClass = `min-h-24 w-full resize-y px-3 py-2.5 text-sm ${base}`;
 
 /** A borderless note box inside an entry form's card; the card around it gives the background. */
-export const noteAreaClass = 'w-full resize-none rounded-control bg-transparent px-3 py-2.5 text-[15px] text-fg placeholder:text-fg-muted focus:outline-hidden';
+export const noteAreaClass = 'w-full resize-none rounded-control bg-transparent px-3 py-2.5 text-body text-fg placeholder:text-fg-muted focus:outline-hidden';
 
 /** A description written as a row of an entry form's card, lined up with the rows' labels. */
-export const memoRowClass = 'block w-full resize-none bg-transparent py-3 text-[15px] text-fg placeholder:text-fg-muted focus:outline-hidden';
+export const memoRowClass = 'block w-full resize-none bg-transparent py-3 text-body text-fg placeholder:text-fg-muted focus:outline-hidden';
 
 /** The large amount field at the top of an entry form. */
-export const amountInputClass = 'fig w-full bg-transparent text-[44px] font-semibold leading-none text-fg focus:outline-hidden';
+export const amountInputClass = 'fig w-full bg-transparent text-entry font-semibold leading-none text-fg focus:outline-hidden';
 
 /** A label above a field. */
 export const labelClass = 'mb-1 block text-xs font-medium text-fg-muted';

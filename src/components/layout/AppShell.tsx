@@ -42,10 +42,10 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
 
       <div className="lg:pl-[calc(var(--spacing-sidebar)+1.5rem)]">
         <header className="sticky top-0 z-30 bg-canvas/85 backdrop-blur-md safe-top">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-3 pb-3 sm:px-6 lg:h-20 lg:flex-nowrap lg:py-0">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3 pb-2 sm:px-6 lg:h-16 lg:flex-nowrap lg:py-0">
             <div className="flex flex-1 items-center gap-2.5">
-              <BrandMark className="size-8 text-[17px] lg:hidden" />
-              <h1 className="flex min-w-0 items-center gap-2 text-[26px] font-bold tracking-[-0.02em] lg:text-[30px]">
+              <BrandMark className="size-8 text-lead lg:hidden" />
+              <h1 className="flex min-w-0 items-center gap-2 text-headline font-bold tracking-[-0.02em] lg:text-2xl">
                 {parent && (
                   <>
                     <button type="button" onClick={() => onNavigate(parent.view)} className="truncate text-fg-muted transition-colors hover:text-fg">

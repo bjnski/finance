@@ -9,7 +9,7 @@ export function MonthSchedule({ summary, title }: { summary: ScheduleSummary; ti
   return (
     <div>
       <h2 className="section-title">{title}</h2>
-      <p className={`fig mt-2 text-[34px] font-bold leading-none tracking-[-0.02em] ${net < 0 ? 'text-danger' : 'text-fg'}`}>
+      <p className={`fig mt-2 text-figure font-bold leading-none tracking-[-0.02em] ${net < 0 ? 'text-danger' : 'text-fg'}`}>
         {net < 0 ? '−' : ''}{formatNumber(Math.abs(net))}<span className="ml-1.5 text-base font-semibold text-fg-muted">{CURRENCY}</span>
       </p>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">

@@ -33,7 +33,7 @@ type Decision = 'link' | 'add' | 'skip';
 const select = `${selectSmClass} max-w-42`;
 // A tappable choice that stays lit while picked.
 const choice = (picked: boolean, size: 'sm' | 'md' = 'md') =>
-  `${size === 'sm' ? 'h-8 px-3 text-[13px]' : 'h-9 px-3.5 text-sm'} rounded-full font-medium transition-colors ${
+  `${size === 'sm' ? 'h-8 px-3 text-caption' : 'h-9 px-3.5 text-sm'} rounded-full font-medium transition-colors ${
     picked ? 'bg-accent text-on-accent' : 'bg-raised text-fg hover:bg-line-strong'
   }`;
 const OWNER_KEY = 'finance.statementOwner';
@@ -282,10 +282,10 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
   return (
     <>
       <ToolPage title="Import bank statement" width="max-w-4xl">
-        <div className="px-5 sm:px-6 py-5 space-y-6">
+        <div className="px-5 sm:px-6 py-5 space-y-4">
           {(phase === 'pick' || phase === 'reading') && (
             <div className="space-y-4">
-              <p className="text-[15px] text-fg leading-relaxed">
+              <p className="text-body text-fg leading-relaxed">
                 Choose the statement PDF from e-banking. It’s read on this device and never uploaded. Payments you’ve already entered
                 are recognised and linked, the rest get a category from how you file your own entries, and you see everything on one
                 screen before anything is saved.
@@ -311,7 +311,7 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
               <input ref={fileInput} type="file" accept="application/pdf,.pdf" onChange={handleFile} className="hidden" />
               <button
                 onClick={() => fileInput.current?.click()} disabled={phase === 'reading'}
-                className="flex h-28 w-full flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-line-strong text-[15px] font-medium text-accent transition-colors hover:bg-raised disabled:cursor-wait disabled:opacity-60"
+                className="flex h-28 w-full flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-line-strong text-body font-medium text-accent transition-colors hover:bg-raised disabled:cursor-wait disabled:opacity-60"
               >
                 <Icon name="import" className="size-6" />
                 {phase === 'reading' ? 'Reading the statement…' : 'Choose statement PDF'}
@@ -324,7 +324,7 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
             <>
               <section className="rounded-card bg-raised p-4 sm:p-5">
                 <p className="text-sm text-fg-muted">{results.length} outgoing payments, {span}</p>
-                <ul className="mt-2 space-y-1.5 text-[15px] text-fg">
+                <ul className="mt-2 space-y-1.5 text-body text-fg">
                   <SummaryLine mark="✓" tone="text-success"><b className="fig text-lg font-semibold">{entered.length + decidedLink.length}</b> already in the app{newLinks ? `, ${newLinks} linked now` : ''}</SummaryLine>
                   <SummaryLine mark="+" tone="text-accent">
                     <b className="fig text-lg font-semibold">{toAdd.length}</b> to add
@@ -408,7 +408,7 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
                   const e = r.match!.expense;
                   const differs = Math.round(r.row.amount) !== e.amount;
                   return (
-                    <div key={r.row.id} className="border-b border-line py-2.5 last:border-b-0">
+                    <div key={r.row.id} className="border-b border-line py-2 last:border-b-0">
                       <BankLine row={r.row} />
                       <p className="mt-0.5 text-xs text-fg-muted truncate">
                         = {formatMKD(e.amount)} on {formatDate(e.date)}{e.description ? `, ${e.description}` : ''}
@@ -462,7 +462,7 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
 
           {phase === 'done' && (
             <div className="space-y-4">
-              <p className="text-[15px] text-fg">{summary}</p>
+              <p className="text-body text-fg">{summary}</p>
               <p className="text-sm text-fg-muted">Anything off can be fixed in Transactions, or found with the Data check.</p>
               <Button size="lg" onClick={onDone}>See the entries</Button>
             </div>
@@ -497,8 +497,8 @@ function Section({ title, note, children, collapsed = false }: { title: string; 
     <section>
       <button onClick={() => setOpen(!open)} className="w-full flex items-baseline gap-2 border-b border-line-strong pb-2 text-left" aria-expanded={open}>
         <Icon name={open ? 'chevronDown' : 'chevronRight'} className="size-3.5 self-center text-accent" />
-        <span className="text-[17px] font-semibold text-fg">{title}</span>
-        {note && <span className="ml-auto text-[13px] text-fg-muted">{note}</span>}
+        <span className="text-lead font-semibold text-fg">{title}</span>
+        {note && <span className="ml-auto text-caption text-fg-muted">{note}</span>}
       </button>
       {open && <div className="pt-1">{children}</div>}
     </section>
@@ -526,7 +526,7 @@ function AddRow({ result, tag, checked, onCheck, children }: {
   children?: ReactNode;
 }) {
   return (
-    <div className={`border-b border-line py-2.5 last:border-b-0 ${checked ? '' : 'opacity-55'}`}>
+    <div className={`border-b border-line py-2 last:border-b-0 ${checked ? '' : 'opacity-55'}`}>
       <div className="flex items-start gap-2.5">
         <input type="checkbox" className="mt-1" checked={checked} onChange={onCheck} aria-label="Add this payment" />
         <div className="flex-1 min-w-0">

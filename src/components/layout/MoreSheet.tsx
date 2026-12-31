@@ -1,4 +1,4 @@
-import { MAIN, PHONE_TABS, SETTINGS, TOOLS, type ScreenItem, type View } from '@/navigation';
+import { MAIN, PHONE_MORE_EXTRAS, PHONE_TABS, SETTINGS, TOOLS, screenOf, type ScreenItem, type View } from '@/navigation';
 import { Modal } from '@/components/Modal';
 import { NavRow } from './NavRow';
 
@@ -22,7 +22,9 @@ export function MoreSheet({ view, onNavigate, onClose, userName, onSignOut, amou
   return (
     <Modal title="More" onClose={onClose} maxWidth="max-w-md">
       <div className="space-y-3 px-4 pb-5">
-        <div className={group}>{MAIN.filter((s) => !PHONE_TABS.includes(s.view)).map(row)}</div>
+        <div className={group}>
+          {[...MAIN.filter((s) => !PHONE_TABS.includes(s.view)), ...PHONE_MORE_EXTRAS.map(screenOf)].map(row)}
+        </div>
         <div className={group}>{TOOLS.map(row)}</div>
         <div className={group}>
           {SETTINGS.map(row)}

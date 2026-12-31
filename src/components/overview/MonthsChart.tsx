@@ -24,8 +24,8 @@ function FlowTooltip({ active, payload }: { active?: boolean; payload?: { payloa
   return (
     <div style={chart.tooltip}>
       <p style={chart.tooltipLabel}>{formatMonthLabel(d.month)}</p>
-      <p className="flex justify-between gap-6"><span className="text-fg-muted">In</span><span className="fig font-semibold">{formatMKD(d.in)}</span></p>
-      <p className="flex justify-between gap-6"><span className="text-fg-muted">Spent</span><span className="fig font-semibold">{formatMKD(d.out)}</span></p>
+      <p className="flex justify-between gap-4"><span className="text-fg-muted">In</span><span className="fig font-semibold">{formatMKD(d.in)}</span></p>
+      <p className="flex justify-between gap-4"><span className="text-fg-muted">Spent</span><span className="fig font-semibold">{formatMKD(d.out)}</span></p>
     </div>
   );
 }
@@ -57,7 +57,7 @@ export function MonthsChart({ data, month, selected, onSelect }: {
             tick={({ x, y, payload }: { x: number; y: number; payload: { value: string } }) => {
               const strong = payload.value === (selected ?? month);
               return (
-                <text x={x} y={y + 14} textAnchor="middle" fontSize={12} fill={color(strong ? 'fg' : 'fg-muted')} fontWeight={strong ? 600 : 400}>
+                <text x={x} y={y + 14} textAnchor="middle" fontSize="0.75rem" fill={color(strong ? 'fg' : 'fg-muted')} fontWeight={strong ? 600 : 400}>
                   {formatMonthShort(payload.value)}
                 </text>
               );

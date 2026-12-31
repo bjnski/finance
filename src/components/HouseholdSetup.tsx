@@ -32,7 +32,7 @@ export function HouseholdSetup({ uid, status, onCreate, onSignOut }: HouseholdSe
       <div className="w-full max-w-md rounded-card bg-surface p-7 shadow-pop sm:p-8">
         {status === 'none' ? (
           <>
-            <h2 className="text-[19px] font-semibold text-fg">Set up your shared household</h2>
+            <h2 className="text-heading font-semibold text-fg">Set up your shared household</h2>
             <p className="mb-6 mt-1 text-sm text-fg-muted">
               This creates one shared space for your finances and copies your existing data into it.
               Your partner can then be added so you both see the same budgets and expenses.
@@ -45,7 +45,7 @@ export function HouseholdSetup({ uid, status, onCreate, onSignOut }: HouseholdSe
           </>
         ) : (
           <>
-            <h2 className="text-[19px] font-semibold text-fg">Ask your partner to add you</h2>
+            <h2 className="text-heading font-semibold text-fg">Ask your partner to add you</h2>
             <p className="mb-5 mt-1 text-sm text-fg-muted">
               The shared household already exists. Send this link code to your partner and ask them
               to add you from their <strong className="text-fg">Household</strong> screen.
@@ -56,7 +56,7 @@ export function HouseholdSetup({ uid, status, onCreate, onSignOut }: HouseholdSe
           </>
         )}
 
-        <Button variant="ghost" size="sm" onClick={onSignOut} className="-ml-3 mt-6">Sign out</Button>
+        <Button variant="ghost" size="sm" onClick={onSignOut} className="-ml-3 mt-4">Sign out</Button>
       </div>
     </div>
   );

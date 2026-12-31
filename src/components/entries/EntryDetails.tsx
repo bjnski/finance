@@ -142,7 +142,7 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
           <div className="divide-y divide-line rounded-card bg-raised/50 px-4">
             <label className="flex items-center gap-2 py-4">
               <span className="sr-only">Amount in denars</span>
-              <span aria-hidden className="text-[40px] font-semibold leading-none text-fg">−</span>
+              <span aria-hidden className="text-display font-semibold leading-none text-fg">−</span>
               <input
                 type="number" inputMode="decimal" min="1" step="1" value={amount}
                 onChange={(e) => setAmount(e.target.value)} onBlur={saveAmount}

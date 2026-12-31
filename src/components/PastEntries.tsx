@@ -80,7 +80,7 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
   if (loading || kg.loading) return <div className="p-5 text-sm text-fg-muted">Loading every month…</div>;
 
   return (
-    <div className="space-y-6 p-5 sm:p-6">
+    <div className="space-y-4 p-5 sm:p-5">
       <div className="space-y-2">
         <Button size="sm" variant="secondary" icon="chevronLeft" onClick={onBack}>Shops</Button>
         <p className="text-sm text-fg">
@@ -98,7 +98,7 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
 
       <section>
         <div className="mb-1 flex items-baseline gap-2 border-b border-line-strong pb-2">
-          <h3 className="text-[15px] font-semibold text-fg">Memo matches a shop</h3>
+          <h3 className="text-body font-semibold text-fg">Memo matches a shop</h3>
           <span className="eyebrow">link them</span>
         </div>
         {result.matched.length === 0 ? (
@@ -129,7 +129,7 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
 
       <section>
         <div className="mb-2 flex flex-wrap items-baseline gap-2 border-b border-line-strong pb-2">
-          <h3 className="text-[15px] font-semibold text-fg">Memos no shop knows</h3>
+          <h3 className="text-body font-semibold text-fg">Memos no shop knows</h3>
           <span className="eyebrow">teach the graph</span>
         </div>
         <p className="text-xs text-fg-muted mb-2">
@@ -180,7 +180,7 @@ function MatchedRow({ group, chainLabel, catName, movable, included, onInclude, 
   const from = countBy(movable.map((e) => catName(e.categoryId) ?? 'deleted category'));
 
   return (
-    <li className={`py-2.5 ${included ? '' : 'opacity-50'}`}>
+    <li className={`py-2 ${included ? '' : 'opacity-50'}`}>
       <div className="flex items-start gap-2">
         <input type="checkbox" checked={included} onChange={onInclude} className="mt-1" aria-label={`Link ${group.shop.label}`} />
         <button onClick={onExpand} className="flex-1 min-w-0 text-left" aria-expanded={expanded}>

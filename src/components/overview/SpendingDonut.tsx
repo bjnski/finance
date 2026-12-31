@@ -40,7 +40,7 @@ export function SpendingDonut({ month, spending, previousTotal, categoryName, on
       {total === 0 ? (
         <p className="text-sm text-fg-muted">Nothing spent yet this month. New entries show up here by category.</p>
       ) : (
-        <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
           <div data-own-click className="relative shrink-0" style={{ width: SIZE, height: SIZE }}>
             <PieChart width={SIZE} height={SIZE}>
               <Pie

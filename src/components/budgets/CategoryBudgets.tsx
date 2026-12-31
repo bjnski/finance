@@ -130,7 +130,7 @@ function BudgetRow({ row: r, days, pace, onSelect, onEdit }: {
     : null;
 
   return (
-    <li className="rounded-control px-2 py-2.5 transition-colors hover:bg-raised/60">
+    <li className="rounded-control px-2 py-2 transition-colors hover:bg-raised/60">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_6rem_5rem_8rem]">
         <button type="button" onClick={() => onSelect(r.id)} className="flex min-w-0 items-center gap-3 text-left">
           <CategoryIcon name={r.name} />
@@ -147,7 +147,7 @@ function BudgetRow({ row: r, days, pace, onSelect, onEdit }: {
           {r.category ? (
             r.limit ? (
               <button type="button" onClick={() => onEdit(r.category!)} className="group inline-flex items-baseline gap-1.5 text-sm" aria-label={`Change the ${r.name} limit`}>
-                {r.percent !== undefined && <span className="rounded-md bg-raised px-1.5 text-[11px] font-semibold text-fg-muted">{r.percent}%</span>}
+                {r.percent !== undefined && <span className="rounded-md bg-raised px-1.5 text-2xs font-semibold text-fg-muted">{r.percent}%</span>}
                 <span className="fig font-semibold text-fg group-hover:text-accent">{formatNumber(r.limit)}</span>
               </button>
             ) : (

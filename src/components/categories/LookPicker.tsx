@@ -33,7 +33,7 @@ export function LookPicker({ name, look, onChange }: { name: string; look: Look;
             type="button" role="radio" aria-checked={look.colorSlot === undefined}
             aria-label={`Auto (${CATEGORY_COLOR_NAMES[autoSlot].toLowerCase()})`} title="Auto"
             onClick={() => onChange({ ...look, colorSlot: undefined })}
-            className={`${choiceClass(look.colorSlot === undefined)} size-7 text-[10px] font-semibold text-canvas`}
+            className={`${choiceClass(look.colorSlot === undefined)} size-7 text-3xs font-semibold text-canvas`}
             style={{ backgroundColor: categoryColor(autoSlot) }}
           >
             A
@@ -69,7 +69,7 @@ export function LookPicker({ name, look, onChange }: { name: string; look: Look;
               className={`${choiceClass(look.icon === choice)} size-9`}
               style={{ color, backgroundColor: tint(color, look.icon === choice ? 24 : 10) }}
             >
-              <Icon name={choice} className="size-[18px]" />
+              <Icon name={choice} className="size-4.5" />
             </button>
           ))}
         </div>

@@ -1,4 +1,4 @@
-import { PHONE_TABS, isOnScreen, screenOf, type View } from '@/navigation';
+import { PHONE_MORE_EXTRAS, PHONE_TABS, isOnScreen, screenOf, type View } from '@/navigation';
 import { Icon, type IconName } from '@/components/ui/Icon';
 
 // The phone's floating tab bar: the main screens, and More for the rest.
@@ -8,6 +8,8 @@ export function BottomNav({ view, onNavigate, onMore }: {
   onMore: () => void;
 }) {
   const inMore = !PHONE_TABS.includes(view);
+  // A screen opened from More lights up More, not the tab it hangs off on wide screens.
+  const fromMore = PHONE_MORE_EXTRAS.includes(view);
   return (
     <nav
       aria-label="Screens"
@@ -15,7 +17,7 @@ export function BottomNav({ view, onNavigate, onMore }: {
     >
       {PHONE_TABS.map((v) => {
         const s = screenOf(v);
-        return <Tab key={v} icon={s.icon} label={s.phoneLabel ?? s.label} active={isOnScreen(view, v)} onClick={() => onNavigate(v)} />;
+        return <Tab key={v} icon={s.icon} label={s.phoneLabel ?? s.label} active={!fromMore && isOnScreen(view, v)} onClick={() => onNavigate(v)} />;
       })}
       <Tab icon="more" label="More" active={inMore} onClick={onMore} />
     </nav>
@@ -30,11 +32,11 @@ function Tab({ icon, label, active = false, onClick }: {
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium transition-colors ${
+      className={`relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-2xs font-medium transition-colors ${
         active ? 'bg-raised text-accent' : 'text-fg-muted hover:text-fg'
       }`}
     >
-      <Icon name={icon} className="size-[22px]" strokeWidth={active ? 2.2 : 1.9} />
+      <Icon name={icon} className="size-5.5" strokeWidth={active ? 2.2 : 1.9} />
       {label}
     </button>
   );

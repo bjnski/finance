@@ -10,17 +10,17 @@ export function LoginScreen({ onSignIn, error }: LoginScreenProps) {
     <div className="flex min-h-screen items-center justify-center bg-canvas p-4 font-sans">
       <div className="w-full max-w-sm">
         <div className="rounded-card bg-surface px-7 pb-7 pt-8 shadow-pop">
-          <div className="flex size-11 items-center justify-center rounded-control bg-accent text-[22px] font-semibold leading-none text-on-accent" aria-hidden>
+          <div className="flex size-11 items-center justify-center rounded-control bg-accent text-headline font-semibold leading-none text-on-accent" aria-hidden>
             д
           </div>
-          <h1 className="mt-6 text-[30px] font-semibold leading-tight tracking-[-0.02em] text-fg">Our budget</h1>
-          <p className="mt-2 text-[15px] leading-relaxed text-fg-muted">
+          <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.02em] text-fg">Our budget</h1>
+          <p className="mt-2 text-body leading-relaxed text-fg-muted">
             One budget for the two of you: income, spending and savings, in denars and always in sync.
           </p>
 
           <button
             onClick={onSignIn}
-            className="mt-7 flex h-12 w-full items-center justify-center gap-3 rounded-control bg-raised px-4 text-[15px] font-medium text-fg transition-colors hover:bg-line-strong"
+            className="mt-7 flex h-12 w-full items-center justify-center gap-3 rounded-control bg-raised px-4 text-body font-medium text-fg transition-colors hover:bg-line-strong"
           >
             <GoogleLogo />
             Continue with Google

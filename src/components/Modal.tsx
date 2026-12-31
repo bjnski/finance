@@ -82,7 +82,7 @@ export function Modal({
         <div aria-hidden className="sm:hidden mx-auto mt-2 h-1 w-10 rounded-full bg-line-strong" />
         <div className="flex items-center gap-3 px-5 sm:px-6 pt-3 sm:pt-5 pb-3">
           {leading}
-          <h2 id={titleId} className={hideTitle ? 'sr-only' : 'min-w-0 flex-1 truncate text-[19px] font-semibold leading-tight text-fg'}>{title}</h2>
+          <h2 id={titleId} className={hideTitle ? 'sr-only' : 'min-w-0 flex-1 truncate text-heading font-semibold leading-tight text-fg'}>{title}</h2>
           {hideTitle && <span className="flex-1" />}
           {actions}
           <IconButton icon="close" label="Close" tone="raised" onClick={onClose} className="size-9" />

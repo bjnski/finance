@@ -10,7 +10,7 @@ export function Button({ variant, size, block, icon, className = '', type = 'but
 }) {
   return (
     <button type={type} className={`${buttonClass({ variant, size, block })} ${className}`} {...rest}>
-      {icon && <Icon name={icon} className={size === 'sm' ? 'size-4' : 'size-[18px]'} />}
+      {icon && <Icon name={icon} className={size === 'sm' ? 'size-4' : 'size-4.5'} />}
       {children}
     </button>
   );

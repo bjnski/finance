@@ -22,7 +22,7 @@
 
   body {
     @apply bg-canvas text-fg font-sans;
-    font-size: 15px;
+    font-size: var(--text-body);
     line-height: 1.45;
     /* Money is columnar data: keep digits a fixed width so amounts line up. */
     font-variant-numeric: tabular-nums lining-nums;
@@ -65,12 +65,12 @@
 
 /* A small secondary label. */
 @utility eyebrow {
-  @apply text-[13px] leading-snug text-fg-muted;
+  @apply text-caption leading-snug text-fg-muted;
 }
 
 /* A card or screen section heading. */
 @utility section-title {
-  @apply text-[17px] font-semibold leading-tight tracking-[-0.01em] text-fg;
+  @apply text-body font-semibold leading-tight tracking-[-0.01em] text-fg;
 }
 
 /* Figures: tabular so columns of amounts line up, slightly tightened. */

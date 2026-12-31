@@ -39,13 +39,13 @@ export function Panel({ title, subtitle, aside, children, className = '', bare =
     </button>
   );
   const header = (title || aside || more) && (
-    <div className={`flex items-baseline justify-between gap-3 ${bare ? 'px-1 mb-3' : 'mb-4'}`}>
+    <div className={`flex items-baseline justify-between gap-3 ${bare ? 'px-1 mb-2' : 'mb-3'}`}>
       <div className="flex min-w-0 items-baseline gap-2">
         {title && <h2 className="section-title">{title}</h2>}
         {subtitle && <span className="truncate text-sm text-fg-muted">{subtitle}</span>}
       </div>
       {(aside || more) && (
-        <div className="flex shrink-0 items-baseline gap-3 text-right text-[13px] text-fg-muted">{aside}{more}</div>
+        <div className="flex shrink-0 items-baseline gap-3 text-right text-caption text-fg-muted">{aside}{more}</div>
       )}
     </div>
   );
@@ -62,7 +62,7 @@ export function Panel({ title, subtitle, aside, children, className = '', bare =
   return (
     <section
       onClick={openFromCard}
-      className={`rounded-card bg-surface p-5 sm:p-6 ${onOpen ? OPENABLE : ''} ${className}`}
+      className={`rounded-card bg-surface p-4 sm:p-5 ${onOpen ? OPENABLE : ''} ${className}`}
     >
       {header}
       {children}

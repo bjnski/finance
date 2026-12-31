@@ -14,10 +14,10 @@ export function NavRow({ icon, label, active = false, onClick, size = 'md' }: {
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={`flex w-full items-center gap-3 rounded-control px-3 text-left transition-colors ${
-        size === 'lg' ? 'h-12 text-[15px]' : 'h-10 text-sm'
+        size === 'lg' ? 'h-12 text-body' : 'h-9 text-sm'
       } ${active ? 'bg-raised font-semibold text-fg' : 'font-medium text-fg-muted hover:bg-raised hover:text-fg'}`}
     >
-      <Icon name={icon} className={`size-[18px] ${active ? 'text-accent' : ''}`} />
+      <Icon name={icon} className={`size-4.5 ${active ? 'text-accent' : ''}`} />
       <span className="flex-1 truncate">{label}</span>
     </button>
   );

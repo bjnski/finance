@@ -11,7 +11,7 @@ export function Suggestions({ recurring, onSchedule }: { recurring: Recurring[];
   return (
     <ul className="-mx-2">
       {recurring.map((r) => (
-        <li key={r.key} className="flex items-center gap-3 rounded-control px-2 py-2.5">
+        <li key={r.key} className="flex items-center gap-3 rounded-control px-2 py-2">
           <CategoryIcon name={categoryName(r.categoryId)} />
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium text-fg">{r.label}</span>

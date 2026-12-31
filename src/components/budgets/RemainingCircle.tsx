@@ -49,7 +49,7 @@ export function RemainingCircle({ remaining, spendable, perDay, daysLeft, pace, 
     <div className="relative mx-auto aspect-square w-full max-w-[15rem]">
       <svg
         viewBox={`0 0 ${VIEW} ${VIEW}`} className="absolute inset-0 size-full overflow-visible" aria-hidden
-        style={{ filter: `drop-shadow(0 0 22px ${tint(color(over ? 'danger' : 'accent'), level > 0 || over ? 30 : 0)})` }}
+        style={{ filter: `drop-shadow(0 0 1.375rem ${tint(color(over ? 'danger' : 'accent'), level > 0 || over ? 30 : 0)})` }}
       >
         <defs>
           <clipPath id={clipId}><circle cx={VIEW / 2} cy={VIEW / 2} r={VIEW / 2 - 2} /></clipPath>
@@ -83,7 +83,7 @@ export function RemainingCircle({ remaining, spendable, perDay, daysLeft, pace, 
         {showToday && spentToday !== undefined ? (
           <>
             <span className="text-sm text-fg">Spent today</span>
-            <span className={`fig mt-1 text-[34px] font-bold leading-none tracking-[-0.02em] ${perDay !== undefined && spentToday > perDay ? 'text-danger' : 'text-fg'}`}>
+            <span className={`fig mt-1 text-figure font-bold leading-none tracking-[-0.02em] ${perDay !== undefined && spentToday > perDay ? 'text-danger' : 'text-fg'}`}>
               {formatNumber(spentToday)}
             </span>
             <span className="mt-0.5 text-xs text-fg">{CURRENCY}</span>
@@ -92,7 +92,7 @@ export function RemainingCircle({ remaining, spendable, perDay, daysLeft, pace, 
         ) : (
           <>
             <span className="text-sm text-fg">{over ? 'Over budget' : 'Remaining'}</span>
-            <span className={`fig mt-1 text-[34px] font-bold leading-none tracking-[-0.02em] ${over ? 'text-danger' : 'text-fg'}`}>
+            <span className={`fig mt-1 text-figure font-bold leading-none tracking-[-0.02em] ${over ? 'text-danger' : 'text-fg'}`}>
               {formatNumber(Math.abs(remaining))}
             </span>
             <span className="mt-0.5 text-xs text-fg">{CURRENCY}</span>

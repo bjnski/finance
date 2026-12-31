@@ -35,9 +35,9 @@ export function Dashboard({ month, budget, onSelectCategory, onNavigate }: Dashb
       <div className="lg:hidden">
         <PhoneHome month={month} budget={budget} onNavigate={onNavigate} onOpenBudget={setOpenBudget} />
       </div>
-      <div className="hidden space-y-6 lg:block">
+      <div className="hidden space-y-4 lg:block">
         <BudgetRings month={month} budget={budget} spending={spending} onOpen={setOpenBudget} onOpenBudgets={() => onNavigate('budgets')} />
-        <div className="grid grid-cols-2 gap-6">
+        <div className="grid grid-cols-2 gap-4">
           <MoneyLeftCard month={month} budget={budget} onOpen={() => onNavigate('accounts')} />
           <CashFlow month={month} invested={sumAmounts(notSpending)} onOpen={() => onNavigate('cashflow')} />
           <SpendingDonut

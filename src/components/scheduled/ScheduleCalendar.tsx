@@ -56,7 +56,7 @@ export function ScheduleCalendar({ month, occurrences, today, selected, onSelect
                           style={{ backgroundColor: colorOf(o.item) }}
                         />
                       ))}
-                      {list.length > MAX_DOTS && <span className="text-[9px] leading-none text-fg-muted">+{list.length - MAX_DOTS}</span>}
+                      {list.length > MAX_DOTS && <span className="text-3xs leading-none text-fg-muted">+{list.length - MAX_DOTS}</span>}
                     </span>
                   </button>
                 </td>

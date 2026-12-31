@@ -34,7 +34,7 @@ export function ReasonList({ reasons, compact = false }: { reasons: Reason[]; co
   return (
     <ul className={compact ? 'flex flex-wrap gap-x-3 gap-y-0.5' : 'space-y-1'}>
       {reasons.map((r) => (
-        <li key={r.label} className={`flex items-baseline gap-1.5 ${compact ? 'text-[11px]' : 'text-xs'} text-fg`}>
+        <li key={r.label} className={`flex items-baseline gap-1.5 ${compact ? 'text-2xs' : 'text-xs'} text-fg`}>
           <span className={`font-semibold ${MARK_COLOR[r.verdict]}`} aria-label={r.verdict}>{MARK[r.verdict]}</span>
           {r.label}
         </li>
@@ -60,9 +60,9 @@ export function DuplicateCheckDialog({ question, left, right, actions, progress,
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-overlay/60 backdrop-blur-xs" onClick={onDismiss} />
-      <div role="dialog" aria-modal="true" className="relative w-full max-w-lg rounded-card bg-surface p-5 shadow-pop sm:p-6">
+      <div role="dialog" aria-modal="true" className="relative w-full max-w-lg rounded-card bg-surface p-5 shadow-pop sm:p-5">
         <div className="flex items-baseline justify-between gap-3 mb-4">
-          <p className="text-[17px] font-semibold leading-snug text-fg">{question}</p>
+          <p className="text-lead font-semibold leading-snug text-fg">{question}</p>
           {progress && <span className="eyebrow shrink-0">{progress}</span>}
         </div>
 

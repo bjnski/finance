@@ -91,7 +91,7 @@ function Sheet({ title, leading, month, spending, limit, limitLabel, onEditLimit
   return (
     <>
       <Modal title={title} placement="side" maxWidth={SIDE_PANEL_WIDTH} onClose={onClose} leading={leading} accent={accent}>
-        <div className="space-y-6 px-5 pb-6 sm:px-6">
+        <div className="space-y-4 px-5 pb-6 sm:px-6">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-fg-muted">{when}</p>
             <div role="radiogroup" aria-label="Show" className="flex rounded-full bg-raised p-1">
@@ -101,7 +101,7 @@ function Sheet({ title, leading, month, spending, limit, limitLabel, onEditLimit
                   onClick={() => setLook(l.value)}
                   className={`inline-flex size-9 items-center justify-center rounded-full transition-colors ${look === l.value ? 'bg-line-strong text-fg' : 'text-fg-muted hover:text-fg'}`}
                 >
-                  <Icon name={l.icon} className="size-[18px]" />
+                  <Icon name={l.icon} className="size-4.5" />
                 </button>
               ))}
             </div>

@@ -30,13 +30,13 @@ export function TopShops({ rows, shopCount, unlinked, unlinkedCount, total }: {
           <tbody>
             {rows.map((r) => (
               <tr key={r.key} className="border-b border-line/60 last:border-b-0">
-                <td className="py-2.5 pr-2">
+                <td className="py-2 pr-2">
                   <span className="text-fg">{r.label}</span>
                   <span className="block text-xs text-fg-muted">
                     {r.count} visit{r.count === 1 ? '' : 's'}, {Math.round(r.share * 100)}% of spending
                   </span>
                 </td>
-                <td className="fig whitespace-nowrap py-2.5 text-right align-top text-[15px] font-semibold text-fg">{formatMKD(r.amount)}</td>
+                <td className="fig whitespace-nowrap py-2 text-right align-top text-body font-semibold text-fg">{formatMKD(r.amount)}</td>
                 <td className="py-3 pl-3 text-right align-top hidden sm:table-cell">
                   {r.prevAmount > 0 ? <Delta value={r.amount - r.prevAmount} /> : <span className="text-xs text-fg-muted">New</span>}
                 </td>

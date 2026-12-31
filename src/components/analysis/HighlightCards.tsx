@@ -32,7 +32,7 @@ function Card({ label, value, sub, mono, moneySub }: {
   return (
     <div className="rounded-control bg-raised p-4">
       <p className="eyebrow">{label}</p>
-      <p className={`mt-1 truncate text-fg ${mono ? 'fig text-[22px] font-semibold leading-tight' : 'py-0.5 text-lg font-semibold leading-tight'}`}>{value}</p>
+      <p className={`mt-1 truncate text-fg ${mono ? 'fig text-headline font-semibold leading-tight' : 'py-0.5 text-lg font-semibold leading-tight'}`}>{value}</p>
       <p className={`mt-1 line-clamp-2 text-xs text-fg-muted ${moneySub ? 'money' : ''}`}>{sub}</p>
     </div>
   );

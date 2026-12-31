@@ -90,7 +90,7 @@ function Ring({ label, note, used, tone: t, onClick, children }: {
       <button type="button" onClick={onClick} aria-label={`${label}: ${note}`} className="flex w-20 flex-col items-center gap-1.5 text-center">
         <BudgetGauge used={used} color={color(t)}>{children}</BudgetGauge>
         <span className="w-full truncate text-xs text-fg">{label}</span>
-        <span className={`fig -mt-1 w-full truncate text-[11px] ${t === 'danger' ? 'text-danger' : 'text-fg-muted'}`}>{note}</span>
+        <span className={`fig -mt-1 w-full truncate text-2xs ${t === 'danger' ? 'text-danger' : 'text-fg-muted'}`}>{note}</span>
       </button>
     </li>
   );

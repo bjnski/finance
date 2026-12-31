@@ -45,8 +45,8 @@ export function AllowanceNote({ month, budget, spending, onOpen }: { month: stri
 
   return (
     <Panel title={label} onOpen={onOpen} openLabel={`${label}: open Budgets`}>
-      <p className={`fig -mt-2 text-[48px] sm:text-[56px] leading-none font-bold tracking-[-0.03em] ${over ? 'text-danger' : 'text-fg'}`}>
-        {n(figure)}<span className="ml-2 text-[22px] font-semibold tracking-normal text-fg-muted">{CURRENCY}</span>
+      <p className={`fig -mt-1 text-4xl sm:text-display leading-none font-bold tracking-[-0.03em] ${over ? 'text-danger' : 'text-fg'}`}>
+        {n(figure)}<span className="ml-1.5 text-base font-semibold tracking-normal text-fg-muted">{CURRENCY}</span>
       </p>
       <p className="money mt-3 max-w-[40ch] text-fg-muted [&_b]:font-semibold [&_b]:text-fg">{line}</p>
       <MonthStrip month={month} spending={spending} spendable={spendable} ahead={allowance?.perDay} />
@@ -79,13 +79,13 @@ function MonthStrip({ month, spending, spendable, ahead }: {
     : `Dashed line: an even ${formatMKD(even)} a day`;
 
   return (
-    <div className="mt-6">
-      <div className="relative grid h-24 items-end gap-[3px]" style={{ gridTemplateColumns: `repeat(${progress.days}, minmax(0, 1fr))` }}>
+    <div className="mt-4">
+      <div className="relative grid h-24 items-end gap-0.75" style={{ gridTemplateColumns: `repeat(${progress.days}, minmax(0, 1fr))` }}>
         {values.map((v, i) => {
           const day = i + 1;
           const future = day > elapsed;
           const isToday = day === today;
-          const height = future ? (ahead ? pct(ahead) : '6%') : v > 0 ? pct(v) : '3px';
+          const height = future ? (ahead ? pct(ahead) : '6%') : v > 0 ? pct(v) : '0.1875rem';
           const color = isToday ? 'bg-highlight' : future ? 'border border-b-0 border-line-strong' : v > even ? 'bg-danger' : 'bg-accent-strong';
           return (
             <button
@@ -102,10 +102,10 @@ function MonthStrip({ month, spending, spendable, ahead }: {
         })}
         <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-fg-muted/60" style={{ bottom: pct(even) }} />
       </div>
-      <div className="relative mt-1.5 flex justify-between text-[11px] text-fg-muted">
+      <div className="relative mt-1.5 flex justify-between text-2xs text-fg-muted">
         <span>1 {MONTH_NAME(month).slice(0, 3)}</span>
         {today && today > 4 && today < progress.days - 3 && (
-          <span className="absolute" style={{ left: `calc(${((today - 0.5) / progress.days) * 100}% - 14px)` }}>Today</span>
+          <span className="absolute" style={{ left: `calc(${((today - 0.5) / progress.days) * 100}% - 0.875rem)` }}>Today</span>
         )}
         <span>{progress.days}</span>
       </div>

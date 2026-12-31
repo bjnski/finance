@@ -402,7 +402,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
             <input
               id="entry-amount" type="number" inputMode="decimal" min="0" step={currencyOf(currency).decimals ? '0.01' : '1'}
               value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0"
-              autoFocus className={`${amountInputClass} min-w-0 flex-1 text-[44px]`}
+              autoFocus className={`${amountInputClass} min-w-0 flex-1 text-entry`}
             />
             <RowSelect
               label="Currency" value={currency} options={CURRENCIES.map((c) => ({ value: c.code, label: c.code }))}

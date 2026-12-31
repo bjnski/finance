@@ -36,10 +36,10 @@ export function CategoryVsAverage({ rows, monthsCounted, inProgress, categoryNam
                   <div className="flex items-baseline justify-between gap-2 mb-1">
                     <span className={`text-sm truncate ${r.flagged ? 'text-danger font-medium' : 'text-fg'}`}>
                       {categoryName(r.categoryId)}
-                      {r.flagged && <span className="ml-1.5 rounded-full bg-danger/15 px-1.5 py-px text-[11px]">unusual</span>}
+                      {r.flagged && <span className="ml-1.5 rounded-full bg-danger/15 px-1.5 py-px text-2xs">unusual</span>}
                     </span>
                     <span className="money text-xs text-fg-muted whitespace-nowrap">
-                      <span className="fig text-[15px] font-semibold text-fg">{formatMKD(r.current)}</span>
+                      <span className="fig text-body font-semibold text-fg">{formatMKD(r.current)}</span>
                       {', usually '}{formatMKD(r.usual)}
                     </span>
                   </div>
@@ -47,7 +47,7 @@ export function CategoryVsAverage({ rows, monthsCounted, inProgress, categoryNam
                     <div className={`h-full rounded-full ${r.flagged ? 'bg-danger' : diff > 0 ? 'bg-warning' : 'bg-accent-strong'}`}
                       style={{ width: `${(r.current / scale) * 100}%` }} />
                     {r.usual > 0 && (
-                      <div className="absolute -inset-y-1 w-0.5 rounded-full bg-fg/80" style={{ left: `calc(${(r.usual / scale) * 100}% - 1px)` }}
+                      <div className="absolute -inset-y-1 w-0.5 rounded-full bg-fg/80" style={{ left: `calc(${(r.usual / scale) * 100}% - 0.0625rem)` }}
                         title={`Usual: ${formatMKD(r.usual)}`} />
                     )}
                   </div>

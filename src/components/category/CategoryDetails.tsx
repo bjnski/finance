@@ -46,9 +46,9 @@ export function CategoryDetails({ categoryId, month, onClose, onAddEntry }: {
         leading={<CategoryIcon name={name} size="sm" />}
         actions={onAddEntry && <IconButton icon="plus" label={`Add an entry to ${name}`} onClick={() => onAddEntry(categoryId)} className="size-9" />}
       >
-        <div className="space-y-6 px-5 pb-6 sm:px-6">
+        <div className="space-y-4 px-5 pb-6 sm:px-6">
           <section className="rounded-card bg-raised/50 p-5">
-            <p className="fig text-[40px] font-bold leading-none text-fg">
+            <p className="fig text-figure font-bold leading-none text-fg">
               {formatNumber(summary.total)} <span className="text-xl font-semibold text-fg-muted">{CURRENCY}</span>
             </p>
             <Comparison total={summary.total} previous={summary.previous} label={summary.previousLabel} />

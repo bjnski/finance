@@ -79,8 +79,8 @@ export function ScheduledView({ month, onAddIncome }: {
   const addButton = <Button icon="plus" onClick={() => setForm({ initial: { startMonth: month } })}>Add a recurring payment</Button>;
 
   return (
-    <div className="space-y-6">
-      <section className="grid gap-6 rounded-card bg-surface p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+    <div className="space-y-4">
+      <section className="grid gap-4 rounded-card bg-surface p-5 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <MonthSchedule summary={summarise(resolved)} title={isCurrentMonth(month) ? 'This month' : formatMonthLabel(month)} />
         <ScheduleCalendar month={month} occurrences={resolved} today={today} selected={selected} onSelect={setSelected} />
       </section>

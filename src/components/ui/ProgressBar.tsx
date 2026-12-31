@@ -32,7 +32,7 @@ export function ProgressBar({ pct, tone, marker, needle = false, track = 'bg-rai
       )}
       {needle && (
         <div
-          className={`absolute top-1/2 h-[18px] w-1 -translate-x-1/2 -translate-y-1/2 rounded-full ${needleColour} ring-2 ring-surface transition-[left] duration-500 ease-out`}
+          className={`absolute top-1/2 h-4.5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full ${needleColour} ring-2 ring-surface transition-[left] duration-500 ease-out`}
           style={{ left: `${at}%` }}
         />
       )}

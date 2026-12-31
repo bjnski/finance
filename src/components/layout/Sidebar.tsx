@@ -30,9 +30,9 @@ export function Sidebar({ view, month, onNavigate, userName, onSignOut, amountsH
   const openTool = TOOLS.find(isActive);
   return (
     <aside className="fixed inset-y-3 left-3 z-30 hidden w-sidebar flex-col overflow-y-auto rounded-card border border-line bg-surface p-3 scrollbar-thin lg:flex">
-      <div className="flex items-center gap-2.5 px-2 pt-1 pb-5">
+      <div className="flex items-center gap-2.5 px-2 pt-1 pb-3">
         <BrandMark />
-        <span className="truncate text-[17px] font-semibold tracking-[-0.01em]">{householdName}</span>
+        <span className="truncate text-lead font-semibold tracking-[-0.01em]">{householdName}</span>
       </div>
 
       <nav aria-label="Screens" className="space-y-0.5">{MAIN.map(row)}</nav>
