@@ -9,7 +9,8 @@ import { readColorTokens } from './src/theme/readTokens';
 const THEME_COLOR = readColorTokens().canvas;
 
 export default defineConfig({
-  base: '/finance/',
+  // Served from the root of its own domain (Vercel).
+  base: '/',
   plugins: [
     react(),
     tailwindcss(),
@@ -27,8 +28,8 @@ export default defineConfig({
         background_color: THEME_COLOR,
         display: 'standalone',
         orientation: 'portrait',
-        start_url: '/finance/',
-        scope: '/finance/',
+        start_url: '/',
+        scope: '/',
         icons: [
           { src: 'apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

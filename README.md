@@ -37,8 +37,11 @@ npm run typecheck   # tsc
 npm test            # Vitest (watch mode; add -- --run for a single run)
 ```
 
-The deploy workflow runs all three before building, so a failing check stops the
-deploy. Tests live next to the code (`src/**/*.test.ts`) and use synthetic data
+The CI workflow runs all three and a build on every push and pull request. The
+site is deployed by Vercel, which builds each push to `main` (and a preview of
+every other branch). Its settings, including the response headers, are in
+`vercel.json`; the `VITE_*` values from `.env.example` are set in the Vercel
+project's Environment Variables. Tests live next to the code (`src/**/*.test.ts`) and use synthetic data
 only: no real statements or household data go in the repo.
 
 ## How data is shared

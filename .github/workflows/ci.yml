@@ -1,0 +1,38 @@
+name: CI
+
+# Checks every push and pull request. Deploying is done by Vercel, which builds
+# each push to main itself (and a preview of every other branch).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      - run: npm run typecheck
+
+      # Tests run without Firebase settings, so none may start Firebase.
+      - run: npm test -- --run
+
+      - run: npm run build

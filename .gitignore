@@ -9,5 +9,8 @@ dist
 receipt-server/.env
 receipt-server/logs/
 
+# Vercel CLI link
+.vercel
+
 # IDE
 .idea/

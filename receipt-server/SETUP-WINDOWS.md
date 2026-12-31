@@ -53,7 +53,7 @@ Close and reopen PowerShell, then:
 
 ```powershell
 cd $HOME
-git clone https://github.com/Bojan-Jovanoski/finance.git
+git clone https://github.com/bjnski/finance.git
 cd finance\receipt-server
 ```
 
@@ -124,7 +124,7 @@ Open `receipt-server\.env` in Notepad (`notepad .env`) and fill it in:
 |-----|-------|
 | `FIREBASE_PROJECT_ID` | Firebase Console → ⚙ Project settings → General → **Project ID**. The same as `VITE_FIREBASE_PROJECT_ID` in the app's `.env.local`. |
 | `ALLOWED_EMAILS` | The Google emails allowed to scan, separated by commas. Use the same list as `VITE_ALLOWED_EMAILS`. **Must not be empty**, or the server refuses to start. |
-| `ALLOWED_ORIGINS` | Websites allowed to call the server. The default (`https://bojan-jovanoski.github.io,http://localhost:5173`) covers the live app and local development. |
+| `ALLOWED_ORIGINS` | Websites allowed to call the server. Put the app's Vercel address (e.g. `https://your-app.vercel.app`, plus any custom domain) and `http://localhost:5173` for local development. |
 | `OLLAMA_URL` | Leave as `http://127.0.0.1:11434`. |
 | `OLLAMA_MODEL` | Leave as `qwen3-vl:8b-instruct` (see [Changing the model](#changing-the-model)). |
 | `PORT` | Leave as `8787`. |
@@ -209,11 +209,11 @@ To switch Funnel off: `tailscale funnel --https=443 off`.
 
 The app shows the **Add from picture** button only when it knows the server address.
 
-- **Live site (GitHub Pages):** GitHub → the `finance` repo → **Settings** →
-  **Secrets and variables** → **Actions** → **New repository secret**.
-  Name it `VITE_RECEIPT_API_URL`, with your Funnel address as the value (e.g.
-  `https://home-pc.tail1234.ts.net`, no trailing slash). Then redeploy:
-  **Actions** → **Deploy to GitHub Pages** → **Run workflow**, or push any commit.
+- **Live site (Vercel):** Vercel → the project → **Settings** →
+  **Environment Variables** → add `VITE_RECEIPT_API_URL`, with your Funnel
+  address as the value (e.g. `https://home-pc.tail1234.ts.net`, no trailing
+  slash). Then redeploy: **Deployments** → the latest one → **Redeploy**, or
+  push any commit.
 - **Local development:** add the same line to the app's `.env.local`:
 
   ```
@@ -317,7 +317,7 @@ more accurate for this job.
 
 **Browser console shows a CORS error**
 - The app's address isn't in `ALLOWED_ORIGINS`. It must be exactly the origin
-  (e.g. `https://bojan-jovanoski.github.io`, no `/finance` path, no trailing slash).
+  (e.g. `https://your-app.vercel.app`, no path, no trailing slash).
 
 **Server won't start**
 - Read `logs\server.log`. `[config] ...` lines say which `.env` value is missing.
