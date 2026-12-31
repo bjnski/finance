@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { formatMonthLabel, nextMonth, prevMonth } from '@/utils/format';
+import { formatMonthLabel, formatMonthShort, nextMonth, prevMonth } from '@/utils/format';
 import { Icon } from '@/components/ui/Icon';
 import { useDismiss } from '@/hooks/useDismiss';
 import { useHouseholdData } from '@/context/householdDataContext';
@@ -24,9 +24,12 @@ export function MonthSwitcher({ month, onChange }: { month: string; onChange: (m
         </button>
         <button
           type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog"
-          className="inline-flex h-7 min-w-28 items-center justify-center gap-1 rounded-full px-2.5 text-caption font-semibold text-fg transition-colors hover:bg-line-strong"
+          aria-label={`${formatMonthLabel(month)}, pick a month`}
+          className="inline-flex h-7 items-center justify-center gap-1 rounded-full px-2 text-caption font-semibold text-fg transition-colors hover:bg-line-strong lg:min-w-28 lg:px-2.5"
         >
-          {formatMonthLabel(month)}
+          {/* Short on phones, where it shares the top row with the screen's name. */}
+          <span className="whitespace-nowrap lg:hidden">{formatMonthShort(month, true)}</span>
+          <span className="hidden whitespace-nowrap lg:inline">{formatMonthLabel(month)}</span>
           <Icon name="chevronDown" className={`size-3.5 text-fg-muted transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
         <button type="button" onClick={() => onChange(nextMonth(month))} aria-label="Next month" className={step}>
@@ -34,7 +37,7 @@ export function MonthSwitcher({ month, onChange }: { month: string; onChange: (m
         </button>
       </div>
       {open && (
-        <div className="absolute top-full left-1/2 z-40 mt-2 -translate-x-1/2">
+        <div className="absolute top-full right-0 z-40 mt-2 lg:right-auto lg:left-1/2 lg:-translate-x-1/2">
           <MonthPicker month={month} marked={marked} onPick={(m) => { onChange(m); setOpen(false); }} />
         </div>
       )}

@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { createdAtToDate } from './useRecentExpenses';
 import type { Expense } from '@/db/types';
 
-// Per-user "seen" tracking for the Recently-added history, stored locally.
+// Per-user "seen" tracking for the clock button's badge (entries others added), stored locally.
 // Kept in localStorage keyed by uid (not Firestore) — it's a per-device read
 // marker, cheap, and needs no schema/rules changes.
 function storageKey(uid: string) {

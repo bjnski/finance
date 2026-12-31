@@ -6,7 +6,7 @@ import type { IconName } from '@/components/ui/icons';
 
 export type View =
   | 'overview' | 'cashflow' | 'transactions' | 'accounts' | 'budgets' | 'scheduled' | 'analysis'
-  | 'history' | 'import' | 'shops' | 'matchPast' | 'categories' | 'dataCheck'
+  | 'import' | 'shops' | 'matchPast' | 'categories' | 'dataCheck'
   | 'household' | 'appearance' | 'backup' | 'topShops' | 'shop';
 
 export interface ScreenItem {
@@ -46,9 +46,8 @@ export const SETTINGS: ScreenItem[] = [
   { view: 'backup', label: 'Backup & restore', icon: 'backup', usesMonth: false },
 ];
 
-/** Reached from other screens only (Recently added: from the clock button in the header). */
+/** Reached from other screens only. */
 const SUB_SCREENS: ScreenItem[] = [
-  { view: 'history', label: 'Recently added', icon: 'history', usesMonth: false },
   { view: 'cashflow', label: 'Cash flow', icon: 'barChart', usesMonth: true, parent: 'overview' },
   { view: 'matchPast', label: 'Match past entries', icon: 'shops', usesMonth: false, parent: 'shops' },
   { view: 'topShops', label: 'Top shops', icon: 'shops', usesMonth: true, parent: 'analysis' },

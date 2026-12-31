@@ -3,9 +3,14 @@ import type { Expense } from '@/db/types';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { groupBy, sumAmounts } from '@/utils/aggregate';
 import { formatDayHeading, formatNumber } from '@/utils/format';
+import { createdAtToDate } from '@/hooks/useRecentExpenses';
 import { EntryRow } from './EntryRow';
 
-// Entries under a heading per day, newest day first, each day with what left
+/** When an entry was added; 0 when not known (older entries). */
+const added = (e: Expense) => createdAtToDate(e.createdAt)?.getTime() ?? 0;
+
+// Entries under a heading per day, newest day first and, within a day, the
+// latest added first. Each day shows what left
 // the accounts (investments aside). `row` draws an entry differently, e.g. in
 // columns on the Transactions screen.
 export function EntriesByDay({ entries, showCategory = true, onOpen, row }: {
@@ -15,7 +20,7 @@ export function EntriesByDay({ entries, showCategory = true, onOpen, row }: {
   row?: (entry: Expense) => ReactNode;
 }) {
   const { kindOf } = useHouseholdData();
-  const days = groupBy([...entries].sort((a, b) => b.date.localeCompare(a.date)), (e) => e.date);
+  const days = groupBy([...entries].sort((a, b) => b.date.localeCompare(a.date) || added(b) - added(a)), (e) => e.date);
 
   return (
     <div className="space-y-3">

@@ -33,7 +33,6 @@ const AccountsView = lazy(() => import('@/components/accounts/AccountsView').the
 const CashFlowView = lazy(() => import('@/components/cashflow/CashFlowView').then((m) => ({ default: m.CashFlowView })));
 const TransactionsView = lazy(() => import('@/components/transactions/TransactionsView').then((m) => ({ default: m.TransactionsView })));
 const ScheduledView = lazy(() => import('@/components/scheduled/ScheduledView').then((m) => ({ default: m.ScheduledView })));
-const RecentlyAdded = lazy(() => import('@/components/RecentlyAdded').then((m) => ({ default: m.RecentlyAdded })));
 const CategoryManager = lazy(() => import('@/components/CategoryManager').then((m) => ({ default: m.CategoryManager })));
 const DataPortability = lazy(() => import('@/components/DataPortability').then((m) => ({ default: m.DataPortability })));
 const AppearanceSettings = lazy(() => import('@/components/AppearanceSettings').then((m) => ({ default: m.AppearanceSettings })));
@@ -92,7 +91,6 @@ function AppContent({
   const { budget, ...budgetActions } = useMonthBudget(month);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ categoryId?: string } | null>(null);
-  const [historyThreshold, setHistoryThreshold] = useState(0);
   const [view, setView] = useState<View>(storedView);
   const [importRun, setImportRun] = useState(0); // bumped to start a fresh import
   // The shop page on show, remembered like the screen so a reload stays on it.
@@ -100,7 +98,7 @@ function AppContent({
   const [transactionsKind, setTransactionsKind] = useState<EntryKind | ''>(''); // what Transactions opens narrowed to
 
   const recent = useRecentExpenses();
-  const { unseenCount, lastSeenAt, markAllSeen } = useSeenHistory(recent, user.uid);
+  const { unseenCount, markAllSeen } = useSeenHistory(recent, user.uid);
   useEffect(() => {
     ensureMemberName(user.uid, user.displayName).catch((err) => console.error('Failed to save your name', err));
   }, [user.uid, user.displayName]);
@@ -121,15 +119,19 @@ function AppContent({
       window.scrollTo({ top: 0 });
       return;
     }
-    if (place.view === 'history') {
-      setHistoryThreshold(lastSeenAt); // freeze the cutoff before marking seen, to flag new rows
-      markAllSeen();
-    }
     arrive(place);
     pushScreen(place);
-  }, [view, shop, transactionsKind, lastSeenAt, markAllSeen, arrive, pushScreen]);
+  }, [view, shop, transactionsKind, arrive, pushScreen]);
 
   const navigate = useCallback((next: View) => go({ view: next, shop: next === 'shop' ? shop : null, kind: '' }), [go, shop]);
+
+  // The clock button: Transactions, at the month of the latest entry someone else added, with the new ones marked seen.
+  const openNew = useCallback(() => {
+    const latest = recent?.find((e) => e.createdBy !== user.uid);
+    if (unseenCount > 0 && latest?.month) setMonth(latest.month);
+    markAllSeen();
+    navigate('transactions');
+  }, [recent, unseenCount, user.uid, markAllSeen, navigate]);
 
   const addEntry = useCallback((categoryId?: string) => setAdding({ categoryId }), []);
   const openShop = useCallback((key: string, label: string) => go({ view: 'shop', shop: { key, label }, kind: '' }), [go]);
@@ -168,8 +170,6 @@ function AppContent({
         return <TransactionsView key={transactionsKind} month={month} budget={budget} initialKind={transactionsKind} onAddEntry={() => addEntry()} onNavigate={navigate} />;
       case 'scheduled':
         return <ScheduledView month={month} onAddIncome={budgetActions.addExtra} />;
-      case 'history':
-        return <RecentlyAdded recent={recent} currentUid={user.uid} seenThreshold={historyThreshold} />;
       case 'import':
         return <BankImport key={importRun} onDone={() => navigate('transactions')} onCancel={() => setImportRun((n) => n + 1)} />;
       case 'shops':
@@ -201,6 +201,7 @@ function AppContent({
         title={view === 'shop' ? shop?.label : undefined}
         onBack={() => (canGoBack ? back() : navigate(screenOf(view).parent ?? DEFAULT_VIEW))}
         unseenCount={unseenCount}
+        onOpenNew={openNew}
         user={{ uid: user.uid, name: user.displayName ?? 'You', photoURL: user.photoURL }}
         onSignOut={onSignOut}
       >

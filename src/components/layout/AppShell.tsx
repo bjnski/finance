@@ -3,7 +3,6 @@ import { ADD_ENTRY_KEY, isSubScreen, screenOf, type View } from '@/navigation';
 import { useHotkey } from '@/hooks/useHotkey';
 import { useHiddenAmounts } from '@/hooks/useHiddenAmounts';
 import { useHideOnScroll } from '@/hooks/useHideOnScroll';
-import { AmountsToggle } from './AmountsToggle';
 import { Button, IconButton } from '@/components/ui/Button';
 import { CountBadge } from '@/components/ui/Badge';
 import { Icon } from '@/components/ui/Icon';
@@ -27,6 +26,8 @@ interface AppShellProps {
   /** Back to the screen before; the button shows on screens opened from inside another. */
   onBack: () => void;
   unseenCount: number;
+  /** The clock button: what others added lately, in Transactions. */
+  onOpenNew: () => void;
   user: SignedInUser;
   onSignOut: () => void;
   children: ReactNode;
@@ -34,7 +35,7 @@ interface AppShellProps {
 
 // The frame around every screen: sidebar and top bar on desktop; top bar,
 // floating tab bar and add button on phones.
-export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, actions, title, onBack, unseenCount, user, onSignOut, children }: AppShellProps) {
+export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, actions, title, onBack, unseenCount, onOpenNew, user, onSignOut, children }: AppShellProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [amountsHidden, toggleAmounts] = useHiddenAmounts();
   // On phones the tab bar steps aside while scrolling down, and the add button drops into its place.
@@ -50,35 +51,32 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
 
       <div className="lg:pl-[calc(var(--spacing-sidebar)+1.5rem)]">
         <header className="sticky top-0 z-30 bg-canvas/85 backdrop-blur-md safe-top">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3 pb-2 sm:px-6 lg:h-16 lg:flex-nowrap lg:py-0">
+          {/* One row everywhere: the screen's name, the month, new entries; on desktop also the actions and Add entry. */}
+          <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 pt-3 pb-2 sm:gap-3 sm:px-6 lg:h-16 lg:gap-4 lg:py-0">
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
               {isSubScreen(view)
                 ? <IconButton icon="chevronLeft" label="Back" tone="raised" onClick={onBack} className="shrink-0" />
-                : <BrandMark className="size-8 text-lead lg:hidden" />}
+                : <BrandMark className="size-8 shrink-0 text-lead lg:hidden" />}
               <h1 className="flex min-w-0 items-center gap-2 text-headline font-bold tracking-[-0.02em] lg:text-2xl">
+                {/* The screen it hangs off; on phones the back button stands for it. */}
                 {parent && (
-                  <>
-                    <button type="button" onClick={() => onNavigate(parent.view)} className="truncate text-fg-muted transition-colors hover:text-fg">
-                      <span className="lg:hidden">{parent.phoneLabel ?? parent.label}</span>
-                      <span className="hidden lg:inline">{parent.label}</span>
-                    </button>
+                  <span className="hidden min-w-0 items-center gap-2 lg:flex">
+                    <button type="button" onClick={() => onNavigate(parent.view)} className="truncate text-fg-muted transition-colors hover:text-fg">{parent.label}</button>
                     <Icon name="chevronRight" aria-hidden className="size-5 shrink-0 text-fg-muted" />
-                  </>
+                  </span>
                 )}
                 <span className="truncate lg:hidden">{title ?? screen.phoneLabel ?? screen.label}</span>
                 <span className="hidden truncate lg:inline">{title ?? screen.label}</span>
               </h1>
             </div>
-            <AmountsToggle hidden={amountsHidden} onToggle={toggleAmounts} tone="raised" className="lg:hidden" />
-            <div className="relative">
-              <IconButton icon="history" label={unseenCount ? `Recently added, ${unseenCount} new` : 'Recently added'} tone="raised" onClick={() => onNavigate('history')} />
+            {screen.usesMonth && <div className="shrink-0"><MonthSwitcher month={month} onChange={onMonthChange} /></div>}
+            <div className="relative shrink-0">
+              <IconButton
+                icon="history" tone="raised" onClick={onOpenNew}
+                label={unseenCount ? `${unseenCount} new ${unseenCount === 1 ? 'entry' : 'entries'}, open Transactions` : 'Latest entries, open Transactions'}
+              />
               <CountBadge count={unseenCount} className="absolute -top-0.5 -right-0.5 ring-2 ring-canvas" />
             </div>
-            {screen.usesMonth && (
-              <div className="order-last flex w-full justify-center lg:order-none lg:w-auto">
-                <MonthSwitcher month={month} onChange={onMonthChange} />
-              </div>
-            )}
             {actions && <div className="hidden items-center gap-2 lg:flex">{actions}</div>}
             <div className="hidden lg:block">
               <Button onClick={addEntry} icon="plus">

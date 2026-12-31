@@ -11,9 +11,9 @@ export function BottomNav({ view, onNavigate, onMore, hidden = false, onShow }: 
   hidden?: boolean;
   onShow?: () => void;
 }) {
-  const inMore = !PHONE_TABS.includes(view);
   // A screen opened from More lights up More, not the tab it hangs off on wide screens.
   const fromMore = PHONE_MORE_EXTRAS.includes(view);
+  const inMore = fromMore || !PHONE_TABS.some((v) => isOnScreen(view, v));
   return (
     <nav
       aria-label="Screens" onFocus={onShow}
