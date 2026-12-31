@@ -41,6 +41,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}'],
         // pdf.js is only needed for bank-statement import, which needs a connection anyway.
         globIgnores: ['**/pdf-*.js', '**/pdf.worker*'],
+        // Firebase's sign-in pages are served from this site (/__/auth/*, see
+        // vercel.json); they must reach the network, not get the app's page.
+        navigateFallbackDenylist: [/^\/__\//],
       },
     }),
   ],
