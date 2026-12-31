@@ -141,7 +141,7 @@ function AppContent({
         onAddEntry={addEntry}
         actions={view === 'transactions' && <Button variant="secondary" icon="import" onClick={() => navigate('import')}>Import</Button>}
         unseenCount={unseenCount}
-        userName={user.displayName ?? 'You'}
+        user={{ uid: user.uid, name: user.displayName ?? 'You', photoURL: user.photoURL }}
         onSignOut={onSignOut}
       >
         <Suspense fallback={<Spinner height="h-64" />}>{renderView()}</Suspense>

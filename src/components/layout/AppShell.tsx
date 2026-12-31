@@ -10,6 +10,7 @@ import { BrandMark } from './BrandMark';
 import { BottomNav } from './BottomNav';
 import { MonthSwitcher } from './MonthSwitcher';
 import { MoreSheet } from './MoreSheet';
+import type { SignedInUser } from './signedInUser';
 import { Sidebar } from './Sidebar';
 
 interface AppShellProps {
@@ -21,14 +22,14 @@ interface AppShellProps {
   /** Buttons for the current screen, beside "Add entry" in the top bar. */
   actions?: ReactNode;
   unseenCount: number;
-  userName: string;
+  user: SignedInUser;
   onSignOut: () => void;
   children: ReactNode;
 }
 
 // The frame around every screen: sidebar and top bar on desktop; top bar,
 // floating tab bar and add button on phones.
-export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, actions, unseenCount, userName, onSignOut, children }: AppShellProps) {
+export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, actions, unseenCount, user, onSignOut, children }: AppShellProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [amountsHidden, toggleAmounts] = useHiddenAmounts();
   const screen = screenOf(view);
@@ -38,7 +39,7 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
 
   return (
     <div className="min-h-screen">
-      <Sidebar view={view} month={month} onNavigate={onNavigate} userName={userName} onSignOut={onSignOut} amountsHidden={amountsHidden} onToggleAmounts={toggleAmounts} />
+      <Sidebar view={view} month={month} onNavigate={onNavigate} user={user} onSignOut={onSignOut} amountsHidden={amountsHidden} onToggleAmounts={toggleAmounts} />
 
       <div className="lg:pl-[calc(var(--spacing-sidebar)+1.5rem)]">
         <header className="sticky top-0 z-30 bg-canvas/85 backdrop-blur-md safe-top">
@@ -95,7 +96,7 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
 
       <BottomNav view={view} onNavigate={onNavigate} onMore={() => setMoreOpen(true)} />
       {moreOpen && (
-        <MoreSheet view={view} onNavigate={onNavigate} onClose={() => setMoreOpen(false)} userName={userName} onSignOut={onSignOut} amountsHidden={amountsHidden} onToggleAmounts={toggleAmounts} />
+        <MoreSheet view={view} onNavigate={onNavigate} onClose={() => setMoreOpen(false)} user={user} onSignOut={onSignOut} amountsHidden={amountsHidden} onToggleAmounts={toggleAmounts} />
       )}
     </div>
   );

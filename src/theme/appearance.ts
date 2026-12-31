@@ -128,13 +128,47 @@ export function applyAppearance(appearance: Appearance) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', canvas);
 }
 
-/** Applies the saved theme, and follows the device's light or dark setting while "System" is chosen. */
+const CHANGE_EVENT = 'appearancechange';
+
+/** Applies and saves a theme, and tells everything showing it. */
+export function setAppearance(next: Appearance) {
+  applyAppearance(next);
+  saveAppearance(next);
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+/** Calls `onChange` when the theme changes: here, in another tab, or the device's light or dark setting. */
+export function subscribeAppearance(onChange: () => void): () => void {
+  const onStorage = (e: StorageEvent) => { if (e.key === STORAGE_KEY) onChange(); };
+  const query = darkQuery();
+  window.addEventListener(CHANGE_EVENT, onChange);
+  window.addEventListener('storage', onStorage);
+  query.addEventListener('change', onChange);
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, onChange);
+    window.removeEventListener('storage', onStorage);
+    query.removeEventListener('change', onChange);
+  };
+}
+
+/** Applies the saved theme, and keeps it applied as the device setting or another tab changes it. */
 export function startAppearance() {
   applyAppearance(loadAppearance());
-  darkQuery().addEventListener('change', () => {
-    const current = loadAppearance();
-    if (current.mode === 'system') applyAppearance(current);
-  });
+  subscribeAppearance(() => applyAppearance(loadAppearance()));
+}
+
+/** Whether the page is dark right now. */
+export function isDarkNow(appearance: Appearance): boolean {
+  return resolveBase(appearance, darkQuery().matches) === 'dark';
+}
+
+/**
+ * Light or dark, from a quick switch: a custom theme keeps its colours and
+ * changes its base; any other choice becomes plain light or dark.
+ */
+export function withDark(appearance: Appearance, dark: boolean): Appearance {
+  const base: ThemeBase = dark ? 'dark' : 'light';
+  return appearance.mode === 'custom' ? { ...appearance, custom: { ...appearance.custom, base } } : { ...appearance, mode: base };
 }
 
 /** A token's current value on the page, as a hex colour. */

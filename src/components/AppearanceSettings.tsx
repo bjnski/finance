@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ToolPage } from '@/components/layout/ToolPage';
 import { Icon } from '@/components/ui/Icon';
 import type { IconName } from '@/components/ui/icons';
@@ -6,9 +5,10 @@ import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import { CATEGORY_COLOR_COUNT, CATEGORY_COLOR_NAMES } from '@/theme/tokens';
 import {
-  CUSTOM_COLORS, applyAppearance, contrast, currentColor, loadAppearance, saveAppearance,
-  type Appearance, type CustomColor, type CustomTheme, type ThemeBase, type ThemeMode,
+  CUSTOM_COLORS, contrast, currentColor,
+  type CustomColor, type CustomTheme, type ThemeBase, type ThemeMode,
 } from '@/theme/appearance';
+import { useAppearance } from '@/theme/useAppearance';
 
 const MODES: { mode: ThemeMode; label: string; detail: string; icon: IconName }[] = [
   { mode: 'system', label: 'System', detail: 'Follows this device', icon: 'monitor' },
@@ -31,13 +31,7 @@ const MIN_ACCENT_CONTRAST = 3;
 // Light, dark, the device's setting, or a custom theme: pick a base and set
 // the accent, background, card and text colours. Kept on this device.
 export function AppearanceSettings() {
-  const [appearance, setAppearance] = useState<Appearance>(loadAppearance);
-
-  function update(next: Appearance) {
-    applyAppearance(next);
-    saveAppearance(next);
-    setAppearance(next);
-  }
+  const { appearance, setAppearance: update } = useAppearance();
   const updateCustom = (custom: CustomTheme) => update({ ...appearance, custom });
 
   return (

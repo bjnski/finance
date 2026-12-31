@@ -1,20 +1,19 @@
-import { MAIN, SETTINGS, TOOLS, isOnScreen, type ScreenItem, type View } from '@/navigation';
-import { IconButton } from '@/components/ui/Button';
-import { Avatar } from '@/components/ui/Avatar';
+import { MAIN, TOOLS, isOnScreen, type ScreenItem, type View } from '@/navigation';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { BrandMark } from './BrandMark';
-import { AmountsToggle } from './AmountsToggle';
+import { UserMenu } from './UserMenu';
+import type { SignedInUser } from './signedInUser';
 import { NavRow } from './NavRow';
 import { SidebarAccounts } from './SidebarAccounts';
 import { SidebarSection } from './SidebarSection';
 
-// The desktop sidebar: screens, the accounts, then tools, then household settings and the
-// signed-in person.
-export function Sidebar({ view, month, onNavigate, userName, onSignOut, amountsHidden, onToggleAmounts }: {
+// The desktop sidebar: screens, the accounts, then tools, then the signed-in
+// person, whose name opens the settings.
+export function Sidebar({ view, month, onNavigate, user, onSignOut, amountsHidden, onToggleAmounts }: {
   view: View;
   month: string;
   onNavigate: (view: View) => void;
-  userName: string;
+  user: SignedInUser;
   onSignOut: () => void;
   amountsHidden: boolean;
   onToggleAmounts: () => void;
@@ -46,14 +45,11 @@ export function Sidebar({ view, month, onNavigate, userName, onSignOut, amountsH
         <nav aria-label="Tools" className="space-y-0.5">{TOOLS.map(row)}</nav>
       </SidebarSection>
 
-      <div className="mt-auto space-y-0.5 border-t border-line pt-3">
-        {SETTINGS.map(row)}
-        <div className="flex items-center gap-2.5 px-3 pt-2">
-          <Avatar name={userName} size="sm" />
-          <span className="flex-1 truncate text-sm font-medium">{userName}</span>
-          <AmountsToggle hidden={amountsHidden} onToggle={onToggleAmounts} className="size-8" />
-          <IconButton icon="signOut" label="Sign out" onClick={onSignOut} className="size-8" />
-        </div>
+      <div className="mt-auto border-t border-line pt-3">
+        <UserMenu
+          user={user} view={view} onNavigate={onNavigate} onSignOut={onSignOut}
+          amountsHidden={amountsHidden} onToggleAmounts={onToggleAmounts}
+        />
       </div>
     </aside>
   );

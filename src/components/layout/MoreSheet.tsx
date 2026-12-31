@@ -1,17 +1,22 @@
 import { MAIN, PHONE_MORE_EXTRAS, PHONE_TABS, SETTINGS, TOOLS, screenOf, type ScreenItem, type View } from '@/navigation';
 import { Modal } from '@/components/Modal';
 import { NavRow } from './NavRow';
+import { Avatar } from '@/components/ui/Avatar';
+import { Icon } from '@/components/ui/Icon';
+import { DarkModeSwitch } from './UserMenu';
+import { useDisplayName, type SignedInUser } from './signedInUser';
 
 // The phone's "More": every screen, tool and setting the bottom bar has no room for.
-export function MoreSheet({ view, onNavigate, onClose, userName, onSignOut, amountsHidden, onToggleAmounts }: {
+export function MoreSheet({ view, onNavigate, onClose, user, onSignOut, amountsHidden, onToggleAmounts }: {
   view: View;
   onNavigate: (view: View) => void;
   onClose: () => void;
-  userName: string;
+  user: SignedInUser;
   onSignOut: () => void;
   amountsHidden: boolean;
   onToggleAmounts: () => void;
 }) {
+  const name = useDisplayName(user);
   const group = 'rounded-card bg-raised/50 p-1.5';
   const row = (s: ScreenItem) => (
     <NavRow
@@ -26,11 +31,22 @@ export function MoreSheet({ view, onNavigate, onClose, userName, onSignOut, amou
           {[...MAIN.filter((s) => !PHONE_TABS.includes(s.view)), ...PHONE_MORE_EXTRAS.map(screenOf)].map(row)}
         </div>
         <div className={group}>{TOOLS.map(row)}</div>
-        <div className={group}>
+        <section aria-label="Profile and settings" className={group}>
+          <div className="flex items-center gap-3 px-3 py-2.5">
+            <Avatar name={name} photoURL={user.photoURL} size="sm" />
+            <span className="min-w-0 flex-1 truncate font-semibold text-fg">{name}</span>
+          </div>
           {SETTINGS.map(row)}
+          <DarkModeSwitch size="lg" />
           <NavRow size="lg" icon={amountsHidden ? 'eye' : 'eyeOff'} label={amountsHidden ? 'Show amounts' : 'Hide amounts'} onClick={onToggleAmounts} />
-          <NavRow size="lg" icon="signOut" label={`Sign out ${userName.split(' ')[0]}`} onClick={() => { onClose(); onSignOut(); }} />
-        </div>
+          <button
+            type="button" onClick={() => { onClose(); onSignOut(); }}
+            className="flex h-12 w-full items-center gap-3 rounded-control px-3 text-left text-body font-medium text-danger transition-colors hover:bg-danger/10"
+          >
+            <Icon name="signOut" className="size-4.5" />
+            <span className="flex-1">Sign out</span>
+          </button>
+        </section>
       </div>
     </Modal>
   );
