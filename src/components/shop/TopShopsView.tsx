@@ -91,15 +91,15 @@ export function TopShopsView({ month, onOpenShop, onNavigate }: {
         )}
       </Panel>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[12rem] flex-1">
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
           <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-fg-muted" />
           <input
             type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a shop" aria-label="Find a shop"
             className={`${inputClass} h-10 rounded-full border-line bg-surface pl-10`}
           />
         </div>
-        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Order" className={`${selectClass} h-10 rounded-full border-line bg-surface`}>
+        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Order" className={`${selectClass} h-10 w-auto max-w-[45%] shrink-0 rounded-full border-line bg-surface`}>
           {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
       </div>

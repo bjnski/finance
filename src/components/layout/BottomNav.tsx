@@ -2,18 +2,24 @@ import { PHONE_MORE_EXTRAS, PHONE_TABS, isOnScreen, screenOf, type View } from '
 import { Icon, type IconName } from '@/components/ui/Icon';
 
 // The phone's floating tab bar: the main screens, and More for the rest.
-export function BottomNav({ view, onNavigate, onMore }: {
+// While `hidden` it slides below the screen; reaching it with the keyboard
+// brings it back.
+export function BottomNav({ view, onNavigate, onMore, hidden = false, onShow }: {
   view: View;
   onNavigate: (view: View) => void;
   onMore: () => void;
+  hidden?: boolean;
+  onShow?: () => void;
 }) {
   const inMore = !PHONE_TABS.includes(view);
   // A screen opened from More lights up More, not the tab it hangs off on wide screens.
   const fromMore = PHONE_MORE_EXTRAS.includes(view);
   return (
     <nav
-      aria-label="Screens"
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex rounded-full border border-line bg-surface/90 p-1.5 shadow-pop backdrop-blur-md lg:hidden"
+      aria-label="Screens" onFocus={onShow}
+      className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex rounded-full border border-line bg-surface/90 p-1.5 shadow-pop backdrop-blur-md transition-[translate,opacity] duration-300 ease-out motion-reduce:transition-none lg:hidden ${
+        hidden ? 'pointer-events-none translate-y-[calc(100%+1.5rem+env(safe-area-inset-bottom))] opacity-0' : ''
+      }`}
     >
       {PHONE_TABS.map((v) => {
         const s = screenOf(v);

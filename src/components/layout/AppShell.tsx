@@ -2,6 +2,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { ADD_ENTRY_KEY, isSubScreen, screenOf, type View } from '@/navigation';
 import { useHotkey } from '@/hooks/useHotkey';
 import { useHiddenAmounts } from '@/hooks/useHiddenAmounts';
+import { useHideOnScroll } from '@/hooks/useHideOnScroll';
 import { AmountsToggle } from './AmountsToggle';
 import { Button, IconButton } from '@/components/ui/Button';
 import { CountBadge } from '@/components/ui/Badge';
@@ -36,6 +37,8 @@ interface AppShellProps {
 export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, actions, title, onBack, unseenCount, user, onSignOut, children }: AppShellProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [amountsHidden, toggleAmounts] = useHiddenAmounts();
+  // On phones the tab bar steps aside while scrolling down, and the add button drops into its place.
+  const [dockHidden, showDock] = useHideOnScroll(view);
   const screen = screenOf(view);
   const parent = screen.parent ? screenOf(screen.parent) : undefined;
   const addEntry = useCallback(() => onAddEntry(), [onAddEntry]);
@@ -95,12 +98,14 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
         type="button"
         onClick={addEntry}
         aria-label="Add entry"
-        className="fixed right-4 bottom-[calc(var(--spacing-dock)+max(0.25rem,env(safe-area-inset-bottom)))] z-40 inline-flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-pop transition-colors hover:bg-accent-strong lg:hidden"
+        className={`fixed right-4 bottom-[calc(var(--spacing-dock)+max(0.25rem,env(safe-area-inset-bottom)))] z-40 inline-flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-pop transition-[translate,background-color] duration-300 ease-out hover:bg-accent-strong motion-reduce:transition-none lg:hidden ${
+          dockHidden ? 'translate-y-[calc(var(--spacing-dock)-0.75rem)]' : ''
+        }`}
       >
         <Icon name="plus" className="size-7" strokeWidth={2.4} />
       </button>
 
-      <BottomNav view={view} onNavigate={onNavigate} onMore={() => setMoreOpen(true)} />
+      <BottomNav view={view} onNavigate={onNavigate} onMore={() => setMoreOpen(true)} hidden={dockHidden} onShow={showDock} />
       {moreOpen && (
         <MoreSheet view={view} onNavigate={onNavigate} onClose={() => setMoreOpen(false)} user={user} onSignOut={onSignOut} amountsHidden={amountsHidden} onToggleAmounts={toggleAmounts} />
       )}
