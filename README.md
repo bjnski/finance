@@ -136,6 +136,8 @@ works.
 - **History** — a live feed of recently added items across the household, with an
   unread badge for entries added by others.
 - **Backup / Restore** — export all data as JSON; import to restore.
+- **Appearance** — light, dark, follow the device, or a custom theme (accent,
+  background, card and text colours, with a readability warning). Kept per device.
 
 ## Data model
 

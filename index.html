@@ -10,6 +10,20 @@
     <meta name="apple-mobile-web-app-title" content="Finance" />
     <meta name="theme-color" content="%THEME_COLOR%" />
     <title>Personal Finance</title>
+    <script>
+      // Light or dark before the first paint, so a light theme doesn't flash
+      // dark. The full theme (custom colours too) is applied by
+      // src/theme/appearance.ts, which this mirrors.
+      try {
+        var a = JSON.parse(localStorage.getItem('appearance') || 'null') || {};
+        var m = a.mode;
+        document.documentElement.dataset.theme =
+          m === 'light' || m === 'dark' ? m
+          : m === 'custom' ? (a.custom && a.custom.base === 'light' ? 'light' : 'dark')
+          : m === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : 'dark';
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

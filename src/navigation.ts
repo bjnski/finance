@@ -7,7 +7,7 @@ import type { IconName } from '@/components/ui/icons';
 export type View =
   | 'overview' | 'cashflow' | 'transactions' | 'accounts' | 'budgets' | 'scheduled' | 'analysis'
   | 'history' | 'import' | 'shops' | 'matchPast' | 'categories' | 'dataCheck'
-  | 'household' | 'backup';
+  | 'household' | 'appearance' | 'backup';
 
 export interface ScreenItem {
   view: View;
@@ -42,6 +42,7 @@ export const TOOLS: ScreenItem[] = [
 /** Household settings, at the foot of the sidebar and the "More" sheet. */
 export const SETTINGS: ScreenItem[] = [
   { view: 'household', label: 'Household', icon: 'household', usesMonth: false },
+  { view: 'appearance', label: 'Appearance', icon: 'palette', usesMonth: false },
   { view: 'backup', label: 'Backup & restore', icon: 'backup', usesMonth: false },
 ];
 

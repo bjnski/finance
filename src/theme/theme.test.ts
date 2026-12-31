@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { readColorTokens } from './readTokens';
 import { COLOR_TOKENS, CATEGORY_COLOR_COUNT } from './tokens';
 
-const t = readColorTokens();
+const dark = readColorTokens();
+const light = { ...dark, ...readColorTokens(readFileSync(join(__dirname, '../styles/theme-light.css'), 'utf8')) };
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -15,9 +16,15 @@ const contrast = (a: string, b: string) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
-const categories = Array.from({ length: CATEGORY_COLOR_COUNT }, (_, i) => t[`cat-${i + 1}`]);
 
-describe('design tokens', () => {
+it('gives the light theme its own value for every colour', () => {
+  const own = readColorTokens(readFileSync(join(__dirname, '../styles/theme-light.css'), 'utf8'));
+  for (const name of Object.keys(dark)) expect(own[name], name).toMatch(/^#/);
+});
+
+describe.each([['dark', dark], ['light', light]])('the %s theme', (_, t) => {
+  const categories = Array.from({ length: CATEGORY_COLOR_COUNT }, (_, i) => t[`cat-${i + 1}`]);
+
   it('defines every token the code refers to', () => {
     for (const name of COLOR_TOKENS) expect(t[name], name).toMatch(/^#/);
     for (const c of categories) expect(c).toMatch(/^#/);
@@ -28,7 +35,7 @@ describe('design tokens', () => {
       expect(contrast(t.fg, bg)).toBeGreaterThanOrEqual(7);
       expect(contrast(t['fg-muted'], bg)).toBeGreaterThanOrEqual(4.5);
     }
-    for (const tone of [t.accent, t.success, t.warning, t.danger, t.highlight]) {
+    for (const tone of [t.accent, t.success, t.warning, t.danger, t.highlight, t.transfer]) {
       expect(contrast(tone, t.surface)).toBeGreaterThanOrEqual(4.5);
     }
   });

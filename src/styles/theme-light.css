@@ -1,0 +1,42 @@
+/*
+  The light theme: the same tokens as theme.css, for a light page. Applied by
+  data-theme="light" on <html> (see src/theme/appearance.ts). Contrast is held
+  to the same bar as the dark theme (src/theme/theme.test.ts).
+*/
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --color-canvas: #f3f4f6;
+  --color-surface: #ffffff;
+  --color-raised: #eceef2;
+  --color-overlay: #0f172a;
+  --color-fg: #16181c;
+  --color-fg-muted: #5b606a;
+  --color-line: #e3e5ea;
+  --color-line-strong: #cfd3da;
+  --color-accent: #1b7f4c;
+  --color-accent-strong: #156b3f;
+  --color-on-accent: #ffffff;
+  --color-highlight: #946200;
+  --color-success: #1b7f4c;
+  --color-warning: #a15c00;
+  --color-danger: #c8323b;
+  --color-transfer: #2563c9;
+
+  /* Category inks, deeper than the dark theme's so they read on white. */
+  --color-cat-1: #c46a00; /* orange */
+  --color-cat-2: #1f6fd1; /* blue */
+  --color-cat-3: #9b44c4; /* purple */
+  --color-cat-4: #0f8a7e; /* teal */
+  --color-cat-5: #8f6d00; /* yellow */
+  --color-cat-6: #c63a63; /* pink */
+  --color-cat-7: #4f5bd5; /* indigo */
+  --color-cat-8: #4f8a1f; /* lime */
+  --color-cat-9: #c4522a; /* coral */
+  --color-cat-10: #1a7fb3; /* sky */
+  --color-cat-11: #8c6a46; /* tan */
+  --color-cat-12: #6b707a; /* grey */
+
+  --shadow-pop: 0 16px 40px rgb(15 23 42 / 0.12);
+  --shadow-sheet: 0 -12px 40px rgb(15 23 42 / 0.14);
+}

@@ -32,6 +32,7 @@ const ScheduledView = lazy(() => import('@/components/scheduled/ScheduledView').
 const RecentlyAdded = lazy(() => import('@/components/RecentlyAdded').then((m) => ({ default: m.RecentlyAdded })));
 const CategoryManager = lazy(() => import('@/components/CategoryManager').then((m) => ({ default: m.CategoryManager })));
 const DataPortability = lazy(() => import('@/components/DataPortability').then((m) => ({ default: m.DataPortability })));
+const AppearanceSettings = lazy(() => import('@/components/AppearanceSettings').then((m) => ({ default: m.AppearanceSettings })));
 const HouseholdSettings = lazy(() => import('@/components/HouseholdSettings').then((m) => ({ default: m.HouseholdSettings })));
 const MerchantGraph = lazy(() => import('@/components/MerchantGraph').then((m) => ({ default: m.MerchantGraph })));
 const DataCheck = lazy(() => import('@/components/DataCheck').then((m) => ({ default: m.DataCheck })));
@@ -123,6 +124,8 @@ function AppContent({
         return <DataCheck onNavigate={navigate} />;
       case 'household':
         return <HouseholdSettings uid={user.uid} membership={membership} />;
+      case 'appearance':
+        return <AppearanceSettings />;
       case 'backup':
         return <DataPortability onRestored={() => navigate(DEFAULT_VIEW)} />;
     }
