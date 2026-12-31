@@ -56,7 +56,7 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
               {isSubScreen(view)
                 ? <IconButton icon="chevronLeft" label="Back" tone="raised" onClick={onBack} className="shrink-0" />
-                : <BrandMark className="size-8 shrink-0 text-lead lg:hidden" />}
+                : <BrandMark className="size-8 lg:hidden" />}
               <h1 className="flex min-w-0 items-center gap-2 text-headline font-bold tracking-[-0.02em] lg:text-2xl">
                 {/* The screen it hangs off; on phones the back button stands for it. */}
                 {parent && (

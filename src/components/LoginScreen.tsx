@@ -1,4 +1,5 @@
 import { GoogleLogo } from '@/components/ui/GoogleLogo';
+import { BrandLogo } from '@/components/layout/BrandMark';
 
 interface LoginScreenProps {
   onSignIn: () => void;
@@ -10,9 +11,7 @@ export function LoginScreen({ onSignIn, error }: LoginScreenProps) {
     <div className="flex min-h-screen items-center justify-center bg-canvas p-4 font-sans">
       <div className="w-full max-w-sm">
         <div className="rounded-card bg-surface px-7 pb-7 pt-8 shadow-pop">
-          <div className="flex size-11 items-center justify-center rounded-control bg-accent text-headline font-semibold leading-none text-on-accent" aria-hidden>
-            д
-          </div>
+          <BrandLogo className="size-12" />
           <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.02em] text-fg">Our budget</h1>
           <p className="mt-2 text-body leading-relaxed text-fg-muted">
             One budget for the two of you: income, spending and savings, in denars and always in sync.

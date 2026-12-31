@@ -1,6 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#23261D"/>
-  <text x="16" y="16.5" text-anchor="middle" dominant-baseline="central"
-    font-family="'IBM Plex Mono', ui-monospace, monospace" font-weight="600"
-    font-size="22" fill="#F7F6F2">$</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+<rect width="16" height="16" rx="4" fill="#25262B"/>
+<path d="M2.750 7.250L8 3L13.250 7.250" stroke="#36A56A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="4" y="10" width="2" height="4" fill="#6FB2E0"/>
+<rect x="7" y="7" width="2" height="7" fill="#F0CB5B"/>
+<rect x="10" y="9" width="2" height="5" fill="#E0708F"/>
 </svg>

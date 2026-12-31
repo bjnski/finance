@@ -2,6 +2,9 @@
 @import './styles/theme.css';
 @import './styles/theme-light.css';
 
+/* Styles for the light theme only (data-theme="light" on <html>, set by src/theme/appearance.ts). */
+@custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
+
 @layer base {
   :root {
     color-scheme: dark;
