@@ -6,6 +6,7 @@ import { EntriesByDay } from '@/components/entries/EntriesByDay';
 import { EntryDetails } from '@/components/entries/EntryDetails';
 import { Button, IconButton } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { PeriodComparison } from '@/components/ui/PeriodComparison';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Segmented } from '@/components/ui/Segmented';
 import { useHouseholdData } from '@/context/householdDataContext';
@@ -51,7 +52,7 @@ export function CategoryDetails({ categoryId, month, onClose, onAddEntry }: {
             <p className="fig text-figure font-bold leading-none text-fg">
               {formatNumber(summary.total)} <span className="text-xl font-semibold text-fg-muted">{CURRENCY}</span>
             </p>
-            <Comparison total={summary.total} previous={summary.previous} label={summary.previousLabel} />
+            <PeriodComparison total={summary.total} previous={summary.previous} label={summary.previousLabel} />
             <p className="text-sm text-fg-muted">
               {summary.label}, {listed.length} {listed.length === 1 ? 'entry' : 'entries'}
             </p>
@@ -85,20 +86,6 @@ export function CategoryDetails({ categoryId, month, onClose, onAddEntry }: {
         <LimitEditor category={category} month={month} spendable={spendableIn(month)} onClose={() => setEditingLimit(false)} />
       )}
     </>
-  );
-}
-
-function Comparison({ total, previous, label }: { total: number; previous: number | null; label: string }) {
-  if (previous === null) return <p className="mt-2 text-sm text-fg-muted">No earlier period to compare with</p>;
-  if (previous === 0) return <p className="mt-2 text-sm text-fg-muted">Nothing at {label}</p>;
-  const change = total - previous;
-  const pct = Math.round((Math.abs(change) / previous) * 100);
-  if (pct === 0) return <p className="money mt-2 text-sm text-fg-muted">About the same as {label} ({formatMKD(previous)})</p>;
-  return (
-    <p className="money mt-2 text-sm text-fg-muted">
-      <span className={change > 0 ? 'text-danger' : 'text-success'}>{change > 0 ? '▲' : '▼'} {pct}% {change > 0 ? 'more' : 'less'}</span>
-      {' '}than {label} ({formatMKD(previous)})
-    </p>
   );
 }
 

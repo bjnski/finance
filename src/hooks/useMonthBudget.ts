@@ -7,7 +7,7 @@ import { regularIncome } from '@/utils/budget';
 import { defaultDateForMonth } from '@/utils/format';
 import { DEFAULT_INCOME_CATEGORY } from '@/config/categories';
 
-const MAX_NOTE = 100;
+export const MAX_NOTE = 100;
 
 /** A new month's budget: each account's pay (or one income) and the savings goal. */
 export interface BudgetSetup {

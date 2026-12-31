@@ -7,7 +7,7 @@ import type { IconName } from '@/components/ui/icons';
 export type View =
   | 'overview' | 'cashflow' | 'transactions' | 'accounts' | 'budgets' | 'scheduled' | 'analysis'
   | 'history' | 'import' | 'shops' | 'matchPast' | 'categories' | 'dataCheck'
-  | 'household' | 'appearance' | 'backup';
+  | 'household' | 'appearance' | 'backup' | 'topShops' | 'shop';
 
 export interface ScreenItem {
   view: View;
@@ -51,6 +51,9 @@ const SUB_SCREENS: ScreenItem[] = [
   { view: 'history', label: 'Recently added', icon: 'history', usesMonth: false },
   { view: 'cashflow', label: 'Cash flow', icon: 'barChart', usesMonth: true, parent: 'overview' },
   { view: 'matchPast', label: 'Match past entries', icon: 'shops', usesMonth: false, parent: 'shops' },
+  { view: 'topShops', label: 'Top shops', icon: 'shops', usesMonth: true, parent: 'analysis' },
+  /** One shop's page, from Top shops; the header shows the shop's name. */
+  { view: 'shop', label: 'Shop', icon: 'shops', usesMonth: true, parent: 'analysis' },
 ];
 
 /** Reached from another screen on a wide screen, but listed in the phone's "More" (the phone's home doesn't link to them). */
@@ -65,6 +68,9 @@ const ALL = [...MAIN, ...TOOLS, ...SETTINGS, ...SUB_SCREENS];
 export const DEFAULT_VIEW: View = 'overview';
 export const isView = (value: unknown): value is View => ALL.some((s) => s.view === value);
 export const screenOf = (view: View): ScreenItem => ALL.find((s) => s.view === view) ?? MAIN[0];
+
+/** Whether a screen is opened from inside another (Cash flow, a shop's page…), and so has a way back. */
+export const isSubScreen = (view: View) => SUB_SCREENS.some((s) => s.view === view);
 
 /** Whether `item` is the screen on show, or the one it was reached from. */
 export const isOnScreen = (view: View, item: View) => view === item || screenOf(view).parent === item;

@@ -15,6 +15,7 @@ import { TransactionRow } from '@/components/transactions/TransactionRow';
 import { CategoryFilterMenu } from './CategoryFilterMenu';
 import { DailyFlowChart, type FlowChartMode } from './DailyFlowChart';
 import { FlowTable } from './FlowTable';
+import { IncomeCategoryDetails } from './IncomeCategoryDetails';
 
 const CHART_MODES: { value: FlowChartMode; icon: IconName; label: string }[] = [
   { value: 'bars', icon: 'barChart', label: 'Day by day' },
@@ -35,6 +36,7 @@ export function CashFlowView({ month, budget, onSelectCategory, onNavigate }: {
   const [hiddenIn, setHiddenIn] = useState<ReadonlySet<string>>(new Set());
   const [mode, setMode] = useState<FlowChartMode>('bars');
   const [open, setOpen] = useState<Expense | null>(null);
+  const [openIncome, setOpenIncome] = useState<string | null>(null);
 
   const before = prevMonth(month);
   const outOf = (m: string) => forMonth(m).all.filter((e) => kindOf(e) !== 'invested' && !hiddenOut.has(e.categoryId));
@@ -81,7 +83,7 @@ export function CashFlowView({ month, budget, onSelectCategory, onNavigate }: {
         <div className="mt-5"><DailyFlowChart days={days} mode={mode} /></div>
       </Panel>
 
-      <FlowTable title="Inflow" lines={inLines} nameOf={incomeCategoryName} direction="in" onOpenAll={() => onNavigate('accounts')} />
+      <FlowTable title="Inflow" lines={inLines} nameOf={incomeCategoryName} direction="in" onOpen={setOpenIncome} onOpenAll={() => onNavigate('accounts')} />
       <FlowTable title="Outflow" lines={outLines} nameOf={categoryName} direction="out" onOpen={onSelectCategory} onOpenAll={() => onNavigate('transactions')} />
 
       <section>
@@ -94,6 +96,7 @@ export function CashFlowView({ month, budget, onSelectCategory, onNavigate }: {
       </section>
 
       {open && <EntryDetails entry={open} onClose={() => setOpen(null)} />}
+      {openIncome && <IncomeCategoryDetails categoryId={openIncome} month={month} onClose={() => setOpenIncome(null)} />}
     </div>
   );
 }

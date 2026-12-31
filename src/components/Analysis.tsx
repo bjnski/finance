@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { formatMKD, formatMonthLabel, prevMonth } from '@/utils/format';
 import { sumAmounts } from '@/utils/aggregate';
-import { categoryVsAverage, compareWithPrevious, findRecurring, monthProgress, topShops } from '@/utils/analysis';
+import { categoryVsAverage, compareWithPrevious, findRecurring, monthProgress, topShops, withSkipped } from '@/utils/analysis';
 import type { Budget } from '@/db/types';
 import { SpendingTrend } from './SpendingTrend';
 import { SavingsTracker } from './SavingsTracker';
@@ -19,11 +19,15 @@ import { Panel } from './ui/Panel';
 interface AnalysisProps {
   month: string;
   budget: Budget;
+  /** Opens a shop's (or chain's) page. */
+  onOpenShop: (key: string, label: string) => void;
+  /** Opens every shop spent at. */
+  onOpenShops: () => void;
 }
 
 // Every figure here counts spending only: payments to "not spending" shops
 // (investments, savings) are left out, as on the Overview.
-export function Analysis({ month, budget }: AnalysisProps) {
+export function Analysis({ month, budget, onOpenShop, onOpenShops }: AnalysisProps) {
   const { forMonth, expenses: allLoaded, graph, categoryName, savingsCategories } = useHouseholdData();
   const expenses = forMonth(month).spending;
   const prevExpenses = forMonth(prevMonth(month)).spending;
@@ -32,7 +36,8 @@ export function Analysis({ month, budget }: AnalysisProps) {
   const comparison = compareWithPrevious(expenses, prevExpenses, progress);
   const baseline = categoryVsAverage((m) => forMonth(m).spending, month, progress);
   const shops = topShops(expenses, prevExpenses, graph);
-  const recurring = useMemo(() => findRecurring(allLoaded, graph, month, { savingsCategories }), [allLoaded, graph, month, savingsCategories]);
+  const found = useMemo(() => findRecurring(allLoaded, graph, month, { savingsCategories }), [allLoaded, graph, month, savingsCategories]);
+  const recurring = useMemo(() => withSkipped(found, budget.skippedRecurring), [found, budget.skippedRecurring]);
   const total = sumAmounts(expenses);
 
   return (
@@ -63,8 +68,8 @@ export function Analysis({ month, budget }: AnalysisProps) {
       </div>
 
       <div className="flex flex-col gap-4 sm:gap-6">
-        {expenses.length > 0 && <TopShops {...shops} total={total} />}
-        <RecurringPayments items={recurring} inProgress={progress.isCurrent} categoryName={categoryName} />
+        {expenses.length > 0 && <TopShops {...shops} total={total} onOpen={onOpenShop} onOpenAll={onOpenShops} />}
+        <RecurringPayments month={month} items={recurring} inProgress={progress.isCurrent} categoryName={categoryName} />
         <SavingsTracker month={month} />
         {expenses.length > 0 && (
           <>

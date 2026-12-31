@@ -11,8 +11,12 @@ import { TransactionsView } from '@/components/transactions/TransactionsView';
 import { ScheduledView } from '@/components/scheduled/ScheduledView';
 import { AccountsView } from '@/components/accounts/AccountsView';
 import { CashFlowView } from '@/components/cashflow/CashFlowView';
+import { ShopView } from '@/components/shop/ShopView';
+import { TopShopsView } from '@/components/shop/TopShopsView';
+import { ActivityDetails } from '@/components/entries/MoneyDetails';
 import type { Budget, Category, Expense } from '@/db/types';
 import { expense, testGraph } from './fixtures';
+import { findRecurring } from '@/utils/analysis';
 import { unblurredAmounts } from './hiddenAmounts';
 
 vi.mock('@/db/firebase', () => ({ auth: { currentUser: null }, firestore: {} }));
@@ -58,7 +62,7 @@ const actions: BudgetActions = {
   createBudget: save, saveSavingsGoal: save, saveIncome: save, saveAccountPay: save, addExtra: save, removeExtra: save, addTransfer: save, removeTransfer: save,
 };
 const overview = (budget: Budget) => (
-  <Dashboard month="2026-12" budget={budget} onSelectCategory={noop} onNavigate={noop} />
+  <Dashboard month="2026-12" budget={budget} onSelectCategory={noop} onNavigate={noop} onShowInvested={noop} />
 );
 const budgetsView = (budget: Budget) => (
   <BudgetsView month="2026-12" budget={budget} actions={actions} onSelectCategory={noop} onAddEntry={noop} />
@@ -100,8 +104,26 @@ describe('screens render', () => {
     expect(text(render(overview(withBonus)))).toContain('You can spend today More 2.780 ден'); // (65.000 − 9.399) / 20
   });
 
+  it('opens a chain’s page: its branches, what was bought and every visit', () => {
+    const t = text(render(<ShopView shopKey="veroChain" month="2026-12" onNavigate={noop} />));
+    expect(t).toMatch(/Vero 2 branches · Groceries 4\.200 ден/);
+    expect(t).toContain('more than this point last month (4.000 ден)');
+    expect(t).toContain('1 visit, 45% of the month’s spending');
+    expect(t).toMatch(/Visits .*Tue 8 Dec/);
+    expect(t).toContain('All visits on record 7, 25.200 ден');
+    expect(t).toMatch(/On what Groceries 4\.200 ден 1 · 100%/);
+    expect(text(render(<ShopView shopKey="gone" month="2026-12" onNavigate={noop} />))).toContain('no longer in Shops & rules');
+  });
+
+  it('lists every shop for the month, each with its visits and share', () => {
+    const t = text(render(<TopShopsView month="2026-12" onOpenShop={noop} onNavigate={noop} />));
+    expect(t).toContain('December 2026 7.900 ден at 3 shops, 84% of all spending');
+    expect(t).toContain('1.499 ден in 1 entry isn’t linked to a shop yet.');
+    expect(t).toMatch(/Vero 1 visit, 4\.200 ден a visit, 45% ▲ 200 ден 4\.200 ден Makpetrol .* Tinex/);
+  });
+
   it('Analysis renders every section', () => {
-    const t = text(render(<Analysis month="2026-12" budget={budgets[6]} />));
+    const t = text(render(<Analysis month="2026-12" budget={budgets[6]} onOpenShop={noop} onOpenShops={noop} />));
     expect(t).toContain('Days 1–12 of each');
     expect(t).toContain('higher than at this point in November');
     expect(t).toContain('Categories vs usual');
@@ -113,8 +135,16 @@ describe('screens render', () => {
     expect(t).toContain('Who spent what');
   });
 
+  it('shows a recurring payment skipped for the month, and leaves it out of what’s still to come', () => {
+    const [bill] = findRecurring(expenses, graph, '2026-12');
+    const before = text(render(<Analysis month="2026-12" budget={budgets[6]} onOpenShop={noop} onOpenShops={noop} />));
+    const after = text(render(<Analysis month="2026-12" budget={{ ...budgets[6], skippedRecurring: [bill.key] }} onOpenShop={noop} onOpenShops={noop} />));
+    expect(before).toMatch(new RegExp(`${bill.label} .*(Paid ✓|To come|Not paid)`));
+    expect(after).toMatch(new RegExp(`${bill.label} .*Skipped`));
+  });
+
   it('Analysis renders a past month', () => {
-    const t = text(render(<Analysis month="2026-10" budget={budgets[4]} />));
+    const t = text(render(<Analysis month="2026-10" budget={budgets[4]} onOpenShop={noop} onOpenShops={noop} />));
     expect(t).toContain('Whole months');
     expect(t).toContain('Against 4 months'); // June–September; nothing earlier
     expect(t).not.toMatch(/to come/i); // only said while a month is in progress
@@ -158,12 +188,35 @@ describe('accounts and savings', () => {
   });
 
   it('renders the Transactions and Scheduled screens', () => {
-    const tx = renderWith(<TransactionsView month="2026-12" budget={budget} onAddEntry={noop} />);
+    const tx = renderWith(<TransactionsView month="2026-12" budget={budget} onAddEntry={noop} onNavigate={noop} />);
     expect(tx).toContain('Cash flow');
     expect(tx).toContain('Holiday fund');
     expect(tx).toContain('put into savings');
     // Its list arrives from a live listener, which a server render never starts: this checks it renders at all.
     expect(() => renderWith(<ScheduledView month="2026-12" onAddIncome={save} />)).not.toThrow();
+  });
+
+  it('lists pay, bonuses and transfers on Transactions, and opens each to edit', () => {
+    const moved: Budget = { ...budget, transfers: [{ id: 't', amount: 3000, date: '2026-12-05', fromAccountId: 'me', toAccountId: 'you', note: 'Rent share' }] };
+    const tx = renderWith(<TransactionsView month="2026-12" budget={moved} onAddEntry={noop} onNavigate={noop} />);
+    expect(tx).toMatch(/Monthly pay, into Marko.*\+32\.000 ден/);
+    expect(tx).toMatch(/into Marko.*Bonus.*\+10\.000 ден/);
+    expect(tx).toMatch(/Transfer .*Marko → Ana.*Rent share 3\.000 ден/);
+
+    const [pay, bonus, transfer] = [
+      { kind: 'pay', key: 'p-me', date: '2026-12-01', month: '2026-12', amount: 32000, accountId: 'me' },
+      { kind: 'income', key: 'i-b', date: '2026-12-01', month: '2026-12', extra: budget.extras![0] },
+      { kind: 'transfer', key: 't-t', date: '2026-12-05', month: '2026-12', transfer: moved.transfers![0] },
+    ] as const;
+    const payT = renderWith(<ActivityDetails item={pay} onClose={noop} />);
+    expect(payT).toMatch(/Monthly pay, December 2026/);
+    expect(payT).toMatch(/Paid into Marko/);
+    const bonusT = renderWith(<ActivityDetails item={bonus} onClose={noop} />);
+    expect(bonusT).toMatch(/Paid into/);
+    expect(bonusT).toContain('Bonus');
+    const transferT = renderWith(<ActivityDetails item={transfer} onClose={noop} />);
+    expect(transferT).toMatch(/From .*To .*Date/);
+    expect(transferT).toContain('Rent share');
   });
 
   it('moves money between accounts without changing the household’s total', () => {
@@ -189,7 +242,7 @@ describe('accounts and savings', () => {
 
   it('blurs every amount with accounts set up too', () => {
     for (const node of [
-      <Dashboard month="2026-12" budget={budget} onSelectCategory={noop} onNavigate={noop} />,
+      <Dashboard month="2026-12" budget={budget} onSelectCategory={noop} onNavigate={noop} onShowInvested={noop} />,
       <BudgetsView month="2026-12" budget={budget} actions={actions} onSelectCategory={noop} onAddEntry={noop} />,
       <AccountsView month="2026-12" budget={budget} actions={actions} />,
     ]) expect(unblurredAmounts(renderToString(<Ctx.Provider value={withAccounts}>{node}</Ctx.Provider>))).toEqual([]);
@@ -202,9 +255,9 @@ describe('hide amounts', () => {
   const screens: [string, React.ReactNode][] = [
     ['Overview', overview(budgets[6])],
     ['Budgets', budgetsView(budgets[6])],
-    ['Analysis', <Analysis month="2026-12" budget={budgets[6]} />],
+    ['Analysis', <Analysis month="2026-12" budget={budgets[6]} onOpenShop={noop} onOpenShops={noop} />],
     ['Accounts', <AccountsView month="2026-12" budget={budgets[6]} actions={actions} />],
-    ['Transactions', <TransactionsView month="2026-12" budget={budgets[6]} onAddEntry={noop} />],
+    ['Transactions', <TransactionsView month="2026-12" budget={budgets[6]} onAddEntry={noop} onNavigate={noop} />],
   ];
   it.each(screens)('%s blurs every amount', (_, node) => {
     expect(unblurredAmounts(render(node))).toEqual([]);

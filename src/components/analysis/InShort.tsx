@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Panel } from '@/components/ui/Panel';
 import { formatMKD, formatMonthLabel, prevMonth } from '@/utils/format';
-import type { CategoryBaseline, MonthComparison, Recurring, ShopTotal } from '@/utils/analysis';
+import { stillDue, type CategoryBaseline, type MonthComparison, type Recurring, type ShopTotal } from '@/utils/analysis';
 
 const F = ({ children }: { children: ReactNode }) => <span className="fig font-semibold text-fg">{children}</span>;
 
@@ -42,7 +42,7 @@ export function InShort({ month, inProgress, comparison, baseline, topShop, recu
     lines.push({ key: 'shop', text: <>The most went to {topShop.label}: <F>{formatMKD(topShop.amount)}</F> over {topShop.count} visit{topShop.count === 1 ? '' : 's'}.</> });
   }
 
-  const due = recurring.filter((r) => !r.paidThisMonth);
+  const due = stillDue(recurring);
   if (inProgress && due.length > 0) {
     const sum = due.reduce((s, r) => s + r.monthly, 0);
     lines.push({ key: 'due', text: <>Regular payments still to come: about <F>{formatMKD(sum)}</F> ({due.map((r) => r.label).slice(0, 3).join(', ')}{due.length > 3 ? ' and more' : ''}).</> });

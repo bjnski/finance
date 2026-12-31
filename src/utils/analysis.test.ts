@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   categoryVsAverage, compareWithPrevious, dailyAllowance, findRecurring, isComplete,
-  monthProgress, pacePct, projectMonthEnd, throughDay, topShops,
+  monthProgress, pacePct, projectMonthEnd, recurringStatus, stillDue, throughDay, topShops, withSkipped,
 } from './analysis';
 import { expense, testGraph } from '@/test/fixtures';
 import type { Expense } from '@/db/types';
@@ -131,6 +131,18 @@ describe('findRecurring', () => {
       ...[1, 8, 15, 22].flatMap((d) => monthly('Coffee corner', [120, 120, 120], d)),
     ];
     expect(findRecurring(list, graph, '2026-12')).toEqual([]);
+  });
+
+  it('marks payments skipped for the month, which are then not expected', () => {
+    const items = withSkipped([
+      { key: 'a', label: 'A1', categoryId: 'bills', monthly: 1500, day: 5, monthsSeen: 6, paidThisMonth: false },
+      { key: 'b', label: 'Gym', categoryId: 'bills', monthly: 1200, day: 1, monthsSeen: 6, paidThisMonth: false },
+      { key: 'c', label: 'Netflix', categoryId: 'bills', monthly: 650, day: 18, monthsSeen: 6, paidThisMonth: true },
+    ], ['b', 'c']);
+    expect(items.map((r) => recurringStatus(r, true))).toEqual(['due', 'skipped', 'skipped']);
+    expect(recurringStatus(items[0], false)).toBe('missed');
+    expect(recurringStatus({ paidThisMonth: true }, true)).toBe('paid');
+    expect(stillDue(items).map((r) => r.key)).toEqual(['a']);
   });
 
   it('leaves out investments', () => {

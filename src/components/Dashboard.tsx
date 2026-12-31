@@ -19,13 +19,15 @@ interface DashboardProps {
   budget: Budget;
   onSelectCategory: (id: string) => void;
   onNavigate: (view: View) => void;
+  /** Opens Transactions showing only investments. */
+  onShowInvested: () => void;
 }
 
 // The Overview. On wide screens: the budgets as rings, then cards for money
 // left, cash flow, expenses and income, then today's allowance and the latest
 // entries; each card opens the screen with the full story. On phones: the
 // home screen (PhoneHome).
-export function Dashboard({ month, budget, onSelectCategory, onNavigate }: DashboardProps) {
+export function Dashboard({ month, budget, onSelectCategory, onNavigate, onShowInvested }: DashboardProps) {
   const { forMonth, categoryName } = useHouseholdData();
   const { all, spending, notSpending } = forMonth(month);
   const [openBudget, setOpenBudget] = useState<BudgetTarget | null>(null);
@@ -39,7 +41,7 @@ export function Dashboard({ month, budget, onSelectCategory, onNavigate }: Dashb
         <BudgetRings month={month} budget={budget} spending={spending} onOpen={setOpenBudget} onOpenBudgets={() => onNavigate('budgets')} />
         <div className="grid grid-cols-2 gap-4">
           <MoneyLeftCard month={month} budget={budget} onOpen={() => onNavigate('accounts')} />
-          <CashFlow month={month} invested={sumAmounts(notSpending)} onOpen={() => onNavigate('cashflow')} />
+          <CashFlow month={month} invested={sumAmounts(notSpending)} onOpen={() => onNavigate('cashflow')} onShowInvested={onShowInvested} />
           <SpendingDonut
             month={month} spending={spending} previousTotal={sumAmounts(forMonth(prevMonth(month)).spending)}
             categoryName={categoryName} onSelectCategory={onSelectCategory} onOpen={() => onNavigate('analysis')}

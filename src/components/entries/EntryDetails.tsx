@@ -1,20 +1,18 @@
-import { useCallback, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { Expense, ScheduledItem } from '@/db/types';
-import { Modal, SIDE_PANEL_WIDTH } from '@/components/Modal';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { IconButton } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { DateButton } from '@/components/ui/DateButton';
 import { Icon } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/toastContext';
-import { amountInputClass, noteAreaClass } from '@/components/ui/field';
+import { noteAreaClass } from '@/components/ui/field';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { deleteExpense, setPaidFrom, updateExpense } from '@/db/expenses';
 import { useScheduled } from '@/hooks/useScheduled';
-import { useDismiss } from '@/hooks/useDismiss';
 import { useCategoryStyle } from '@/theme/useCategoryStyle';
-import { CURRENCY, formatDayHeading, formatMKD, firstName, nextMonth, ordinal, parseDenars } from '@/utils/format';
+import { formatDayHeading, formatMKD, firstName, nextMonth, ordinal } from '@/utils/format';
+import { AmountField } from './AmountField';
 import { CategoryGrid } from './CategoryGrid';
+import { DetailSheet } from './DetailSheet';
 import { FieldRow } from './FieldRow';
 import { RowSelect } from './RowSelect';
 import { KIND_NOTE } from './kindNote';
@@ -38,13 +36,8 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
   const notify = useToast();
   // What's shown follows what was saved, without waiting for the list to reload.
   const [current, setCurrent] = useState(entry);
-  const [amount, setAmount] = useState(String(entry.amount));
   const [note, setNote] = useState(entry.description);
   const [pickingCategory, setPickingCategory] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const menu = useRef<HTMLDivElement>(null);
-  useDismiss(menu, useCallback(() => setMenuOpen(false), []), menuOpen);
 
   const category = categoryName(current.categoryId);
   const kindNote = KIND_NOTE[kindOf(current)];
@@ -65,11 +58,6 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
     updateExpense(entry.id!, dropsOriginal ? { ...patch, original: null } : patch).then(() => notify('Saved')).catch((err) => { setCurrent(before); fail(err); });
   }
 
-  function saveAmount() {
-    const v = parseDenars(amount);
-    if (v === null || v <= 0) { setAmount(String(current.amount)); notify('Enter an amount above zero.', 'danger'); return; }
-    if (v !== current.amount) save({ amount: v });
-  }
   function saveNote() {
     if (note.trim() !== current.description) save({ description: note.trim() });
   }
@@ -111,46 +99,14 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
   ].filter(Boolean);
 
   return (
-    <>
-      <Modal
-        title="Transaction detail" onClose={onClose} placement="side" maxWidth={SIDE_PANEL_WIDTH} accent={categoryStyle(category).color}
-        actions={(
-          <div ref={menu} className="relative">
-            <IconButton icon="more" label="More actions" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} className="size-9 text-fg [&_svg]:size-6 [&_svg]:stroke-[3]" />
-            {menuOpen && (
-              <div role="menu" className="absolute top-full right-0 z-10 mt-1 w-44 rounded-control border border-line-strong bg-raised p-1 shadow-pop">
-                <button
-                  type="button" role="menuitem" onClick={() => { setMenuOpen(false); setConfirmDelete(true); }}
-                  className="flex w-full items-center gap-2 rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-line-strong"
-                >
-                  <Icon name="trash" className="size-4" /> Delete entry
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      >
-        <div className="space-y-3 px-5 pb-6 sm:px-6">
-          <div className="flex flex-col items-center pb-3 text-center">
-            <CategoryIcon name={category} size="xl" />
-            <p className="mt-3 text-lg font-semibold text-fg">{category}</p>
-            <p className="text-sm text-fg-muted first-letter:uppercase">
-              {formatDayHeading(current.date)}{kindNote ? `, ${kindNote}` : ''}
-            </p>
-          </div>
-
+    <DetailSheet
+      accent={categoryStyle(category).color} icon={<CategoryIcon name={category} size="xl" />} heading={category}
+      subheading={`${formatDayHeading(current.date)}${kindNote ? `, ${kindNote}` : ''}`}
+      deleteLabel="Delete entry" onDelete={() => void remove()} onClose={onClose}
+      confirmMessage={`Delete ${formatMKD(current.amount)}${current.description ? ` at ${current.description}` : ''}? This can’t be undone.`}
+    >
           <div className="divide-y divide-line rounded-card bg-raised/50 px-4">
-            <label className="flex items-center gap-2 py-4">
-              <span className="sr-only">Amount in denars</span>
-              <span aria-hidden className="text-display font-semibold leading-none text-fg">−</span>
-              <input
-                type="number" inputMode="decimal" min="1" step="1" value={amount}
-                onChange={(e) => setAmount(e.target.value)} onBlur={saveAmount}
-                onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setAmount(String(current.amount)); }}
-                className={`${amountInputClass} min-w-0 flex-1`}
-              />
-              <span className="text-lg text-fg-muted">{CURRENCY}</span>
-            </label>
+            <AmountField amount={current.amount} sign="−" onSave={(v) => save({ amount: v })} onInvalid={() => notify('Enter an amount above zero.', 'danger')} />
             {current.original && (
               <p className="money pb-3 text-sm text-fg-muted">
                 Paid {formatForeign(current.original)} at {formatRate(current.original)}. Changing the amount keeps only the denars.
@@ -205,15 +161,6 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
           </div>
 
           {facts.length > 0 && <p className="px-1 text-xs text-fg-muted">{facts.join(' · ')}</p>}
-        </div>
-      </Modal>
-
-      {confirmDelete && (
-        <ConfirmDialog
-          message={`Delete ${formatMKD(current.amount)}${current.description ? ` at ${current.description}` : ''}? This can’t be undone.`}
-          confirmLabel="Delete" onConfirm={() => { setConfirmDelete(false); void remove(); }} onCancel={() => setConfirmDelete(false)}
-        />
-      )}
-    </>
+    </DetailSheet>
   );
 }

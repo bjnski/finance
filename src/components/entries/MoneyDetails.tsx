@@ -1,0 +1,220 @@
+import { useState } from 'react';
+import type { ExtraIncome, Transfer } from '@/db/types';
+import { PAY_INCOME_CATEGORY } from '@/config/categories';
+import { useHouseholdData } from '@/context/householdDataContext';
+import { deleteExtra, deleteTransfer, saveExtra, savePay, saveTransfer } from '@/db/monthMoney';
+import { MAX_NOTE } from '@/hooks/useMonthBudget';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { DateButton } from '@/components/ui/DateButton';
+import { Icon } from '@/components/ui/Icon';
+import { useToast } from '@/components/ui/toastContext';
+import { noteAreaClass } from '@/components/ui/field';
+import { useCategoryStyle } from '@/theme/useCategoryStyle';
+import { color } from '@/theme';
+import type { Activity } from '@/utils/activity';
+import { SHARED_NAME, accountNameOf } from '@/utils/accounts';
+import { formatForeign, formatRate } from '@/utils/currency';
+import { firstName, formatDayHeading, formatMKD, formatMonthLabel, monthDateBounds } from '@/utils/format';
+import { AmountField } from './AmountField';
+import { CategoryGrid } from './CategoryGrid';
+import { DetailSheet } from './DetailSheet';
+import { EntryDetails } from './EntryDetails';
+import { FieldRow } from './FieldRow';
+import { RowSelect } from './RowSelect';
+
+const SHARED = '';
+
+/** The sheet for any row of a money list: an entry, income, pay or a transfer. */
+export function ActivityDetails({ item, onClose }: { item: Activity; onClose: () => void }) {
+  switch (item.kind) {
+    case 'entry': return <EntryDetails entry={item.entry} onClose={onClose} />;
+    case 'income': return <IncomeDetails extra={item.extra} month={item.month} date={item.date} onClose={onClose} />;
+    case 'pay': return <PayDetails amount={item.amount} accountId={item.accountId} month={item.month} onClose={onClose} />;
+    case 'transfer': return <TransferDetails transfer={item.transfer} month={item.month} onClose={onClose} />;
+  }
+}
+
+/** Saves with a toast, and puts what's shown back if it fails. */
+function useSaver<T>(initial: T) {
+  const notify = useToast();
+  const [current, setCurrent] = useState(initial);
+  function save(next: T, write: (next: T) => Promise<void>) {
+    const before = current;
+    setCurrent(next);
+    write(next).then(() => notify('Saved')).catch((err: unknown) => {
+      console.error('Failed to save', err);
+      setCurrent(before);
+      notify('Couldn’t save. Check the connection and try again.', 'danger');
+    });
+  }
+  async function remove(write: () => Promise<void>, done: string, onClose: () => void) {
+    try {
+      await write();
+      notify(done);
+      onClose();
+    } catch (err) {
+      console.error('Failed to delete', err);
+      notify('Couldn’t delete it. Check the connection and try again.', 'danger');
+    }
+  }
+  const invalid = () => notify('Enter an amount above zero.', 'danger');
+  return { current, save, remove, invalid };
+}
+
+/** A note saved when the field is left. */
+function NoteField({ id, value, placeholder, onSave }: { id: string; value: string; placeholder: string; onSave: (note: string) => void }) {
+  const [note, setNote] = useState(value);
+  return (
+    <div className="rounded-card bg-raised/50 p-1">
+      <label htmlFor={id} className="sr-only">Note</label>
+      <textarea
+        id={id} value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={MAX_NOTE} placeholder={placeholder}
+        onBlur={() => { if (note.trim() !== value) onSave(note.trim()); }}
+        className={`${noteAreaClass} min-h-20`}
+      />
+    </div>
+  );
+}
+
+function ForeignLine({ original }: { original: ExtraIncome['original'] }) {
+  return original ? (
+    <p className="money pb-3 text-sm text-fg-muted">
+      {formatForeign(original)} at {formatRate(original)}. Changing the amount keeps only the denars.
+    </p>
+  ) : null;
+}
+
+function Facts({ items }: { items: (string | null | undefined)[] }) {
+  const shown = items.filter(Boolean);
+  return shown.length > 0 ? <p className="px-1 text-xs text-fg-muted">{shown.join(' · ')}</p> : null;
+}
+
+/** Money that came in on top of pay: amount, category, account, date and note. */
+function IncomeDetails({ extra, month, date, onClose }: { extra: ExtraIncome; month: string; date: string; onClose: () => void }) {
+  const { budgets, accounts, incomeCategories, incomeCategoryOf, incomeCategoryName } = useHouseholdData();
+  const categoryStyle = useCategoryStyle();
+  const { current, save, remove, invalid } = useSaver({ ...extra, date: extra.date ?? date });
+  const [pickingCategory, setPickingCategory] = useState(false);
+  const categoryId = incomeCategoryOf(current.categoryId);
+  const category = incomeCategoryName(categoryId);
+  const write = (next: ExtraIncome) => saveExtra(month, budgets[month]?.extras ?? [], next);
+  const change = (patch: Partial<ExtraIncome>) => save({ ...current, ...patch }, write);
+
+  return (
+    <DetailSheet
+      accent={categoryStyle(category).color} icon={<CategoryIcon name={category} size="xl" />} heading={category}
+      subheading={formatDayHeading(current.date)} deleteLabel="Delete income" onClose={onClose}
+      confirmMessage={`Delete ${formatMKD(current.amount)} of ${category}? This can’t be undone.`}
+      onDelete={() => void remove(() => deleteExtra(month, budgets[month]?.extras ?? [], extra.id), `Deleted ${formatMKD(current.amount)} of ${category}`, onClose)}
+    >
+      <div className="divide-y divide-line rounded-card bg-raised/50 px-4">
+        <AmountField amount={current.amount} sign="+" className="text-success" onInvalid={invalid} onSave={(amount) => change({ amount, original: undefined })} />
+        <ForeignLine original={current.original} />
+
+        <FieldRow label="Category">
+          <button type="button" onClick={() => setPickingCategory((v) => !v)} aria-expanded={pickingCategory} className="flex min-w-0 items-center gap-2 rounded-control px-2 py-1 text-fg hover:bg-raised">
+            <CategoryIcon name={category} size="sm" />
+            <span className="truncate">{category}</span>
+            <Icon name="chevronDown" className={`size-4 shrink-0 text-fg-muted transition-transform ${pickingCategory ? 'rotate-180' : ''}`} />
+          </button>
+        </FieldRow>
+        {pickingCategory && (
+          <div className="py-4">
+            <CategoryGrid
+              categories={incomeCategories} selectedId={categoryId}
+              onSelect={(id) => { setPickingCategory(false); if (id !== categoryId) change({ categoryId: id }); }}
+            />
+          </div>
+        )}
+
+        {accounts.length > 0 && (
+          <FieldRow label="Paid into">
+            <RowSelect
+              label="Paid into" value={current.accountId && accounts.some((a) => a.id === current.accountId) ? current.accountId : SHARED}
+              options={[...accounts.map((a) => ({ value: a.id!, label: a.name })), { value: SHARED, label: SHARED_NAME }]}
+              onChange={(id) => change({ accountId: id || undefined })}
+            />
+          </FieldRow>
+        )}
+
+        <FieldRow label="Date">
+          <DateButton value={current.date} {...monthDateBounds(month)} onChange={(d) => { if (d !== current.date) change({ date: d }); }} />
+        </FieldRow>
+      </div>
+
+      <NoteField id="income-note" value={current.note} placeholder="What it was, e.g. Birthday" onSave={(note) => change({ note: note || category })} />
+      <Facts items={[current.addedBy && `Added by ${firstName(current.addedBy)}`]} />
+    </DetailSheet>
+  );
+}
+
+/** A month's pay into one account, or the household's pay as one sum. */
+function PayDetails({ amount, accountId, month, onClose }: { amount: number; accountId?: string; month: string; onClose: () => void }) {
+  const { budgets, accounts, incomeCategoryName } = useHouseholdData();
+  const categoryStyle = useCategoryStyle();
+  const { current, save, remove, invalid } = useSaver(amount);
+  const category = incomeCategoryName(PAY_INCOME_CATEGORY);
+  const into = accountNameOf(accounts, accountId);
+  const budget = budgets[month] ?? {};
+
+  return (
+    <DetailSheet
+      accent={categoryStyle(category).color} icon={<CategoryIcon name={category} size="xl" />} heading={category}
+      subheading={`Monthly pay, ${formatMonthLabel(month)}`} onClose={onClose}
+      {...(accountId && {
+        deleteLabel: 'Remove this pay',
+        confirmMessage: `Remove ${into}’s pay of ${formatMKD(current)} from ${formatMonthLabel(month)}?`,
+        onDelete: () => void remove(() => savePay(month, budget, accountId, null), `Removed ${into}’s pay`, onClose),
+      })}
+    >
+      <div className="divide-y divide-line rounded-card bg-raised/50 px-4">
+        <AmountField amount={current} sign="+" className="text-success" onInvalid={invalid} onSave={(next) => save(next, (v) => savePay(month, budget, accountId, v))} />
+        <FieldRow label="Paid into"><span className="px-2 text-fg">{into}</span></FieldRow>
+        <FieldRow label="Month"><span className="px-2 text-fg">{formatMonthLabel(month)}</span></FieldRow>
+      </div>
+      <p className="px-1 text-xs text-fg-muted">Pay is set for each month. This changes {formatMonthLabel(month)} only.</p>
+    </DetailSheet>
+  );
+}
+
+/** Money moved between two of the household's accounts: amount, from, to, date and note. */
+function TransferDetails({ transfer, month, onClose }: { transfer: Transfer; month: string; onClose: () => void }) {
+  const { budgets, accounts } = useHouseholdData();
+  const notify = useToast();
+  const { current, save, remove, invalid } = useSaver(transfer);
+  const write = (next: Transfer) => saveTransfer(month, budgets[month]?.transfers ?? [], next);
+  const change = (patch: Partial<Transfer>) => save({ ...current, ...patch }, write);
+  const options = [...accounts.map((a) => ({ value: a.id!, label: a.name })), { value: SHARED, label: SHARED_NAME }];
+  const valueOf = (id: string | undefined) => (id && accounts.some((a) => a.id === id) ? id : SHARED);
+  const route = `${accountNameOf(accounts, current.fromAccountId)} → ${accountNameOf(accounts, current.toAccountId)}`;
+  function move(side: 'fromAccountId' | 'toAccountId', id: string) {
+    const other = side === 'fromAccountId' ? current.toAccountId : current.fromAccountId;
+    if (valueOf(other) === id) { notify('A transfer needs two different accounts.', 'danger'); return; }
+    change({ [side]: id || undefined });
+  }
+
+  return (
+    <DetailSheet
+      accent={color('transfer')} heading="Transfer" subheading={`${formatDayHeading(current.date)}, ${route}`} onClose={onClose}
+      icon={(
+        <span aria-hidden className="inline-flex size-24 items-center justify-center rounded-full bg-transfer/15 text-transfer">
+          <Icon name="transfer" className="size-11" />
+        </span>
+      )}
+      deleteLabel="Delete transfer" confirmMessage={`Delete the transfer of ${formatMKD(current.amount)}, ${route}?`}
+      onDelete={() => void remove(() => deleteTransfer(month, budgets[month]?.transfers ?? [], transfer.id), `Deleted the transfer of ${formatMKD(current.amount)}`, onClose)}
+    >
+      <div className="divide-y divide-line rounded-card bg-raised/50 px-4">
+        <AmountField amount={current.amount} sign="" onInvalid={invalid} onSave={(amount) => change({ amount, original: undefined })} />
+        <ForeignLine original={current.original} />
+        <FieldRow label="From"><RowSelect label="From" value={valueOf(current.fromAccountId)} options={options} onChange={(id) => move('fromAccountId', id)} /></FieldRow>
+        <FieldRow label="To"><RowSelect label="To" value={valueOf(current.toAccountId)} options={options} onChange={(id) => move('toAccountId', id)} /></FieldRow>
+        <FieldRow label="Date">
+          <DateButton value={current.date} {...monthDateBounds(month)} onChange={(d) => { if (d !== current.date) change({ date: d }); }} />
+        </FieldRow>
+      </div>
+      <NoteField id="transfer-note" value={current.note ?? ''} placeholder="What it was for, e.g. Rent share" onSave={(note) => change({ note: note || undefined })} />
+      <Facts items={[current.addedBy && `Added by ${firstName(current.addedBy)}`]} />
+    </DetailSheet>
+  );
+}

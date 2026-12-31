@@ -4,6 +4,9 @@ import { useGlow } from '@/components/charts/useGlow';
 import { chart, tint } from '@/theme';
 import { formatMKD, formatNumber } from '@/utils/format';
 
+/** Room for the longest label on the side, e.g. "90.000". */
+const axisWidth = (bars: PeriodBar[]) => 12 + 7 * formatNumber(Math.max(0, ...bars.map((b) => b.value))).length;
+
 /** Thin bars for a month of days; wider ones for a week or a year. */
 const barSize = (count: number) => (count > 14 ? 6 : 22);
 
@@ -27,7 +30,7 @@ export function PeriodBars({ bars, fill }: { bars: PeriodBar[]; fill: string }) 
           dataKey="key" ticks={ticks} interval={0} tick={chart.axisTick} axisLine={chart.axisLine} tickLine={false}
           tickFormatter={(k: string) => labelOf.get(k) ?? ''}
         />
-        <YAxis width={44} tick={chart.axisTick} axisLine={false} tickLine={false} tickCount={3} tickFormatter={(v: number) => formatNumber(v)} />
+        <YAxis width={axisWidth(bars)} tick={chart.axisTick} axisLine={false} tickLine={false} tickCount={3} tickFormatter={(v: number) => formatNumber(v)} />
         <Tooltip
           cursor={chart.cursor} contentStyle={chart.tooltip} labelStyle={chart.tooltipLabel} itemStyle={chart.tooltipItem}
           labelFormatter={(k) => labelOf.get(String(k)) ?? String(k)}

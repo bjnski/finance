@@ -18,6 +18,20 @@ export function merchantKey(text: string): string {
     .trim();
 }
 
+/**
+ * Text as plain lowercase Latin without accents, for search: "Веро",
+ * "VERO" and "Véro" all read "vero". Punctuation is kept, so amounts and
+ * names like "KAFE 22" are found as typed.
+ */
+export function toLatin(text: string): string {
+  return text
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/[Ѐ-ӿ]/g, (ch) => CYRILLIC[ch] ?? ch)
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '');
+}
+
 // True when every word of `needle` appears in `haystack` as a whole, in order.
 // Both must already be merchant keys.
 export function containsWords(haystack: string, needle: string): boolean {

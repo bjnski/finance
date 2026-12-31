@@ -46,6 +46,10 @@ export const SHARED_NAME = 'Shared';
 /** The account that is every account together. */
 export const HOUSEHOLD_NAME = 'Household';
 
+/** An account's name; money with no account (or one since removed) is the shared pot's. */
+export const accountNameOf = (accounts: readonly Pick<Account, 'id' | 'name'>[], id: string | undefined) =>
+  accounts.find((a) => a.id === id)?.name ?? SHARED_NAME;
+
 /**
  * One row per account, a shared row when anything isn't tied to an account,
  * and the household's total. Without a budget the month has no income yet.

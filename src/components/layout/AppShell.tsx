@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { ADD_ENTRY_KEY, screenOf, type View } from '@/navigation';
+import { ADD_ENTRY_KEY, isSubScreen, screenOf, type View } from '@/navigation';
 import { useHotkey } from '@/hooks/useHotkey';
 import { useHiddenAmounts } from '@/hooks/useHiddenAmounts';
 import { AmountsToggle } from './AmountsToggle';
@@ -21,6 +21,10 @@ interface AppShellProps {
   onAddEntry: () => void;
   /** Buttons for the current screen, beside "Add entry" in the top bar. */
   actions?: ReactNode;
+  /** The screen's own name in the top bar, e.g. a shop's, in place of its usual one. */
+  title?: string;
+  /** Back to the screen before; the button shows on screens opened from inside another. */
+  onBack: () => void;
   unseenCount: number;
   user: SignedInUser;
   onSignOut: () => void;
@@ -29,7 +33,7 @@ interface AppShellProps {
 
 // The frame around every screen: sidebar and top bar on desktop; top bar,
 // floating tab bar and add button on phones.
-export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, actions, unseenCount, user, onSignOut, children }: AppShellProps) {
+export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, actions, title, onBack, unseenCount, user, onSignOut, children }: AppShellProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [amountsHidden, toggleAmounts] = useHiddenAmounts();
   const screen = screenOf(view);
@@ -44,8 +48,10 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
       <div className="lg:pl-[calc(var(--spacing-sidebar)+1.5rem)]">
         <header className="sticky top-0 z-30 bg-canvas/85 backdrop-blur-md safe-top">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3 pb-2 sm:px-6 lg:h-16 lg:flex-nowrap lg:py-0">
-            <div className="flex flex-1 items-center gap-2.5">
-              <BrandMark className="size-8 text-lead lg:hidden" />
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              {isSubScreen(view)
+                ? <IconButton icon="chevronLeft" label="Back" tone="raised" onClick={onBack} className="shrink-0" />
+                : <BrandMark className="size-8 text-lead lg:hidden" />}
               <h1 className="flex min-w-0 items-center gap-2 text-headline font-bold tracking-[-0.02em] lg:text-2xl">
                 {parent && (
                   <>
@@ -56,8 +62,8 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
                     <Icon name="chevronRight" aria-hidden className="size-5 shrink-0 text-fg-muted" />
                   </>
                 )}
-                <span className="truncate lg:hidden">{screen.phoneLabel ?? screen.label}</span>
-                <span className="hidden truncate lg:inline">{screen.label}</span>
+                <span className="truncate lg:hidden">{title ?? screen.phoneLabel ?? screen.label}</span>
+                <span className="hidden truncate lg:inline">{title ?? screen.label}</span>
               </h1>
             </div>
             <AmountsToggle hidden={amountsHidden} onToggle={toggleAmounts} tone="raised" className="lg:hidden" />

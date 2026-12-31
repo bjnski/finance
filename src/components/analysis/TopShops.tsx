@@ -1,49 +1,60 @@
 import { Panel } from '@/components/ui/Panel';
+import { Icon } from '@/components/ui/Icon';
 import { formatMKD } from '@/utils/format';
 import type { ShopTotal } from '@/utils/analysis';
 import { Delta } from './Delta';
 
-// Where the money went, by chain or shop from Shops & rules.
-export function TopShops({ rows, shopCount, unlinked, unlinkedCount, total }: {
+const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_7rem_auto]';
+
+// Where the money went, by chain or shop from Shops & rules. Each opens the
+// shop's page; the card opens every shop.
+export function TopShops({ rows, shopCount, unlinked, unlinkedCount, total, onOpen, onOpenAll }: {
   rows: ShopTotal[];
   shopCount: number;
   unlinked: number;
   unlinkedCount: number;
   total: number;
+  onOpen: (key: string, label: string) => void;
+  onOpenAll: () => void;
 }) {
   const unlinkedPct = total > 0 ? Math.round((unlinked / total) * 100) : 0;
   return (
-    <Panel title="Top shops" aside={shopCount > rows.length ? `${rows.length} of ${shopCount}` : undefined}>
+    <Panel title="Top shops" subtitle={shopCount > rows.length ? `${rows.length} of ${shopCount}` : undefined} onOpen={onOpenAll} openLabel="Open Top shops">
       {rows.length === 0 ? (
         <p className="text-sm text-fg-muted">
           No spending this month is linked to a shop yet. Shops come from bank imports, and from memos that name a known shop.
         </p>
       ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-line">
-              <th className="text-left pb-2 text-xs font-normal text-fg-muted">Shop</th>
-              <th className="text-right pb-2 text-xs font-normal text-fg-muted">Spent</th>
-              <th className="text-right pb-2 pl-3 text-xs font-normal text-fg-muted hidden sm:table-cell">Against last month</th>
-            </tr>
-          </thead>
-          <tbody>
+        <>
+          <div className={`border-b border-line px-2 pb-2 text-xs text-fg-muted ${COLUMNS}`}>
+            <span>Shop</span>
+            <span className="text-right">Spent</span>
+            <span className="hidden text-right sm:block">Against last month</span>
+            <span className="w-4" />
+          </div>
+          <ul className="-mx-2">
             {rows.map((r) => (
-              <tr key={r.key} className="border-b border-line/60 last:border-b-0">
-                <td className="py-2 pr-2">
-                  <span className="text-fg">{r.label}</span>
-                  <span className="block text-xs text-fg-muted">
-                    {r.count} visit{r.count === 1 ? '' : 's'}, {Math.round(r.share * 100)}% of spending
+              <li key={r.key} className="border-b border-line/60 last:border-b-0">
+                <button
+                  type="button" onClick={() => onOpen(r.key, r.label)} aria-label={`${r.label}: open its page`}
+                  className={`group w-full rounded-control px-4 py-2 text-left text-sm transition-colors hover:bg-raised ${COLUMNS}`}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-fg">{r.label}</span>
+                    <span className="block text-xs text-fg-muted">
+                      {r.count} visit{r.count === 1 ? '' : 's'}, {Math.round(r.share * 100)}% of spending
+                    </span>
                   </span>
-                </td>
-                <td className="fig whitespace-nowrap py-2 text-right align-top text-body font-semibold text-fg">{formatMKD(r.amount)}</td>
-                <td className="py-3 pl-3 text-right align-top hidden sm:table-cell">
-                  {r.prevAmount > 0 ? <Delta value={r.amount - r.prevAmount} /> : <span className="text-xs text-fg-muted">New</span>}
-                </td>
-              </tr>
+                  <span className="fig whitespace-nowrap text-right text-body font-semibold text-fg">{formatMKD(r.amount)}</span>
+                  <span className="hidden text-right sm:block">
+                    {r.prevAmount > 0 ? <Delta value={r.amount - r.prevAmount} /> : <span className="text-xs text-fg-muted">New</span>}
+                  </span>
+                  <Icon name="chevronRight" className="size-4 text-fg-muted transition-transform group-hover:translate-x-0.5 group-hover:text-fg" />
+                </button>
+              </li>
             ))}
-          </tbody>
-        </table>
+          </ul>
+        </>
       )}
       {unlinked > 0 && (
         <p className="money mt-3 text-xs text-fg-muted">

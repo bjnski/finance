@@ -8,6 +8,8 @@ export interface Budget {
   savingsGoal: number;
   extras?: ExtraIncome[]; // one-off money this month: bonuses, gifts, refunds
   transfers?: Transfer[]; // money moved between the household's own accounts
+  /** Recurring payments marked as skipped this month, by their key (see findRecurring). */
+  skippedRecurring?: string[];
 }
 
 /**

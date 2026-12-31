@@ -4,6 +4,7 @@ import { groupBy, median, sumAmounts, totalsBy } from './aggregate';
 import { daysInMonth, prevMonth, recentMonths, toISODate } from './format';
 import { significantWords } from './merchant';
 import { isSpending } from './spending';
+import { shopGroupOf, shopOf } from './shopDetails';
 
 // The numbers behind the Overview and Analysis screens. All pure, all take
 // `today` so tests can pin the date.
@@ -133,19 +134,11 @@ export interface ShopTotal {
   prevAmount: number;
 }
 
-// The shop an expense was bought at: the one it's linked to, else the one its memo names.
-function shopOf(e: Pick<Expense, 'shopId' | 'description'>, graph: GraphIndex) {
-  const linked = e.shopId ? graph.nodes.get(e.shopId) : undefined;
-  return linked ?? graph.resolve(e.description)?.shop;
-}
-
 // Spending per chain (or per shop, for shops outside a chain), largest first.
 export function topShops(current: Expense[], previous: Expense[], graph: GraphIndex, limit = 8) {
   const keyOf = (e: Expense) => {
-    const shop = shopOf(e, graph);
-    if (!shop) return null;
-    const chain = graph.chainOf(shop.id);
-    return { key: chain?.id ?? shop.id, label: chain?.label ?? shop.label };
+    const group = shopGroupOf(e, graph);
+    return group && { key: group.key, label: group.label };
   };
 
   const total = sumAmounts(current);
@@ -182,7 +175,25 @@ export interface Recurring {
   day: number; // usual day of the month
   monthsSeen: number; // of the months looked at
   paidThisMonth: boolean;
+  /** Marked as skipped for this month: not expected, whatever was paid. */
+  skipped?: boolean;
 }
+
+/** Where a recurring payment stands this month. */
+export type RecurringStatus = 'paid' | 'due' | 'missed' | 'skipped';
+
+export function recurringStatus(r: Pick<Recurring, 'paidThisMonth' | 'skipped'>, inProgress: boolean): RecurringStatus {
+  if (r.skipped) return 'skipped';
+  if (r.paidThisMonth) return 'paid';
+  return inProgress ? 'due' : 'missed';
+}
+
+/** The payments with the month's skipped ones marked. */
+export const withSkipped = (items: readonly Recurring[], skippedKeys: readonly string[] | undefined): Recurring[] =>
+  items.map((r) => ({ ...r, skipped: !!skippedKeys?.includes(r.key) }));
+
+/** Payments still expected this month: not paid, not skipped. */
+export const stillDue = (items: readonly Recurring[]) => items.filter((r) => !r.paidThisMonth && !r.skipped);
 
 export const RECURRING_LOOKBACK = 6;
 export const RECURRING_MIN_MONTHS = 3;

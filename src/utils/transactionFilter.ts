@@ -1,5 +1,8 @@
-import type { Expense } from '@/db/types';
+import { toLatin } from './merchant';
 import type { EntryKind } from './spending';
+
+/** What a row in the list is: an entry's kind, money in, or money moved between the household's accounts. */
+export type ActivityKind = EntryKind | 'income' | 'transfer';
 
 export type SortOrder = 'newest' | 'oldest' | 'largest';
 
@@ -9,15 +12,69 @@ export const SORT_ORDERS: { value: SortOrder; label: string }[] = [
   { value: 'largest', label: 'Largest' },
 ];
 
+/** Which way the money went: out (spending, savings, investments), in, or between accounts; '' for all. */
+export type Flow = '' | 'out' | 'in' | 'transfer';
+
+export const FLOWS: { value: Flow; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'out', label: 'Spending' },
+  { value: 'in', label: 'Income' },
+  { value: 'transfer', label: 'Transfers' },
+];
+
+/** Kinds of money out, to narrow Spending further. */
+export const OUT_KINDS: { value: EntryKind | ''; label: string }[] = [
+  { value: '', label: 'All money out' },
+  { value: 'spending', label: 'Spending' },
+  { value: 'saved', label: 'Savings' },
+  { value: 'invested', label: 'Investments' },
+];
+
 export interface TransactionFilter {
   text: string; // matched against the memo, the category and the shop, and amounts (see amountTerm)
-  categoryId: string; // '' for all
+  flow: Flow;
+  /** Only with Spending: one kind of money out; '' for all of it. */
+  kind: EntryKind | '';
+  categoryId: string; // '' for all; an income category as `${INCOME_PREFIX}${id}`
   accountId: string; // '' for all
-  kind: EntryKind | ''; // '' for all
   sort: SortOrder;
 }
 
-export const NO_FILTER: TransactionFilter = { text: '', categoryId: '', accountId: '', kind: '', sort: 'newest' };
+export const NO_FILTER: TransactionFilter = { text: '', flow: '', kind: '', categoryId: '', accountId: '', sort: 'newest' };
+
+/** Income categories and spending categories are told apart in the category filter by this. */
+export const INCOME_PREFIX = 'in:';
+
+export const flowOf = (kind: ActivityKind): Exclude<Flow, ''> => (kind === 'income' ? 'in' : kind === 'transfer' ? 'transfer' : 'out');
+
+/** Whether a category in the filter belongs with a flow: income categories with Income, the rest with Spending. */
+const categoryFits = (categoryId: string, flow: Flow) =>
+  !categoryId || flow === '' || (flow === 'in') === categoryId.startsWith(INCOME_PREFIX);
+
+/** The filter switched to another flow, dropping a category or kind that doesn't belong with it. */
+export function withFlow(f: TransactionFilter, flow: Flow): TransactionFilter {
+  return {
+    ...f, flow,
+    kind: flow === 'out' ? f.kind : '',
+    categoryId: flow === 'transfer' || !categoryFits(f.categoryId, flow) ? '' : f.categoryId,
+  };
+}
+
+/** Whether anything narrows the list (the order doesn't). */
+export const isFiltered = (f: TransactionFilter) => !!(f.text.trim() || f.flow || f.kind || f.categoryId || f.accountId);
+
+/** What the filter reads from a row. */
+export interface FilterFacts {
+  date: string;
+  amount: number;
+  kind: ActivityKind;
+  /** The spending category, or `${INCOME_PREFIX}${id}` for income. */
+  categoryId?: string;
+  /** Every account it touches: a transfer has two. */
+  accountIds: readonly (string | undefined)[];
+  /** The words it's found by. */
+  text: string;
+}
 
 const CURRENCY_WORDS = /(ден|den|mkd)\.?$/i;
 /** "ден" typed after an amount, as in "1.500 ден", is part of the amount, not a word to find. */
@@ -54,27 +111,28 @@ export function amountTerm(word: string): ((amount: number) => boolean) | null {
 /** A word matches an entry when its text contains it, or, for a number, when its amount fits. */
 const matches = (word: string, hay: string, amount: number) => {
   const byAmount = amountTerm(word);
-  return (byAmount !== null && byAmount(amount)) || hay.includes(word);
+  return (byAmount !== null && byAmount(amount)) || hay.includes(toLatin(word));
 };
 
-/** Entries matching a filter, in its order. `searchable` gives the words an entry is found by. */
-export function filterTransactions(
-  entries: readonly Expense[],
-  f: TransactionFilter,
-  { kindOf, searchable }: { kindOf: (e: Expense) => EntryKind; searchable: (e: Expense) => string },
-): Expense[] {
+/**
+ * Rows matching a filter, in its order; rows of the same day keep the order
+ * they came in. `factsOf` says what each row is.
+ */
+export function filterTransactions<T>(items: readonly T[], f: TransactionFilter, factsOf: (item: T) => FilterFacts): T[] {
   const words = f.text.trim().toLowerCase().split(/\s+/).filter((w) => w && !isCurrencyWord(w));
-  const rows = entries.filter((e) => {
-    if (f.categoryId && e.categoryId !== f.categoryId) return false;
-    if (f.accountId && e.accountId !== f.accountId) return false;
-    if (f.kind && kindOf(e) !== f.kind) return false;
+  const rows = items.map((item) => ({ item, facts: factsOf(item) })).filter(({ facts }) => {
+    if (f.categoryId && facts.categoryId !== f.categoryId) return false;
+    if (f.accountId && !facts.accountIds.includes(f.accountId)) return false;
+    if (f.flow && flowOf(facts.kind) !== f.flow) return false;
+    if (f.kind && facts.kind !== f.kind) return false;
     if (words.length) {
-      const hay = searchable(e).toLowerCase();
-      if (!words.every((w) => matches(w, hay, e.amount))) return false;
+      const hay = toLatin(facts.text);
+      if (!words.every((w) => matches(w, hay, facts.amount))) return false;
     }
     return true;
   });
-  const byDate = (a: Expense, b: Expense) => a.date.localeCompare(b.date);
-  rows.sort(f.sort === 'largest' ? (a, b) => b.amount - a.amount || byDate(b, a) : f.sort === 'oldest' ? byDate : (a, b) => byDate(b, a));
-  return rows;
+  type Row = (typeof rows)[number];
+  const byDate = (a: Row, b: Row) => a.facts.date.localeCompare(b.facts.date);
+  rows.sort(f.sort === 'largest' ? (a, b) => b.facts.amount - a.facts.amount || byDate(b, a) : f.sort === 'oldest' ? byDate : (a, b) => byDate(b, a));
+  return rows.map((r) => r.item);
 }

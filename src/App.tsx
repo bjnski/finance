@@ -12,18 +12,22 @@ import { NewEntrySheet } from '@/components/entries/NewEntrySheet';
 import { Dashboard } from '@/components/Dashboard';
 import { MonthSetup } from '@/components/MonthSetup';
 import { CategoryDetails } from '@/components/category/CategoryDetails';
+import type { EntryKind } from '@/utils/spending';
 import { LoginScreen } from '@/components/LoginScreen';
 import { HouseholdSetup, HouseholdUnavailable } from '@/components/HouseholdSetup';
 import { HouseholdDataProvider } from '@/context/HouseholdData';
+import { useScreenHistory } from '@/hooks/useScreenHistory';
 import { useMonthBudget } from '@/hooks/useMonthBudget';
 import { useRecentExpenses } from '@/hooks/useRecentExpenses';
 import { useSeenHistory } from '@/hooks/useSeenHistory';
 import { currentMonth } from '@/utils/format';
 import { ensureMemberName } from '@/db/household';
-import { DEFAULT_VIEW, isView, type View } from '@/navigation';
+import { DEFAULT_VIEW, isView, type View, screenOf } from '@/navigation';
 
 // Screens other than the overview load on first use.
 const Analysis = lazy(() => import('@/components/Analysis').then((m) => ({ default: m.Analysis })));
+const TopShopsView = lazy(() => import('@/components/shop/TopShopsView').then((m) => ({ default: m.TopShopsView })));
+const ShopView = lazy(() => import('@/components/shop/ShopView').then((m) => ({ default: m.ShopView })));
 const BudgetsView = lazy(() => import('@/components/budgets/BudgetsView').then((m) => ({ default: m.BudgetsView })));
 const AccountsView = lazy(() => import('@/components/accounts/AccountsView').then((m) => ({ default: m.AccountsView })));
 const CashFlowView = lazy(() => import('@/components/cashflow/CashFlowView').then((m) => ({ default: m.CashFlowView })));
@@ -37,6 +41,35 @@ const HouseholdSettings = lazy(() => import('@/components/HouseholdSettings').th
 const MerchantGraph = lazy(() => import('@/components/MerchantGraph').then((m) => ({ default: m.MerchantGraph })));
 const DataCheck = lazy(() => import('@/components/DataCheck').then((m) => ({ default: m.DataCheck })));
 const BankImport = lazy(() => import('@/components/BankImport').then((m) => ({ default: m.BankImport })));
+
+/** localStorage key remembering the shop page last opened. */
+const SHOP_KEY = 'shop';
+
+interface ShopRef { key: string; label: string }
+
+const readShop = (value: unknown): ShopRef | null =>
+  value && typeof value === 'object' && 'key' in value && 'label' in value
+    && typeof value.key === 'string' && typeof value.label === 'string' ? { key: value.key, label: value.label } : null;
+
+function storedShop(): ShopRef | null {
+  try {
+    return readShop(JSON.parse(localStorage.getItem(SHOP_KEY) ?? 'null'));
+  } catch {
+    return null;
+  }
+}
+
+/** A screen to be on: which, the shop for a shop's page, and what Transactions opens narrowed to. */
+interface Place { view: View; shop: ShopRef | null; kind: EntryKind | '' }
+
+const KINDS: readonly (EntryKind | '')[] = ['', 'spending', 'saved', 'invested'];
+
+/** A place kept in the browser's history, if it still reads as one. */
+function readPlace(value: unknown): Place | null {
+  if (!value || typeof value !== 'object' || !('view' in value) || !isView(value.view)) return null;
+  const kind = 'kind' in value && KINDS.includes(value.kind as EntryKind | '') ? value.kind as EntryKind | '' : '';
+  return { view: value.view, shop: 'shop' in value ? readShop(value.shop) : null, kind };
+}
 
 /** localStorage key remembering the last screen. */
 const VIEW_KEY = 'view';
@@ -62,6 +95,9 @@ function AppContent({
   const [historyThreshold, setHistoryThreshold] = useState(0);
   const [view, setView] = useState<View>(storedView);
   const [importRun, setImportRun] = useState(0); // bumped to start a fresh import
+  // The shop page on show, remembered like the screen so a reload stays on it.
+  const [shop, setShop] = useState<ShopRef | null>(storedShop);
+  const [transactionsKind, setTransactionsKind] = useState<EntryKind | ''>(''); // what Transactions opens narrowed to
 
   const recent = useRecentExpenses();
   const { unseenCount, lastSeenAt, markAllSeen } = useSeenHistory(recent, user.uid);
@@ -69,17 +105,35 @@ function AppContent({
     ensureMemberName(user.uid, user.displayName).catch((err) => console.error('Failed to save your name', err));
   }, [user.uid, user.displayName]);
 
-  const navigate = useCallback((next: View) => {
-    if (next === 'history') {
+  // Being somewhere: the screen, what it shows, and remembering it for a reload.
+  const arrive = useCallback((place: Place) => {
+    setView(place.view);
+    setShop(place.shop);
+    setTransactionsKind(place.kind);
+    localStorage.setItem(VIEW_KEY, place.view);
+    if (place.shop) localStorage.setItem(SHOP_KEY, JSON.stringify(place.shop));
+    window.scrollTo({ top: 0 });
+  }, []);
+  const { canGoBack, push: pushScreen, back } = useScreenHistory<Place>({ view, shop, kind: transactionsKind }, readPlace, arrive);
+
+  const go = useCallback((place: Place) => {
+    if (place.view === view && place.shop?.key === shop?.key && place.kind === transactionsKind) {
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    if (place.view === 'history') {
       setHistoryThreshold(lastSeenAt); // freeze the cutoff before marking seen, to flag new rows
       markAllSeen();
     }
-    setView(next);
-    localStorage.setItem(VIEW_KEY, next);
-    window.scrollTo({ top: 0 });
-  }, [lastSeenAt, markAllSeen]);
+    arrive(place);
+    pushScreen(place);
+  }, [view, shop, transactionsKind, lastSeenAt, markAllSeen, arrive, pushScreen]);
+
+  const navigate = useCallback((next: View) => go({ view: next, shop: next === 'shop' ? shop : null, kind: '' }), [go, shop]);
 
   const addEntry = useCallback((categoryId?: string) => setAdding({ categoryId }), []);
+  const openShop = useCallback((key: string, label: string) => go({ view: 'shop', shop: { key, label }, kind: '' }), [go]);
+  const showInvested = useCallback(() => go({ view: 'transactions', shop: null, kind: 'invested' }), [go]);
   const onAddIncome = budget ? budgetActions.addExtra : undefined;
   const onAddTransfer = budget ? budgetActions.addTransfer : undefined;
 
@@ -94,20 +148,24 @@ function AppContent({
     switch (view) {
       case 'overview':
         return needsBudget((b) => (
-          <Dashboard month={month} budget={b} onSelectCategory={setSelectedCategoryId} onNavigate={navigate} />
+          <Dashboard month={month} budget={b} onSelectCategory={setSelectedCategoryId} onNavigate={navigate} onShowInvested={showInvested} />
         ));
       case 'budgets':
         return needsBudget((b) => (
           <BudgetsView month={month} budget={b} actions={budgetActions} onSelectCategory={setSelectedCategoryId} onAddEntry={addEntry} />
         ));
       case 'analysis':
-        return needsBudget((b) => <Analysis month={month} budget={b} />);
+        return needsBudget((b) => <Analysis month={month} budget={b} onOpenShop={openShop} onOpenShops={() => navigate('topShops')} />);
+      case 'topShops':
+        return <TopShopsView month={month} onOpenShop={openShop} onNavigate={navigate} />;
+      case 'shop':
+        return shop ? <ShopView key={shop.key} shopKey={shop.key} month={month} onNavigate={navigate} /> : <Spinner height="h-64" />;
       case 'accounts':
         return needsBudget((b) => <AccountsView month={month} budget={b} actions={budgetActions} />);
       case 'cashflow':
         return <CashFlowView month={month} budget={budget} onSelectCategory={setSelectedCategoryId} onNavigate={navigate} />;
       case 'transactions':
-        return <TransactionsView month={month} budget={budget} onAddEntry={() => addEntry()} />;
+        return <TransactionsView key={transactionsKind} month={month} budget={budget} initialKind={transactionsKind} onAddEntry={() => addEntry()} onNavigate={navigate} />;
       case 'scheduled':
         return <ScheduledView month={month} onAddIncome={budgetActions.addExtra} />;
       case 'history':
@@ -140,6 +198,8 @@ function AppContent({
         onMonthChange={setMonth}
         onAddEntry={addEntry}
         actions={view === 'transactions' && <Button variant="secondary" icon="import" onClick={() => navigate('import')}>Import</Button>}
+        title={view === 'shop' ? shop?.label : undefined}
+        onBack={() => (canGoBack ? back() : navigate(screenOf(view).parent ?? DEFAULT_VIEW))}
         unseenCount={unseenCount}
         user={{ uid: user.uid, name: user.displayName ?? 'You', photoURL: user.photoURL }}
         onSignOut={onSignOut}
