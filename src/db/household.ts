@@ -5,6 +5,7 @@ import { firestore } from '@/db/firebase';
 import { householdDoc } from '@/db/householdRef';
 import { STARTER_CATEGORIES } from '@/config/categories';
 import { MAX_NAME_LENGTH } from '@/config/household';
+import { cleanName, fullName, splitName, type PersonName } from '@/utils/personName';
 
 // Households: starting and joining one, and the names of the open household
 // and its members. Names live under the household, where only members can
@@ -25,7 +26,7 @@ export async function createHousehold(uid: string, name: string, memberName: str
   const batch = writeBatch(firestore);
   const clean = name.trim().slice(0, MAX_NAME_LENGTH);
   if (clean) batch.set(doc(ref, 'settings', 'info'), { name: clean });
-  batch.set(doc(ref, 'profiles', uid), { name: memberName.trim().slice(0, MAX_NAME_LENGTH) || 'Member', updatedAt: serverTimestamp() });
+  batch.set(doc(ref, 'profiles', uid), { ...profileFields(splitName(memberName)), updatedAt: serverTimestamp() });
   for (const category of STARTER_CATEGORIES) batch.set(doc(collection(ref, 'categories')), { name: category, isDefault: true });
   await batch.commit();
   return ref.id;
@@ -48,11 +49,16 @@ export async function householdName(householdId: string): Promise<string | undef
 const profileDoc = (uid: string) => householdDoc('profiles', uid);
 const infoDoc = () => householdDoc('settings', 'info');
 
-/** Saves how the signed-in member is named; their sign-in name unless they changed it. */
-export async function saveMemberName(uid: string, name: string) {
-  const clean = name.trim().slice(0, MAX_NAME_LENGTH);
-  if (!clean) return;
-  await setDoc(profileDoc(uid), { name: clean, updatedAt: serverTimestamp() }, { merge: true });
+/** A profile's name fields: first name, surname, and the two together. */
+function profileFields(name: PersonName) {
+  const clean = cleanName(name);
+  return { ...clean, name: fullName(clean) || 'Member' };
+}
+
+/** Saves the signed-in member's first name and surname. */
+export async function saveMemberName(uid: string, name: PersonName) {
+  if (!fullName(cleanName(name))) return;
+  await setDoc(profileDoc(uid), { ...profileFields(name), updatedAt: serverTimestamp() }, { merge: true });
 }
 
 export async function renameHousehold(name: string) {
@@ -60,10 +66,18 @@ export async function renameHousehold(name: string) {
 }
 
 /**
- * Names a member the first time they open the app, from their sign-in. Never
- * overwrites a name they've set themselves.
+ * Names a member the first time they open the app, from their sign-in. A
+ * profile from before first names and surnames were kept separately gets them
+ * from the name it has. Never overwrites a name they've set themselves.
  */
 export async function ensureMemberName(uid: string, signInName: string | null) {
   const snap = await getDoc(profileDoc(uid));
-  if (!snap.exists()) await saveMemberName(uid, signInName?.trim() || 'Member');
+  if (!snap.exists()) {
+    await setDoc(profileDoc(uid), { ...profileFields(splitName(signInName)), updatedAt: serverTimestamp() });
+    return;
+  }
+  const profile = snap.data() as { name?: string; firstName?: string };
+  if (profile.firstName === undefined && profile.name) {
+    await setDoc(profileDoc(uid), cleanName(splitName(profile.name)), { merge: true });
+  }
 }

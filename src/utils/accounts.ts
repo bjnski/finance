@@ -172,7 +172,7 @@ export function householdPeople(
   profiles: readonly MemberProfile[] = [],
 ): Map<string, string> {
   const people = new Map<string, string>();
-  for (const p of profiles) if (p.id && p.name) people.set(p.id, p.name.split(' ')[0]);
+  for (const p of profiles) if (p.id && p.name) people.set(p.id, p.firstName || p.name.split(' ')[0]);
   if (me && !people.has(me.uid)) people.set(me.uid, me.name.split(' ')[0]);
   for (const e of entries) {
     if (e.createdBy && e.createdByName && !people.has(e.createdBy)) people.set(e.createdBy, e.createdByName.split(' ')[0]);

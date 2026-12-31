@@ -126,7 +126,9 @@ export interface Household {
  */
 export interface MemberProfile {
   id?: string; // the member's UID
-  name: string;
+  name: string; // first name and surname together, as shown
+  firstName?: string;
+  lastName?: string; // surname
   updatedAt?: unknown;
 }
 

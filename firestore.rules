@@ -34,12 +34,30 @@ service cloud.firestore {
 
       allow delete: if false;
 
+      function isHouseholdMember() {
+        return signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/households/$(householdId)).data.members;
+      }
+
       // All finance data, readable and writable by the household's members only.
       // {collection} makes this cover what's under the household, not the
       // household document itself (a bare {document=**} would match it too).
+      // Profiles are read here but written only by the rule below.
       match /{collection}/{document=**} {
-        allow read, write: if signedIn()
-          && request.auth.uid in get(/databases/$(database)/documents/households/$(householdId)).data.members;
+        allow read: if isHouseholdMember();
+        allow write: if isHouseholdMember() && collection != 'profiles';
+      }
+
+      // Each member's name (first name, surname, and the two together), which
+      // only that member can change.
+      match /profiles/{memberId} {
+        allow create, update: if isHouseholdMember()
+          && request.auth.uid == memberId
+          && request.resource.data.keys().hasOnly(['name', 'firstName', 'lastName', 'updatedAt'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 130
+          && (!('firstName' in request.resource.data) || (request.resource.data.firstName is string && request.resource.data.firstName.size() <= 60))
+          && (!('lastName' in request.resource.data) || (request.resource.data.lastName is string && request.resource.data.lastName.size() <= 60));
+        allow delete: if false;
       }
     }
   }

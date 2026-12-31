@@ -10,6 +10,7 @@ import { householdName, renameHousehold, saveMemberName } from '@/db/household';
 import { DEFAULT_HOUSEHOLD_NAME, MAX_NAME_LENGTH } from '@/config/household';
 import type { HouseholdMembership } from '@/hooks/useHousehold';
 import type { Household } from '@/db/types';
+import { fullName, splitName, type PersonName } from '@/utils/personName';
 import { accountOfMember, householdPeople } from '@/utils/accounts';
 
 interface HouseholdSettingsProps {
@@ -28,7 +29,10 @@ export function HouseholdSettings({ uid, membership }: HouseholdSettingsProps) {
   const { householdName, profiles, expenses, accounts } = useHouseholdData();
   const notify = useToast();
   const people = householdPeople(null, expenses, profiles);
-  const ownName = profiles.find((p) => p.id === uid)?.name ?? '';
+  const ownProfile = profiles.find((p) => p.id === uid);
+  const ownName: PersonName = ownProfile?.firstName !== undefined
+    ? { firstName: ownProfile.firstName, lastName: ownProfile.lastName ?? '' }
+    : splitName(ownProfile?.name);
 
   const fail = (what: string) => (err: unknown) => {
     console.error(`Failed to ${what}`, err);
@@ -50,8 +54,9 @@ export function HouseholdSettings({ uid, membership }: HouseholdSettingsProps) {
             {members.map((m) => (
               <MemberRow
                 key={m} isYou={m === uid}
-                name={m === uid ? ownName || people.get(m) : profiles.find((p) => p.id === m)?.name ?? people.get(m)}
+                name={m === uid ? fullName(ownName) || people.get(m) : profiles.find((p) => p.id === m)?.name ?? people.get(m)}
                 code={m} account={accountOfMember(accounts, m)?.name}
+                ownName={m === uid ? ownName : undefined}
                 onRename={m === uid ? (name) => saveMemberName(uid, name).then(() => notify('Name saved')).catch(fail('save your name')) : undefined}
               />
             ))}
@@ -72,12 +77,14 @@ export function HouseholdSettings({ uid, membership }: HouseholdSettingsProps) {
   );
 }
 
-function MemberRow({ name, isYou, code, account, onRename }: {
+function MemberRow({ name, isYou, code, account, ownName, onRename }: {
   name: string | undefined;
   isYou: boolean;
   code: string;
   account: string | undefined;
-  onRename?: (name: string) => void;
+  /** Your own first name and surname, to edit. */
+  ownName?: PersonName;
+  onRename?: (name: PersonName) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const shown = name ?? 'New member';
@@ -90,8 +97,8 @@ function MemberRow({ name, isYou, code, account, onRename }: {
   if (editing && onRename) {
     return (
       <li className="py-3">
-        <NameForm
-          label="Your name" initial={name ?? ''} placeholder="Your name" autoFocus
+        <PersonNameForm
+          initial={ownName ?? splitName(name)}
           onSave={(n) => { onRename(n); setEditing(false); }} onCancel={() => setEditing(false)}
         />
       </li>
@@ -131,6 +138,36 @@ function NameForm({ label, initial, placeholder, hint, autoFocus, onSave, onCanc
         </div>
       </label>
       {hint && <p className="text-xs text-fg-muted">{hint}</p>}
+    </form>
+  );
+}
+
+/** Your first name and surname, side by side. */
+function PersonNameForm({ initial, onSave, onCancel }: {
+  initial: PersonName;
+  onSave: (name: PersonName) => void;
+  onCancel: () => void;
+}) {
+  const [firstName, setFirstName] = useState(initial.firstName);
+  const [lastName, setLastName] = useState(initial.lastName);
+  const changed = (firstName.trim() !== initial.firstName.trim() || lastName.trim() !== initial.lastName.trim())
+    && firstName.trim() !== '';
+  return (
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (changed) onSave({ firstName, lastName }); }}>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-semibold text-fg">First name</span>
+          <input value={firstName} onChange={(e) => setFirstName(e.target.value)} maxLength={MAX_NAME_LENGTH} autoComplete="given-name" autoFocus className={inputClass} />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-semibold text-fg">Surname</span>
+          <input value={lastName} onChange={(e) => setLastName(e.target.value)} maxLength={MAX_NAME_LENGTH} autoComplete="family-name" className={inputClass} />
+        </label>
+      </div>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={!changed}>Save</Button>
+        <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+      </div>
     </form>
   );
 }

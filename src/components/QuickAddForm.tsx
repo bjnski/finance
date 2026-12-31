@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCategories } from '@/hooks/useCategories';
 import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
 import { useHouseholdData } from '@/context/householdDataContext';
@@ -29,6 +29,8 @@ import type { MonthBudget } from '@/hooks/useMonthBudget';
 import { BASE_CURRENCY, CURRENCIES, currencyOf } from '@/config/currencies';
 import { convert, formatForeign } from '@/utils/currency';
 import { CurrencyRows } from '@/components/entries/CurrencyRows';
+import { AutofillList } from '@/components/entries/AutofillList';
+import { autofillFor, type Autofill } from '@/utils/autofill';
 import { DEFAULT_INCOME_CATEGORY, SAVINGS_CATEGORY } from '@/config/categories';
 
 interface QuickAddFormProps {
@@ -123,6 +125,30 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
   const [pendingDuplicate, setPendingDuplicate] = useState<{ entry: NewEntry; match: Candidate } | null>(null);
 
   const dateBounds = monthDateBounds(month);
+
+  // Autofill: past entries of this kind whose memo matches what's typed,
+  // listed while the memo field is in use.
+  const memoField = useRef<HTMLTextAreaElement>(null);
+  const [memoActive, setMemoActive] = useState(false);
+  const modeCategoryIds = useMemo(() => new Set(categories.map((c) => c.id!)), [categories]);
+  const fills = useMemo(
+    () => (mode === 'expense' || mode === 'savings' ? autofillFor(allLoaded, description, modeCategoryIds) : []),
+    [mode, allLoaded, description, modeCategoryIds],
+  );
+
+  function applyFill(fill: Autofill) {
+    setDescription(fill.description);
+    setChosenId(fill.categoryId);
+    setPickingCategory(false);
+    if (fill.accountId && accounts.some((a) => a.id === fill.accountId)) setAccountId(fill.accountId);
+    // A fixed price fills the amount, but never over one already typed.
+    if (fill.amount !== undefined && amount === '') {
+      setAmount(String(fill.amount));
+      setCurrency(BASE_CURRENCY);
+      setTypedRate(null);
+    }
+    memoField.current?.focus();
+  }
 
   // A category suggested from how you file things: the memo's words, who is
   // entering, the amount, and for today's entries whether it's working hours.
@@ -308,13 +334,32 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
             <CurrencyRows currency={currency} denars={denars} rate={rate} typedRate={typedRate} onRateChange={setTypedRate} ratesDate={ratesDate} />
           )}
 
-          <div>
+          <div
+            onFocus={() => setMemoActive(true)}
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setMemoActive(false); }}
+          >
             <label htmlFor="entry-memo" className="sr-only">{mode === 'income' ? 'What is it?' : mode === 'transfer' ? 'What for?' : 'What was it?'}</label>
             <textarea
-              id="entry-memo" value={description} onChange={(e) => setDescription(e.target.value)} rows={1} maxLength={200}
+              id="entry-memo" ref={memoField} value={description} rows={1} maxLength={200}
+              onChange={(e) => { setDescription(e.target.value); setMemoActive(true); }}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown' && memoActive && fills.length > 0) {
+                  e.preventDefault();
+                  e.currentTarget.parentElement?.querySelector<HTMLButtonElement>('ul button')?.focus();
+                }
+                if (e.key === 'Escape' && memoActive && fills.length > 0) { e.preventDefault(); setMemoActive(false); }
+              }}
               placeholder={MEMO_HINT[mode]}
+              aria-autocomplete="list"
               className={memoRowClass}
             />
+            {memoActive && fills.length > 0 && (
+              <AutofillList
+                fills={fills} categoryName={(id) => getCategoryById(id)?.name ?? ''}
+                onPick={(fill) => { applyFill(fill); setMemoActive(false); }}
+                onLeave={() => memoField.current?.focus()}
+              />
+            )}
             {mode === 'expense' && (
               <div className="pb-3">
                 <SuggestionHint
