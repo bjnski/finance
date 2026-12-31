@@ -6,7 +6,8 @@ import { Button, IconButton } from '@/components/ui/Button';
 import { inputClass } from '@/components/ui/field';
 import { useToast } from '@/components/ui/toastContext';
 import { useHouseholdData } from '@/context/householdDataContext';
-import { DEFAULT_HOUSEHOLD_NAME, renameHousehold, saveMemberName } from '@/db/household';
+import { renameHousehold, saveMemberName } from '@/db/household';
+import { DEFAULT_HOUSEHOLD_NAME } from '@/config/household';
 import { accountOfMember, householdPeople } from '@/utils/accounts';
 
 interface HouseholdSettingsProps {

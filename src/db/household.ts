@@ -5,7 +5,6 @@ import { HOUSEHOLD_ID } from '@/config/household';
 // Writes for the household's name and its members' names. Both live under the
 // household, where only members can read them.
 
-export const DEFAULT_HOUSEHOLD_NAME = 'Our budget';
 const MAX_NAME = 60;
 
 const profileDoc = (uid: string) => doc(firestore, 'households', HOUSEHOLD_ID, 'profiles', uid);

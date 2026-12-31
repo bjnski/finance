@@ -1,5 +1,5 @@
 import type { Account, Budget, Category, Expense, KgEdge, KgNode, MemberProfile } from '@/db/types';
-import { DEFAULT_HOUSEHOLD_NAME } from '@/db/household';
+import { DEFAULT_HOUSEHOLD_NAME } from '@/config/household';
 import { buildGraphIndex } from '@/utils/graph';
 import { groupBy } from '@/utils/aggregate';
 import { entryKind, splitSpending } from '@/utils/spending';

@@ -8,3 +8,6 @@
 // Google profile (see db/expenses.ts), so display names come from Firebase at
 // runtime rather than being hardcoded here.
 export const HOUSEHOLD_ID = 'jovanoski-home';
+
+/** What the household is called until someone names it. */
+export const DEFAULT_HOUSEHOLD_NAME = 'Our budget';
