@@ -99,6 +99,17 @@
   &::-webkit-scrollbar { display: none; }
 }
 
+/* A sideways row fading out at an edge with more beyond it: set
+   data-more-before / data-more-after on the row while there is. */
+@utility fade-edges {
+  --fade: 2.5rem;
+  mask-image: linear-gradient(to right,
+    var(--fade-before, black) 0, black var(--fade),
+    black calc(100% - var(--fade)), var(--fade-after, black) 100%);
+  &[data-more-before] { --fade-before: transparent; }
+  &[data-more-after] { --fade-after: transparent; }
+}
+
 @utility scrollbar-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;

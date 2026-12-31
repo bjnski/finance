@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import type { Budget, Expense } from '@/db/types';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { sumAmounts, totalsBy } from '@/utils/aggregate';
@@ -10,6 +10,7 @@ import { BudgetGauge } from '@/components/charts/BudgetGauge';
 import type { BudgetTarget } from '@/components/budgets/BudgetSheet';
 import { useCategoryStyle } from '@/theme/useCategoryStyle';
 import { Icon } from '@/components/ui/Icon';
+import { useScrollPages } from '@/hooks/useScrollPages';
 
 /** Green on pace, amber ahead of it, red over the limit. */
 function tone(spent: number, limit: number, pace: number): ColorToken {
@@ -19,7 +20,8 @@ function tone(spent: number, limit: number, pace: number): ColorToken {
 
 // The Overview's row of budgets as gauges: the whole month (with the icons
 // of where most went), then each category with a limit, and a way to set
-// one. Scrolls sideways when there are many.
+// one. Scrolls sideways when there are many: the edge with more beyond it
+// fades, and dots under the row say how many screenfuls there are.
 export function BudgetRings({ month, budget, spending, onOpen, onOpenBudgets }: {
   month: string;
   budget: Budget;
@@ -36,33 +38,58 @@ export function BudgetRings({ month, budget, spending, onOpen, onOpenBudgets }: 
   const spent = sumAmounts(spending);
   const byCategory = totalsBy(spending, (e) => e.categoryId);
   const top = [...byCategory].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => categoryName(id));
+  const row = useRef<HTMLUListElement>(null);
+  const scroll = useScrollPages(row);
   const limited = categories
     .map((c) => ({ id: c.id!, limit: limitFor(c.id!, month), spent: byCategory.get(c.id!) ?? 0 }))
     .filter((c): c is { id: string; limit: number; spent: number } => !!c.limit);
 
   return (
-    <ul className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 scrollbar-none" aria-label="Budgets">
-      <Ring
-        label="All expenses" note={`${formatNumber(Math.max(0, spendable - spent))} left`}
-        used={spendable > 0 ? spent / spendable : 0} tone={tone(spent, spendable, pace)} onClick={() => onOpen({ kind: 'all' })}
+    <div>
+      <ul
+        ref={row} aria-label="Budgets"
+        data-more-before={scroll.before || undefined} data-more-after={scroll.after || undefined}
+        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-1 scrollbar-none fade-edges"
       >
-        {top.length > 0 ? <TopIcons names={top} /> : <span className="fig text-sm font-semibold text-fg-muted">0%</span>}
-      </Ring>
-      {limited.map((c) => (
         <Ring
-          key={c.id} label={categoryName(c.id)} note={c.spent > c.limit ? `${formatNumber(c.spent - c.limit)} over` : `${formatNumber(c.limit - c.spent)} left`}
-          used={c.spent / c.limit} tone={tone(c.spent, c.limit, pace)} onClick={() => onOpen({ kind: 'category', categoryId: c.id })}
+          label="All expenses" note={`${formatNumber(Math.max(0, spendable - spent))} left`}
+          used={spendable > 0 ? spent / spendable : 0} tone={tone(spent, spendable, pace)} onClick={() => onOpen({ kind: 'all' })}
         >
-          <CategoryGlyph name={categoryName(c.id)} className="size-7" />
+          {top.length > 0 ? <TopIcons names={top} /> : <span className="fig text-sm font-semibold text-fg-muted">0%</span>}
         </Ring>
-      ))}
-      <li>
-        <button type="button" onClick={onOpenBudgets} className="flex w-20 flex-col items-center gap-1.5 text-center">
-          <span className="inline-flex size-20 items-center justify-center rounded-full bg-raised text-fg"><Icon name="plus" className="size-7" /></span>
-          <span className="text-xs text-fg-muted">Set a limit</span>
+        {limited.map((c) => (
+          <Ring
+            key={c.id} label={categoryName(c.id)} note={c.spent > c.limit ? `${formatNumber(c.spent - c.limit)} over` : `${formatNumber(c.limit - c.spent)} left`}
+            used={c.spent / c.limit} tone={tone(c.spent, c.limit, pace)} onClick={() => onOpen({ kind: 'category', categoryId: c.id })}
+          >
+            <CategoryGlyph name={categoryName(c.id)} className="size-7" />
+          </Ring>
+        ))}
+        <li className="snap-start">
+          <button type="button" onClick={onOpenBudgets} className="flex w-20 flex-col items-center gap-1.5 text-center">
+            <span className="inline-flex size-20 items-center justify-center rounded-full bg-raised text-fg"><Icon name="plus" className="size-7" /></span>
+            <span className="text-xs text-fg-muted">Set a limit</span>
+          </button>
+        </li>
+      </ul>
+      {scroll.pages > 1 && <PageDots pages={scroll.pages} page={scroll.page} onPick={scroll.goTo} />}
+    </div>
+  );
+}
+
+/** Which screenful of the row is on show; a dot scrolls to its screenful. */
+function PageDots({ pages, page, onPick }: { pages: number; page: number; onPick: (page: number) => void }) {
+  return (
+    <div className="mt-2 flex justify-center gap-1.5">
+      {Array.from({ length: pages }, (_, i) => (
+        <button
+          key={i} type="button" onClick={() => onPick(i)} aria-label={`Budgets, part ${i + 1} of ${pages}`} aria-current={i === page || undefined}
+          className="flex h-4 items-center px-0.5"
+        >
+          <span className={`block h-1.5 rounded-full transition-all duration-300 ${i === page ? 'w-4 bg-fg' : 'w-1.5 bg-line-strong'}`} />
         </button>
-      </li>
-    </ul>
+      ))}
+    </div>
   );
 }
 
@@ -86,7 +113,7 @@ function Ring({ label, note, used, tone: t, onClick, children }: {
   label: string; note: string; used: number; tone: ColorToken; onClick: () => void; children: ReactNode;
 }) {
   return (
-    <li>
+    <li className="snap-start">
       <button type="button" onClick={onClick} aria-label={`${label}: ${note}`} className="flex w-20 flex-col items-center gap-1.5 text-center">
         <BudgetGauge used={used} color={color(t)}>{children}</BudgetGauge>
         <span className="w-full truncate text-xs text-fg">{label}</span>
