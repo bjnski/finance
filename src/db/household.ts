@@ -28,7 +28,11 @@ export async function createHousehold(uid: string, name: string, memberName: str
   const batch = writeBatch(firestore);
   const clean = name.trim().slice(0, MAX_NAME_LENGTH);
   if (clean) batch.set(doc(ref, 'settings', 'info'), { name: clean });
-  batch.set(doc(ref, 'profiles', uid), { ...profileFields(splitName(memberName)), updatedAt: serverTimestamp() });
+  const person = profileFields(splitName(memberName));
+  batch.set(doc(ref, 'profiles', uid), { ...person, updatedAt: serverTimestamp() });
+  // The creator's own account, tied to their sign-in, so their entries have a
+  // home from the start. Pay is set later in Accounts.
+  batch.set(doc(collection(ref, 'accounts')), { name: person.firstName || person.name, pay: 0, ownerUid: uid, createdAt: serverTimestamp() });
   for (const category of STARTER_CATEGORIES) batch.set(doc(collection(ref, 'categories')), { name: category, isDefault: true });
   await batch.commit();
   return ref.id;

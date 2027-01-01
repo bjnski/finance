@@ -8,11 +8,10 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import { MoneyField } from '@/components/ui/MoneyField';
-import { AccountChoice } from '@/components/ui/AccountChoice';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon } from '@/components/ui/Icon';
 import { CategoryGrid } from '@/components/entries/CategoryGrid';
-import { inputClass, labelClass } from '@/components/ui/field';
+import { inputClass, labelClass, selectClass } from '@/components/ui/field';
 import { t, tx } from '@/i18n/t';
 
 const KINDS: { value: ScheduledItem['kind']; label: string }[] = [
@@ -110,10 +109,13 @@ export function ScheduleForm({ initial, isNew, onSave, onDelete, onClose }: {
             </div>
           )}
           {accounts.length > 0 && (
-            <div>
+            <label className="block">
               <span className={labelClass}>{kind === 'income' ? t('Paid into') : t('Paid from')}</span>
-              <AccountChoice accounts={accounts} value={accountId} onChange={setAccountId} allowShared />
-            </div>
+              <select value={accountId} onChange={(e) => setAccountId(e.target.value)} className={`${selectClass} w-full`}>
+                {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                <option value="">{t('Shared')}</option>
+              </select>
+            </label>
           )}
           {/* Month boxes have a wide built-in size on iPhones: side by side only where there's room. */}
           <div className="grid gap-3 sm:grid-cols-2">

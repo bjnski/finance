@@ -16,7 +16,6 @@ import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Segmented } from '@/components/ui/Segmented';
 import { Switch } from '@/components/ui/Switch';
 import { DateButton } from '@/components/ui/DateButton';
-import { AccountChoice } from '@/components/ui/AccountChoice';
 import { amountInputClass, memoRowClass } from '@/components/ui/field';
 import { useToast } from '@/components/ui/toastContext';
 import { CategoryGrid } from '@/components/entries/CategoryGrid';
@@ -415,7 +414,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
 
           {accounts.length > 0 && mode !== 'transfer' && mode !== 'savings' && (
             <FieldRow label={mode === 'income' ? t('Into') : t('From')}>
-              <AccountChoice accounts={accounts} value={accountId} onChange={setAccountId} allowShared />
+              <RowSelect label={mode === 'income' ? t('Into') : t('From')} value={accountId} options={accountOptions} onChange={setAccountId} />
             </FieldRow>
           )}
           {mode === 'savings' && accounts.length > 0 && (
