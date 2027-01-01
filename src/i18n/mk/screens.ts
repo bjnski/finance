@@ -245,6 +245,9 @@ export const MK_SCREENS: Readonly<Record<string, string>> = {
   'Adding…': 'Се додава…',
   'Add member': 'Додај член',
   'Your households': 'Твоите домаќинства',
+  'Which household?': 'Кое домаќинство?',
+  'You’re in more than one. You can switch later in Household.': 'Членуваш во повеќе од едно. Подоцна можеш да промениш во Домаќинство.',
+  'Open household': 'Отвори',
   'Open': 'Отворено',
   'Switch': 'Префрли се',
 

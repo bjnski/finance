@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ToolPage } from '@/components/layout/ToolPage';
 import { LinkCode } from './LinkCode';
 import { Avatar } from '@/components/ui/Avatar';
@@ -6,9 +6,10 @@ import { Button, IconButton } from '@/components/ui/Button';
 import { inputClass } from '@/components/ui/field';
 import { useToast } from '@/components/ui/toastContext';
 import { useHouseholdData } from '@/context/householdDataContext';
-import { householdName, renameHousehold, saveMemberName } from '@/db/household';
+import { renameHousehold, saveMemberName } from '@/db/household';
 import { DEFAULT_HOUSEHOLD_NAME, MAX_NAME_LENGTH } from '@/config/household';
 import type { HouseholdMembership } from '@/hooks/useHousehold';
+import { useHouseholdNames } from '@/hooks/useHouseholdNames';
 import type { Household } from '@/db/types';
 import { fullName, splitName, type PersonName } from '@/utils/personName';
 import { accountOfMember, householdPeople } from '@/utils/accounts';
@@ -217,13 +218,7 @@ function OtherHouseholds({ households, currentId, onOpen }: {
   currentId: string | undefined;
   onOpen: (id: string) => void;
 }) {
-  const [names, setNames] = useState<Record<string, string>>({});
-  useEffect(() => {
-    let live = true;
-    Promise.all(households.map(async (h) => [h.id!, await householdName(h.id!).catch(() => undefined)] as const))
-      .then((pairs) => { if (live) setNames(Object.fromEntries(pairs.map(([id, n]) => [id, n ?? t(DEFAULT_HOUSEHOLD_NAME)]))); });
-    return () => { live = false; };
-  }, [households]);
+  const names = useHouseholdNames(households);
 
   return (
     <section className="space-y-2 border-t border-line pt-5">

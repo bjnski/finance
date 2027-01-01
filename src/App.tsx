@@ -11,6 +11,7 @@ import { ToastProvider } from '@/components/ui/Toast';
 import { NewEntrySheet } from '@/components/entries/NewEntrySheet';
 import { Dashboard } from '@/components/Dashboard';
 import { MonthSetup } from '@/components/MonthSetup';
+import { HouseholdPicker } from '@/components/HouseholdPicker';
 import { CategoryDetails } from '@/components/category/CategoryDetails';
 import type { EntryKind } from '@/utils/spending';
 import { LoginScreen } from '@/components/LoginScreen';
@@ -249,6 +250,7 @@ function HouseholdGate({ user, onSignOut }: { user: User; onSignOut: () => void 
 
   if (status === 'loading') return <Spinner variant="page" />;
   if (status === 'error') return <HouseholdUnavailable onSignOut={onSignOut} />;
+  if (status === 'choosing') return <HouseholdPicker households={households} onOpen={choose} onSignOut={onSignOut} />;
   if (!household?.id) return <HouseholdSetup uid={user.uid} onCreate={create} onSignOut={onSignOut} />;
 
   // Everything below reads and writes this household. Keyed by it, so

@@ -19,6 +19,7 @@ export type HouseholdStatus =
   | 'loading'
   | 'linked' // a member of at least one household
   | 'none' // not in any household yet
+  | 'choosing' // in more than one, and this device hasn't opened any yet
   | 'error'; // couldn't look (offline on first run, or the rules refused)
 
 // The households the signed-in person belongs to, live: being added to one
@@ -49,10 +50,12 @@ export function useHousehold(uid: string, signInName: string | null) {
     },
   ), [uid]);
 
-  const household = households?.find((h) => h.id === chosenId) ?? households?.[0];
+  const chosen = households?.find((h) => h.id === chosenId);
+  const household = chosen ?? households?.[0];
   const status: HouseholdStatus = failed ? 'error'
     : households === undefined ? 'loading'
-      : household ? 'linked' : 'none';
+      : !household ? 'none'
+        : !chosen && households.length > 1 ? 'choosing' : 'linked';
 
   function choose(id: string) {
     localStorage.setItem(CHOSEN_KEY, id);
