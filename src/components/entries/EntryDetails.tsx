@@ -10,13 +10,12 @@ import { deleteExpense, setPaidFrom, updateExpense } from '@/db/expenses';
 import { useScheduled } from '@/hooks/useScheduled';
 import { useCategoryStyle } from '@/theme/useCategoryStyle';
 import { formatDayHeading, formatMKD, firstName, nextMonth, ordinal } from '@/utils/format';
-import { AmountField } from './AmountField';
+import { AmountField, ForeignAmountField } from './AmountField';
 import { CategoryGrid } from './CategoryGrid';
 import { DetailSheet } from './DetailSheet';
 import { FieldRow } from './FieldRow';
 import { RowSelect } from './RowSelect';
 import { KIND_NOTE } from './kindNote';
-import { formatForeign, formatRate } from '@/utils/currency';
 
 type Repeat = 'none' | 'monthly';
 const SHARED = '';
@@ -50,10 +49,10 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
     console.error('Failed to save the entry', err);
     notify('Couldn’t save. Check the connection and try again.', 'danger');
   };
-  function save(patch: Partial<Pick<Expense, 'amount' | 'categoryId' | 'date' | 'description'>>) {
+  function save(patch: Partial<Pick<Expense, 'amount' | 'categoryId' | 'date' | 'description' | 'original'>>) {
     const before = current;
     // A new amount in denars no longer matches what was paid in another currency.
-    const dropsOriginal = patch.amount !== undefined && !!current.original;
+    const dropsOriginal = patch.amount !== undefined && !patch.original && !!current.original;
     setCurrent({ ...current, ...patch, ...(patch.date ? { month: patch.date.slice(0, 7) } : {}), ...(dropsOriginal ? { original: undefined } : {}) });
     updateExpense(entry.id!, dropsOriginal ? { ...patch, original: null } : patch).then(() => notify('Saved')).catch((err) => { setCurrent(before); fail(err); });
   }
@@ -106,11 +105,10 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
       confirmMessage={`Delete ${formatMKD(current.amount)}${current.description ? ` at ${current.description}` : ''}? This can’t be undone.`}
     >
           <div className="divide-y divide-line rounded-card bg-raised/50 px-4">
-            <AmountField amount={current.amount} sign="−" onSave={(v) => save({ amount: v })} onInvalid={() => notify('Enter an amount above zero.', 'danger')} />
-            {current.original && (
-              <p className="money pb-3 text-sm text-fg-muted">
-                Paid {formatForeign(current.original)} at {formatRate(current.original)}. Changing the amount keeps only the denars.
-              </p>
+            {current.original ? (
+              <ForeignAmountField original={current.original} sign="−" onSave={(amount, original) => save({ amount, original })} onInvalid={() => notify('Enter an amount and rate above zero.', 'danger')} />
+            ) : (
+              <AmountField amount={current.amount} sign="−" onSave={(v) => save({ amount: v })} onInvalid={() => notify('Enter an amount above zero.', 'danger')} />
             )}
 
             <FieldRow label="Category">

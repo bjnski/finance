@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ExtraIncome, Transfer } from '@/db/types';
+import type { ExtraIncome, ForeignAmount, Transfer } from '@/db/types';
 import { PAY_INCOME_CATEGORY } from '@/config/categories';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { deleteExtra, deleteTransfer, saveExtra, savePay, saveTransfer } from '@/db/monthMoney';
@@ -13,9 +13,8 @@ import { useCategoryStyle } from '@/theme/useCategoryStyle';
 import { color } from '@/theme';
 import type { Activity } from '@/utils/activity';
 import { SHARED_NAME, accountNameOf } from '@/utils/accounts';
-import { formatForeign, formatRate } from '@/utils/currency';
 import { firstName, formatDayHeading, formatMKD, formatMonthLabel, monthDateBounds } from '@/utils/format';
-import { AmountField } from './AmountField';
+import { AmountField, ForeignAmountField } from './AmountField';
 import { CategoryGrid } from './CategoryGrid';
 import { DetailSheet } from './DetailSheet';
 import { EntryDetails } from './EntryDetails';
@@ -76,12 +75,18 @@ function NoteField({ id, value, placeholder, onSave }: { id: string; value: stri
   );
 }
 
-function ForeignLine({ original }: { original: ExtraIncome['original'] }) {
-  return original ? (
-    <p className="money pb-3 text-sm text-fg-muted">
-      {formatForeign(original)} at {formatRate(original)}. Changing the amount keeps only the denars.
-    </p>
-  ) : null;
+/** The amount, in the currency it was paid in when that wasn't denars. */
+function Amount({ original, amount, sign, className, invalid, onSave }: {
+  original?: ForeignAmount;
+  amount: number;
+  sign: '+' | '';
+  className?: string;
+  invalid: () => void;
+  onSave: (amount: number, original: ForeignAmount | undefined) => void;
+}) {
+  return original
+    ? <ForeignAmountField original={original} sign={sign} className={className} onInvalid={invalid} onSave={onSave} />
+    : <AmountField amount={amount} sign={sign} className={className} onInvalid={invalid} onSave={(v) => onSave(v, undefined)} />;
 }
 
 function Facts({ items }: { items: (string | null | undefined)[] }) {
@@ -108,8 +113,7 @@ function IncomeDetails({ extra, month, date, onClose }: { extra: ExtraIncome; mo
       onDelete={() => void remove(() => deleteExtra(month, budgets[month]?.extras ?? [], extra.id), `Deleted ${formatMKD(current.amount)} of ${category}`, onClose)}
     >
       <div className="divide-y divide-line rounded-card bg-raised/50 px-4">
-        <AmountField amount={current.amount} sign="+" className="text-success" onInvalid={invalid} onSave={(amount) => change({ amount, original: undefined })} />
-        <ForeignLine original={current.original} />
+        <Amount original={current.original} amount={current.amount} sign="+" className="text-success" invalid={invalid} onSave={(amount, original) => change({ amount, original })} />
 
         <FieldRow label="Category">
           <button type="button" onClick={() => setPickingCategory((v) => !v)} aria-expanded={pickingCategory} className="flex min-w-0 items-center gap-2 rounded-control px-2 py-1 text-fg hover:bg-raised">
@@ -205,8 +209,7 @@ function TransferDetails({ transfer, month, onClose }: { transfer: Transfer; mon
       onDelete={() => void remove(() => deleteTransfer(month, budgets[month]?.transfers ?? [], transfer.id), `Deleted the transfer of ${formatMKD(current.amount)}`, onClose)}
     >
       <div className="divide-y divide-line rounded-card bg-raised/50 px-4">
-        <AmountField amount={current.amount} sign="" onInvalid={invalid} onSave={(amount) => change({ amount, original: undefined })} />
-        <ForeignLine original={current.original} />
+        <Amount original={current.original} amount={current.amount} sign="" invalid={invalid} onSave={(amount, original) => change({ amount, original })} />
         <FieldRow label="From"><RowSelect label="From" value={valueOf(current.fromAccountId)} options={options} onChange={(id) => move('fromAccountId', id)} /></FieldRow>
         <FieldRow label="To"><RowSelect label="To" value={valueOf(current.toAccountId)} options={options} onChange={(id) => move('toAccountId', id)} /></FieldRow>
         <FieldRow label="Date">

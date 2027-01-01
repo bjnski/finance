@@ -182,3 +182,8 @@ export function ordinal(n: number): string {
   const end = tens >= 11 && tens <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
   return `${n}${end}`;
 }
+
+/** A number as it goes back into a text field: at most two decimals, with a decimal comma. */
+export function decimalText(value: number): string {
+  return String(Math.round(value * 100) / 100).replace('.', ',');
+}

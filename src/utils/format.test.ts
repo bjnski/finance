@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { daysInMonth, defaultDateForMonth, formatDotDate, formatMKD, todayISO, monthDateBounds, nextMonth, parseDecimal, parseDenars, prevMonth, recentMonths } from './format';
+import { daysInMonth, decimalText, defaultDateForMonth, formatDotDate, formatMKD, todayISO, monthDateBounds, nextMonth, parseDecimal, parseDenars, prevMonth, recentMonths } from './format';
 
 afterEach(() => { vi.useRealTimers(); });
 
@@ -65,5 +65,16 @@ describe('typed numbers with a decimal comma or point', () => {
   it('rounds to whole denars where denars are asked for', () => {
     expect(parseDenars('1.234,6')).toBe(1235);
     expect(parseDenars('99,4')).toBe(99);
+  });
+});
+
+describe('decimalText', () => {
+  it('gives back at most two decimals with a comma', () => {
+    expect(decimalText(25)).toBe('25');
+    expect(decimalText(12.5)).toBe('12,5');
+    expect(decimalText(61.61538)).toBe('61,62');
+  });
+  it('reads back as the same number', () => {
+    expect(parseDecimal(decimalText(1234.56))).toBe(1234.56);
   });
 });

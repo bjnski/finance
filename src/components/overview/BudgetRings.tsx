@@ -49,7 +49,7 @@ export function BudgetRings({ month, budget, spending, onOpen, onOpenBudgets }: 
       <ul
         ref={row} aria-label="Budgets"
         data-more-before={scroll.before || undefined} data-more-after={scroll.after || undefined}
-        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-1 scrollbar-none fade-edges"
+        className="-mx-4 -mt-2 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pt-4 pb-1 scrollbar-none fade-edges"
       >
         <Ring
           label="All expenses" note={`${formatNumber(Math.max(0, spendable - spent))} left`}
