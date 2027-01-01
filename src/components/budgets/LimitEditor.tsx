@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Category } from '@/db/types';
 import { useCategories } from '@/hooks/useCategories';
 import { categoryLimit, limitSetting, type LimitSetting } from '@/utils/budget';
-import { CURRENCY, formatMKD, formatMonthLabel } from '@/utils/format';
+import { CURRENCY, formatMKD, formatMonthLabel, parseDecimal } from '@/utils/format';
 import { Modal } from '@/components/Modal';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
@@ -30,7 +30,7 @@ export function LimitEditor({ category, month, spendable, onClose }: {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const number = parseFloat(value.replace(',', '.'));
+  const number = parseDecimal(value) ?? NaN;
   const valid = !isNaN(number) && number > 0;
   const setting: LimitSetting | null = !valid ? null : kind === 'amount' ? { kind, amount: Math.round(number) } : { kind, percent: Math.round(number * 10) / 10 };
   const inDenars = setting ? categoryLimit(setting.kind === 'amount' ? { monthlyLimit: setting.amount } : { limitPercent: setting.percent }, spendable) : undefined;
@@ -79,7 +79,7 @@ export function LimitEditor({ category, month, spendable, onClose }: {
           <label htmlFor="limit-value" className="sr-only">{kind === 'amount' ? `Limit in ${CURRENCY}` : 'Share of the budget in percent'}</label>
           <div className="flex items-baseline gap-2 border-b-2 border-accent pb-1">
             <input
-              id="limit-value" type="number" inputMode="decimal" min="0" step={kind === 'amount' ? 1 : 0.1} autoFocus
+              id="limit-value" type="text" inputMode="decimal" autoComplete="off" autoFocus
               value={value} onChange={(e) => { setValue(e.target.value); setError(''); }} placeholder="0"
               className={amountInputClass}
             />

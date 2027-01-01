@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { daysInMonth, defaultDateForMonth, formatDotDate, formatMKD, todayISO, monthDateBounds, nextMonth, prevMonth, recentMonths } from './format';
+import { daysInMonth, defaultDateForMonth, formatDotDate, formatMKD, todayISO, monthDateBounds, nextMonth, parseDecimal, parseDenars, prevMonth, recentMonths } from './format';
 
 afterEach(() => { vi.useRealTimers(); });
 
@@ -36,5 +36,34 @@ describe('local dates', () => {
   });
   it('formats dates the way the bank prints them', () => {
     expect(formatDotDate('2026-12-23')).toBe('23.12.2026');
+  });
+});
+
+describe('typed numbers with a decimal comma or point', () => {
+  it('reads a comma as the decimal, as a Macedonian keyboard types it', () => {
+    expect(parseDecimal('12,5')).toBe(12.5);
+    expect(parseDecimal('0,99')).toBe(0.99);
+    expect(parseDecimal('61,53')).toBe(61.53);
+  });
+
+  it('reads a point as the decimal too', () => {
+    expect(parseDecimal('12.5')).toBe(12.5);
+    expect(parseDecimal('1500')).toBe(1500);
+  });
+
+  it('takes the last mark as the decimal when both are there, and drops spaces', () => {
+    expect(parseDecimal('1.234,56')).toBe(1234.56);
+    expect(parseDecimal('1,234.56')).toBe(1234.56);
+    expect(parseDecimal('1 234,5')).toBe(1234.5);
+    expect(parseDecimal('1.234.567')).toBe(1234567);
+  });
+
+  it('refuses what isn’t a number', () => {
+    for (const bad of ['', ' ', ',', 'abc', '12a', '-5', '1,2,3.4.5x']) expect(parseDecimal(bad)).toBeNull();
+  });
+
+  it('rounds to whole denars where denars are asked for', () => {
+    expect(parseDenars('1.234,6')).toBe(1235);
+    expect(parseDenars('99,4')).toBe(99);
   });
 });

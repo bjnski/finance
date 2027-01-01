@@ -50,7 +50,7 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
       <Sidebar view={view} month={month} onNavigate={onNavigate} user={user} onSignOut={onSignOut} amountsHidden={amountsHidden} onToggleAmounts={toggleAmounts} />
 
       <div className="lg:pl-[calc(var(--spacing-sidebar)+1.5rem)]">
-        <header className="sticky top-0 z-30 bg-canvas/85 backdrop-blur-md safe-top">
+        <header className="sticky top-0 z-30 bg-canvas safe-top lg:bg-canvas/85 lg:backdrop-blur-md">
           {/* One row everywhere: the screen's name, the month, new entries; on desktop also the actions and Add entry. */}
           <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 pt-3 pb-2 sm:gap-3 sm:px-6 lg:h-16 lg:gap-4 lg:py-0">
             <div className="flex min-w-0 flex-1 items-center gap-2.5">

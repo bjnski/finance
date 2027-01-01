@@ -24,7 +24,7 @@ export function AmountField({ amount, sign, onSave, onInvalid, className = 'text
       <span className="sr-only">Amount in denars</span>
       {sign && <span aria-hidden className={`text-display font-semibold leading-none ${className}`}>{sign}</span>}
       <input
-        type="number" inputMode="decimal" min="1" step="1" value={text}
+        type="text" inputMode="decimal" autoComplete="off" value={text}
         onChange={(e) => setText(e.target.value)} onBlur={save}
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setText(String(amount)); }}
         className={`${amountInputClass} min-w-0 flex-1`}

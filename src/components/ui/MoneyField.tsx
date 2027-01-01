@@ -16,7 +16,7 @@ export function MoneyField({ label, value, onChange, inline = false, autoFocus, 
   const box = (
     <div className={`relative ${inline ? 'w-44' : ''}`}>
       <input
-        id={id} type="number" inputMode="numeric" min="0" step="1" value={value} placeholder="0" autoFocus={autoFocus}
+        id={id} type="text" inputMode="decimal" autoComplete="off" value={value} placeholder="0" autoFocus={autoFocus}
         onChange={(e) => onChange(e.target.value)} className={`fig pr-12 text-right ${inputClass}`}
       />
       <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-fg-muted">{CURRENCY}</span>

@@ -4,7 +4,7 @@ import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { addExpense } from '@/db/expenses';
 import { DuplicateCheckDialog } from '@/components/DuplicateCheckDialog';
-import { CURRENCY, defaultDateForMonth, formatDotDate, formatMonthLabel, monthDateBounds, formatMKD, prevMonth, nextMonth, todayISO } from '@/utils/format';
+import { CURRENCY, defaultDateForMonth, formatDotDate, formatMonthLabel, monthDateBounds, formatMKD, parseDecimal, prevMonth, nextMonth, todayISO } from '@/utils/format';
 import { findLikelyDuplicate, type Candidate } from '@/utils/reconcile';
 import type { Expense, ForeignAmount } from '@/db/types';
 import { sumAmounts } from '@/utils/aggregate';
@@ -26,7 +26,7 @@ import { RowSelect } from '@/components/entries/RowSelect';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import type { MonthBudget } from '@/hooks/useMonthBudget';
-import { BASE_CURRENCY, CURRENCIES, currencyOf } from '@/config/currencies';
+import { BASE_CURRENCY, CURRENCIES } from '@/config/currencies';
 import { convert, formatForeign } from '@/utils/currency';
 import { CurrencyRows } from '@/components/entries/CurrencyRows';
 import { AutofillList } from '@/components/entries/AutofillList';
@@ -90,7 +90,8 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
   const { rates, date: ratesDate } = useExchangeRates();
   const [currency, setCurrency] = useState(BASE_CURRENCY);
   const [typedRate, setTypedRate] = useState<string | null>(null);
-  const rate = typedRate !== null && parseFloat(typedRate) > 0 ? parseFloat(typedRate) : rates[currency] ?? 1;
+  const typedRateValue = typedRate === null ? null : parseDecimal(typedRate);
+  const rate = typedRateValue !== null && typedRateValue > 0 ? typedRateValue : rates[currency] ?? 1;
   const [keepOpen, setKeepOpen] = useState(() => localStorage.getItem(KEEP_OPEN_KEY) === '1');
   const [pickingCategory, setPickingCategory] = useState(!initialCategoryId);
   // Expenses pick from spending categories; savings from savings ones.
@@ -114,7 +115,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
   const known = useCallback((id: string) => !!getCategoryById(id), [getCategoryById]);
 
   const [amount, setAmount] = useState('');
-  const typedAmount = parseFloat(amount);
+  const typedAmount = parseDecimal(amount) ?? NaN;
   /** The amount in denars, as it will be saved; NaN until an amount is typed. */
   const denars = currency === BASE_CURRENCY ? typedAmount : typedAmount * rate;
   const [chosenId, setChosenId] = useState(initialCategoryId ?? ''); // the category tapped
@@ -321,7 +322,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
           <div className="flex items-center gap-2 py-4">
             <label htmlFor="entry-amount" className="sr-only">Amount in {currency}</label>
             <input
-              id="entry-amount" type="number" inputMode="decimal" min="0" step={currencyOf(currency).decimals ? '0.01' : '1'}
+              id="entry-amount" type="text" inputMode="decimal" autoComplete="off"
               value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0"
               autoFocus className={`${amountInputClass} min-w-0 flex-1 text-entry`}
             />
@@ -410,20 +411,23 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
             </FieldRow>
           )}
           {mode === 'transfer' && accounts.length > 0 && (
-            <div className="relative divide-y divide-line">
+            <div className="divide-y divide-line">
               <FieldRow label="From account">
                 <RowSelect label="From account" value={accountId} options={accountOptions} onChange={setAccountId} />
               </FieldRow>
               <FieldRow label="To account">
-                <RowSelect label="To account" value={toAccountId} options={accountOptions} onChange={setToChoice} />
+                {/* The swap sits in the row, not over the line between them, so long account names never run under it. */}
+                <span className="flex min-w-0 items-center gap-2">
+                  <button
+                    type="button" aria-label="Swap the accounts" title="Swap"
+                    onClick={() => { setAccountId(toAccountId); setToChoice(accountId); }}
+                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-fg-muted transition-colors hover:text-fg"
+                  >
+                    <Icon name="swap" className="size-4" />
+                  </button>
+                  <RowSelect label="To account" value={toAccountId} options={accountOptions} onChange={setToChoice} />
+                </span>
               </FieldRow>
-              <button
-                type="button" aria-label="Swap the accounts" title="Swap"
-                onClick={() => { setAccountId(toAccountId); setToChoice(accountId); }}
-                className="absolute top-1/2 left-1/2 inline-flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface text-fg-muted transition-colors hover:text-fg"
-              >
-                <Icon name="swap" className="size-4" />
-              </button>
             </div>
           )}
           {mode === 'transfer' && (accounts.length === 0 || !onAddTransfer) && (

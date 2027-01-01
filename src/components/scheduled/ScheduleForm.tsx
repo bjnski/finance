@@ -9,7 +9,10 @@ import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import { MoneyField } from '@/components/ui/MoneyField';
 import { AccountChoice } from '@/components/ui/AccountChoice';
-import { inputClass, labelClass, selectClass } from '@/components/ui/field';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { Icon } from '@/components/ui/Icon';
+import { CategoryGrid } from '@/components/entries/CategoryGrid';
+import { inputClass, labelClass } from '@/components/ui/field';
 
 const KINDS: { value: ScheduledItem['kind']; label: string }[] = [
   { value: 'expense', label: 'Expense' },
@@ -32,6 +35,10 @@ export function ScheduleForm({ initial, isNew, onSave, onDelete, onClose }: {
   const [amount, setAmount] = useState(initial.amount ? String(initial.amount) : '');
   const [description, setDescription] = useState(initial.description ?? '');
   const [categoryId, setCategoryId] = useState(initial.categoryId ?? '');
+  const [pickingCategory, setPickingCategory] = useState(!initial.categoryId);
+  // Spending categories first, then savings ones: a standing order into savings is a recurring payment too.
+  const ordered = [...categories.filter((c) => c.kind !== 'savings'), ...categories.filter((c) => c.kind === 'savings')];
+  const selected = categories.find((c) => c.id === categoryId);
   const [accountId, setAccountId] = useState(initial.accountId ?? '');
   const [day, setDay] = useState(initial.dayOfMonth ? String(initial.dayOfMonth) : '');
   const [startMonth, setStartMonth] = useState(initial.startMonth);
@@ -85,12 +92,21 @@ export function ScheduleForm({ initial, isNew, onSave, onDelete, onClose }: {
             <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={MAX_DESCRIPTION} placeholder={kind === 'income' ? 'e.g. Salary' : 'e.g. Rent'} className={inputClass} />
           </label>
           {kind === 'expense' && (
-            <label className="block"><span className={labelClass}>Category</span>
-              <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={`${selectClass} w-full`}>
-                <option value="">Pick a category</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}{c.kind === 'savings' ? ' (savings)' : ''}</option>)}
-              </select>
-            </label>
+            <div>
+              <span className={labelClass}>Category</span>
+              <button
+                type="button" onClick={() => setPickingCategory((v) => !v)} aria-expanded={pickingCategory}
+                className={`${inputClass} flex items-center gap-2 text-left`}
+              >
+                {selected ? <><CategoryIcon name={selected.name} size="sm" /><span className="truncate">{selected.name}</span></> : <span className="text-fg-muted">Select category</span>}
+                <Icon name="chevronDown" className={`ml-auto size-4 shrink-0 text-fg-muted transition-transform ${pickingCategory ? 'rotate-180' : ''}`} />
+              </button>
+              {pickingCategory && (
+                <div className="pt-4">
+                  <CategoryGrid categories={ordered} selectedId={categoryId} onSelect={(id) => { setCategoryId(id); setPickingCategory(false); }} />
+                </div>
+              )}
+            </div>
           )}
           {accounts.length > 0 && (
             <div>
@@ -98,12 +114,13 @@ export function ScheduleForm({ initial, isNew, onSave, onDelete, onClose }: {
               <AccountChoice accounts={accounts} value={accountId} onChange={setAccountId} allowShared />
             </div>
           )}
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block"><span className={labelClass}>From</span>
-              <input type="month" value={startMonth} onChange={(e) => setStartMonth(e.target.value)} className={inputClass} />
+          {/* Month boxes have a wide built-in size on iPhones: side by side only where there's room. */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block min-w-0"><span className={labelClass}>From</span>
+              <input type="month" value={startMonth} onChange={(e) => setStartMonth(e.target.value)} className={`${inputClass} min-w-0 appearance-none text-left`} />
             </label>
-            <label className="block"><span className={labelClass}>Until (optional)</span>
-              <input type="month" value={endMonth} min={startMonth} onChange={(e) => setEndMonth(e.target.value)} className={inputClass} />
+            <label className="block min-w-0"><span className={labelClass}>Until (optional)</span>
+              <input type="month" value={endMonth} min={startMonth} onChange={(e) => setEndMonth(e.target.value)} className={`${inputClass} min-w-0 appearance-none text-left`} />
             </label>
           </div>
           {error && <p className="text-sm text-danger">{error}</p>}

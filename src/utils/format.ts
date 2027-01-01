@@ -149,10 +149,28 @@ export function formatDayHeading(iso: string, today: string = todayISO()): strin
 /** The first word of a display name: "Ana Petrova" → "Ana". */
 export const firstName = (fullName: string | undefined) => fullName?.split(' ')[0];
 
+/**
+ * A typed number, with a decimal comma or point: "12,5", "12.5", "1.234,56",
+ * "1,234.56", "1 234". With both marks, the last one is the decimal; one of a
+ * kind repeated ("1.234.567") groups thousands; a single mark is the decimal.
+ * Null when it isn't a non-negative number.
+ */
+export function parseDecimal(value: string): number | null {
+  let s = value.trim().replace(/[\s\u00a0']/g, '');
+  if (!/^[\d.,]+$/.test(s) || !/\d/.test(s)) return null;
+  const last = Math.max(s.lastIndexOf('.'), s.lastIndexOf(','));
+  const marks = s.match(/[.,]/g) ?? [];
+  const [mark] = marks;
+  if (mark && marks.length > 1 && marks.every((m) => m === mark)) s = s.split(mark).join(''); // thousands only
+  else if (last >= 0) s = s.slice(0, last).replace(/[.,]/g, '') + '.' + s.slice(last + 1);
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
 /** A typed amount as whole denars, or null when it isn't a non-negative number. */
 export function parseDenars(value: string): number | null {
-  const n = Number(value);
-  return value.trim() !== '' && Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+  const n = parseDecimal(value);
+  return n === null ? null : Math.round(n);
 }
 
 /** "YYYY-MM" for a year and a zero-based month index. */

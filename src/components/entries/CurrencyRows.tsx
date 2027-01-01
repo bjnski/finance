@@ -25,7 +25,7 @@ export function CurrencyRows({ currency, denars, rate, typedRate, onRateChange, 
         <span className="flex items-center gap-2 text-sm text-fg-muted" title={source}>
           1 {currency} =
           <input
-            type="number" inputMode="decimal" min="0" step="0.0001" aria-label={`Denars per ${currency}`}
+            type="text" inputMode="decimal" autoComplete="off" aria-label={`Denars per ${currency}`}
             value={typedRate ?? String(Math.round(rate * 100) / 100)}
             onChange={(e) => onRateChange(e.target.value)}
             className="fig w-20 rounded-control bg-raised px-2 py-1.5 text-right font-semibold text-fg focus:outline-hidden focus:ring-2 focus:ring-accent"

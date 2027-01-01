@@ -10,7 +10,7 @@ export function RowSelect<T extends string>({ label, value, options, onChange }:
 }) {
   const shown = options.find((o) => o.value === value)?.label ?? '';
   return (
-    <label className="relative inline-flex cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-fg transition-colors hover:bg-raised focus-within:ring-2 focus-within:ring-accent">
+    <label className="relative inline-flex min-w-0 cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-fg transition-colors hover:bg-raised focus-within:ring-2 focus-within:ring-accent">
       <span className="truncate">{shown}</span>
       <Icon name="chevronDown" className="size-4 shrink-0 text-fg-muted" />
       <select
