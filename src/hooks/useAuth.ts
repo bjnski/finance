@@ -9,6 +9,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { auth } from '@/db/firebase';
+import { t } from '@/i18n/t';
 
 const PENDING_KEY = 'pendingSignIn';
 
@@ -31,7 +32,7 @@ export function useAuth() {
           if (!result) {
             // Redirect result lost — typical on iOS Safari
             setAuthError(
-              'Sign-in could not complete after the redirect. Try again, or open this page in Safari or Chrome.',
+              t('Sign-in could not complete after the redirect. Try again, or open this page in Safari or Chrome.'),
             );
             setUser(null);
           }
@@ -61,7 +62,7 @@ export function useAuth() {
     } catch (err) {
       localStorage.removeItem(PENDING_KEY);
       setPendingRedirect(false);
-      setAuthError(err instanceof Error ? err.message : 'Sign-in failed');
+      setAuthError(err instanceof Error ? err.message : t('Sign-in failed'));
     }
   }
 
@@ -83,7 +84,7 @@ export function useAuth() {
       // A refused sign-in is final; anything else means the pop-up couldn't do
       // its job (blocked, unsupported, or no window), so try the full page.
       if (code === 'auth/user-disabled' || code === 'auth/unauthorized-domain') {
-        setAuthError(err instanceof Error ? err.message : 'Sign-in failed');
+        setAuthError(err instanceof Error ? err.message : t('Sign-in failed'));
         return;
       }
       await signInByRedirect();

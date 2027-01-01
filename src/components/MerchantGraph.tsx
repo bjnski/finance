@@ -10,6 +10,8 @@ import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
 import { isGraphFile, toGraphFile } from '@/utils/graph';
 import { merchantKey } from '@/utils/merchant';
 import type { Category, KgNode } from '@/db/types';
+import { richText } from './ui/richText';
+import { t, tn } from '@/i18n/t';
 
 interface MerchantGraphProps {
   startOn?: 'shops' | 'past';
@@ -45,11 +47,12 @@ export function MerchantGraph({ startOn = 'shops' }: MerchantGraphProps) {
   const testResult = (() => {
     if (!test.trim()) return null;
     const hit = graph.resolve(test);
-    if (!hit) return 'No shop matches. Add an alias to a shop with a word from this text.';
+    if (!hit) return t('No shop matches. Add an alias to a shop with a word from this text.');
     const parts = [`→ ${hit.shop.label}`];
-    if (hit.chain) parts.push(`(chain ${hit.chain.label})`);
-    parts.push(hit.categoryId ? `· ${catName(hit.categoryId) ?? 'deleted category'}${hit.via === 'chain' ? ', via the chain' : ''}` : '· no category');
-    parts.push(`· matched "${hit.alias.label}"`);
+    if (hit.chain) parts.push(t('(chain {chain})', { chain: hit.chain.label }));
+    const category = hit.categoryId ? catName(hit.categoryId) ?? t('deleted category') : '';
+    parts.push(!hit.categoryId ? t('· no category') : hit.via === 'chain' ? t('· {category}, via the chain', { category }) : `· ${category}`);
+    parts.push(t('· matched "{alias}"', { alias: hit.alias.label }));
     return parts.join(' ');
   })();
 
@@ -87,7 +90,9 @@ export function MerchantGraph({ startOn = 'shops' }: MerchantGraphProps) {
       kind: 'move',
       shopIds: followers,
       categoryId: effective,
-      message: `Move ${count} past expense${count === 1 ? '' : 's'} from ${node.label} to ${catName(effective)} too?`,
+      message: tn(count, 'Move {n} past expense from {shop} to {category} too?', 'Move {n} past expenses from {shop} to {category} too?', {
+        shop: node.label, category: catName(effective) ?? '',
+      }),
     });
   }
 
@@ -96,7 +101,7 @@ export function MerchantGraph({ startOn = 'shops' }: MerchantGraphProps) {
     setPending(null);
     if (pending.kind === 'move') {
       const moved = await kg.moveExpensesOfShops(pending.shopIds, pending.categoryId);
-      setNotice(`Moved ${moved} expense${moved === 1 ? '' : 's'}.`);
+      setNotice(tn(moved, 'Moved {n} expense.', 'Moved {n} expenses.'));
     } else if (pending.kind === 'merge') {
       await kg.mergeShops(pending.from.id, pending.into.id);
       setExpanded(pending.into.id);
@@ -121,49 +126,49 @@ export function MerchantGraph({ startOn = 'shops' }: MerchantGraphProps) {
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      if (!isGraphFile(parsed)) { setNotice('That file is not a shops & rules file.'); return; }
+      if (!isGraphFile(parsed)) { setNotice(t('That file is not a shops & rules file.')); return; }
       const result = await kg.importGraphFile(parsed, categories);
-      setNotice(
-        `Imported ${result.chains} chains, ${result.shops} shops, ${result.aliases} aliases.` +
-          (result.unknownCategories.length ? ` Unknown categories skipped: ${result.unknownCategories.join(', ')}.` : ''),
-      );
+      const imported = t('Imported {chains} chains, {shops} shops, {aliases} aliases.', { chains: result.chains, shops: result.shops, aliases: result.aliases });
+      setNotice(result.unknownCategories.length
+        ? `${imported} ${t('Unknown categories skipped: {names}.', { names: result.unknownCategories.join(', ') })}`
+        : imported);
     } catch {
-      setNotice('Couldn’t read that file.');
+      setNotice(t('Couldn’t read that file.'));
     }
   }
 
   const pendingMessage = !pending ? '' :
     pending.kind === 'move' ? pending.message :
     pending.kind === 'merge'
-      ? `Merge "${pending.from.label}" into "${pending.into.label}"? Its aliases and past expenses move over and "${pending.from.label}" is deleted.`
+      ? t('Merge "{from}" into "{into}"? Its aliases and past expenses move over and "{from}" is deleted.', { from: pending.from.label, into: pending.into.label })
       : pending.node.type === 'chain'
-        ? `Delete chain "${pending.node.label}"? Its shops stay, without a chain.`
-        : `Delete "${pending.node.label}" and its aliases? Past expenses keep their category.`;
+        ? t('Delete chain "{name}"? Its shops stay, without a chain.', { name: pending.node.label })
+        : t('Delete "{name}" and its aliases? Past expenses keep their category.', { name: pending.node.label });
 
   return (
     <>
-      <ToolPage title={view === 'past' ? 'Match past entries' : 'Shops & rules'} width="max-w-3xl">
+      <ToolPage title={view === 'past' ? t('Match past entries') : t('Shops & rules')} width="max-w-3xl">
         {view === 'past' ? (
           <PastEntries kg={kg} categories={categories} onBack={() => setView('shops')} />
         ) : (
         <div className="space-y-5 p-5 sm:p-5">
           <div>
-            <label htmlFor="kg-test" className={labelClass}>Test a bank description</label>
+            <label htmlFor="kg-test" className={labelClass}>{t('Test a bank description')}</label>
             <input
               id="kg-test" value={test} onChange={(e) => setTest(e.target.value)}
-              placeholder="e.g. POS 4321 TINEX MARKET 05 SKOPJE"
+              placeholder={t('e.g. POS 4321 TINEX MARKET 05 SKOPJE')}
               className={inputClass}
             />
             {testResult && <p className="mt-1.5 fig text-xs text-fg">{testResult}</p>}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search shops…" aria-label="Search shops" className={`${inputClass} min-w-40 flex-1 w-auto`} />
-            <Button size="sm" variant="secondary" onClick={() => setAdding(adding === 'shop' ? null : 'shop')}>+ Shop</Button>
-            <Button size="sm" variant="secondary" onClick={() => setAdding(adding === 'chain' ? null : 'chain')}>+ Chain</Button>
-            <Button size="sm" variant="secondary" onClick={() => fileInput.current?.click()}>Import</Button>
-            <Button size="sm" variant="secondary" onClick={exportFile} disabled={graph.shops.length === 0}>Export</Button>
-            <Button size="sm" variant="secondary" onClick={() => setView('past')} disabled={graph.shops.length === 0}>Match past entries</Button>
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search shops…')} aria-label={t('Search shops')} className={`${inputClass} min-w-40 flex-1 w-auto`} />
+            <Button size="sm" variant="secondary" onClick={() => setAdding(adding === 'shop' ? null : 'shop')}>{t('+ Shop')}</Button>
+            <Button size="sm" variant="secondary" onClick={() => setAdding(adding === 'chain' ? null : 'chain')}>{t('+ Chain')}</Button>
+            <Button size="sm" variant="secondary" onClick={() => fileInput.current?.click()}>{t('Import')}</Button>
+            <Button size="sm" variant="secondary" onClick={exportFile} disabled={graph.shops.length === 0}>{t('Export')}</Button>
+            <Button size="sm" variant="secondary" onClick={() => setView('past')} disabled={graph.shops.length === 0}>{t('Match past entries')}</Button>
             <input ref={fileInput} type="file" accept=".json,application/json" onChange={importFile} className="hidden" />
           </div>
 
@@ -171,27 +176,27 @@ export function MerchantGraph({ startOn = 'shops' }: MerchantGraphProps) {
             <form onSubmit={handleAdd} className="flex flex-wrap items-center gap-2 rounded-control bg-raised/60 p-3">
               <input
                 autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={200}
-                placeholder={adding === 'chain' ? 'Chain name, e.g. Tinex' : 'Shop name, e.g. Tinex Aerodrom'}
+                placeholder={adding === 'chain' ? t('Chain name, e.g. Tinex') : t('Shop name, e.g. Tinex Aerodrom')}
                 className={`${inputSmClass} min-w-40 flex-1 w-auto`}
               />
-              <CategorySelect categories={categories} value={newCategory} onChange={setNewCategory} emptyLabel="No category" />
+              <CategorySelect categories={categories} value={newCategory} onChange={setNewCategory} emptyLabel={t('No category')} />
               {adding === 'shop' && (
                 <select value={newChain} onChange={(e) => setNewChain(e.target.value)} className={select}>
-                  <option value="">No chain</option>
+                  <option value="">{t('No chain')}</option>
                   {graph.chains.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                 </select>
               )}
-              <Button type="submit" size="sm">Add</Button>
+              <Button type="submit" size="sm">{t('Add')}</Button>
             </form>
           )}
 
           {notice && <p className="text-xs text-success">{notice}</p>}
 
           {kg.loading ? (
-            <p className="text-sm text-fg-muted">Loading…</p>
+            <p className="text-sm text-fg-muted">{t('Loading…')}</p>
           ) : graph.shops.length === 0 && graph.chains.length === 0 ? (
             <p className="text-sm text-fg-muted">
-              No shops yet. They are added when you import a bank statement, or you can add them here.
+              {t('No shops yet. They are added when you import a bank statement, or you can add them here.')}
             </p>
           ) : (
             <div className="space-y-5">
@@ -202,16 +207,16 @@ export function MerchantGraph({ startOn = 'shops' }: MerchantGraphProps) {
                       {chain ? (
                         <>
                           <EditableLabel node={chain} onRename={(label) => kg.renameNode(chain.id, label)} className="font-semibold text-sm text-fg" />
-                          <span className="eyebrow">chain</span>
+                          <span className="eyebrow">{t('chain')}</span>
                           <span className="ml-auto" />
                           <CategorySelect
-                            categories={categories} value={graph.ownCategory(chain.id) ?? ''} emptyLabel="No category"
+                            categories={categories} value={graph.ownCategory(chain.id) ?? ''} emptyLabel={t('No category')}
                             onChange={(v) => changeCategory(chain, v)}
                           />
-                          <DeleteButton title="Delete chain" onClick={() => setPending({ kind: 'delete', node: chain })} />
+                          <DeleteButton title={t('Delete chain')} onClick={() => setPending({ kind: 'delete', node: chain })} />
                         </>
                       ) : (
-                        <span className="eyebrow">No chain</span>
+                        <span className="eyebrow">{t('No chain')}</span>
                       )}
                     </div>
                     <ul className="divide-y divide-line">
@@ -225,7 +230,7 @@ export function MerchantGraph({ startOn = 'shops' }: MerchantGraphProps) {
                           onDelete={() => setPending({ kind: 'delete', node: shop })}
                         />
                       ))}
-                      {shops.length === 0 && <li className="py-2 text-xs text-fg-muted">No shops in this chain yet.</li>}
+                      {shops.length === 0 && <li className="py-2 text-xs text-fg-muted">{t('No shops in this chain yet.')}</li>}
                     </ul>
                   </section>
                 )
@@ -239,8 +244,8 @@ export function MerchantGraph({ startOn = 'shops' }: MerchantGraphProps) {
       {pending && (
         <ConfirmDialog
           message={pendingMessage}
-          confirmLabel={pending.kind === 'move' ? 'Move them' : pending.kind === 'merge' ? 'Merge' : 'Delete'}
-          cancelLabel={pending.kind === 'move' ? 'Only new ones' : 'Cancel'}
+          confirmLabel={pending.kind === 'move' ? t('Move them') : pending.kind === 'merge' ? t('Merge') : t('Delete')}
+          cancelLabel={pending.kind === 'move' ? t('Only new ones') : t('Cancel')}
           variant={pending.kind === 'delete' ? 'danger' : 'warning'}
           onConfirm={confirmPending}
           onCancel={() => setPending(null)}
@@ -278,12 +283,12 @@ function ShopRow({ shop, expanded, onToggle, categories, kg, onCategory, onMerge
         <button onClick={onToggle} className="flex-1 min-w-0 text-left flex items-baseline gap-2" aria-expanded={expanded}>
           <span className="text-xs text-fg-muted w-3">{expanded ? '▾' : '▸'}</span>
           <span className="text-sm text-fg truncate">{shop.label}</span>
-          <span className="text-xs text-fg-muted shrink-0">{aliases.length} alias{aliases.length === 1 ? '' : 'es'}</span>
-          {shop.notSpending && <span className="eyebrow shrink-0">not spending</span>}
+          <span className="text-xs text-fg-muted shrink-0">{tn(aliases.length, '{n} alias', '{n} aliases')}</span>
+          {shop.notSpending && <span className="eyebrow shrink-0">{t('not spending')}</span>}
         </button>
         <CategorySelect
           categories={categories} value={graph.ownCategory(shop.id) ?? ''} onChange={onCategory}
-          emptyLabel={inheritedName ? `From chain: ${inheritedName}` : 'No category'}
+          emptyLabel={inheritedName ? t('From chain: {category}', { category: inheritedName }) : t('No category')}
         />
       </div>
 
@@ -293,32 +298,34 @@ function ShopRow({ shop, expanded, onToggle, categories, kg, onCategory, onMerge
             {aliases.map((a) => (
               <span key={a.id} className="inline-flex items-center gap-1 rounded-full bg-raised py-0.5 pl-2.5 pr-1 text-xs text-fg">
                 {a.label}
-                <button onClick={() => kg.removeAlias(a.id)} title="Remove alias" className="px-1 text-fg-muted hover:text-danger">×</button>
+                <button onClick={() => kg.removeAlias(a.id)} title={t('Remove alias')} className="px-1 text-fg-muted hover:text-danger">×</button>
               </span>
             ))}
-            {aliases.length === 0 && <span className="text-xs text-danger">No aliases: nothing will match this shop.</span>}
+            {aliases.length === 0 && <span className="text-xs text-danger">{t('No aliases: nothing will match this shop.')}</span>}
           </div>
           <form onSubmit={addAlias} className="flex gap-2">
             <input
               value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={200}
-              placeholder="Add text that identifies this shop, e.g. TINEX MARKET"
+              placeholder={t('Add text that identifies this shop, e.g. TINEX MARKET')}
               className={`${inputSmClass} flex-1`}
             />
-            <Button type="submit" size="sm" variant="secondary">Add</Button>
+            <Button type="submit" size="sm" variant="secondary">{t('Add')}</Button>
           </form>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="eyebrow">Chain</span>
+            <span className="eyebrow">{t('Chain')}</span>
             <select value={chain?.id ?? ''} onChange={(e) => kg.setChain(shop.id, e.target.value || null)} className={select}>
-              <option value="">No chain</option>
+              <option value="">{t('No chain')}</option>
               {graph.chains.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
-            <span className="eyebrow ml-2">Name</span>
+            <span className="eyebrow ml-2">{t('Name')}</span>
             <EditableLabel node={shop} onRename={(label) => kg.renameNode(shop.id, label)} className="text-sm text-fg" />
           </div>
           <label className="flex items-start gap-2 text-xs text-fg">
             <input type="checkbox" className="mt-0.5" checked={!!shop.notSpending} onChange={(e) => kg.setNotSpending(shop.id, e.target.checked)} />
             <span>
-              Not spending <span className="text-fg-muted">(investments, savings): bank imports leave these payments unticked.</span>
+              {richText(t('Not spending {details}'), {
+                details: <span className="text-fg-muted">{t('(investments, savings): bank imports leave these payments unticked.')}</span>,
+              })}
             </span>
           </label>
           <div className="flex flex-wrap items-center gap-2">
@@ -326,11 +333,11 @@ function ShopRow({ shop, expanded, onToggle, categories, kg, onCategory, onMerge
               value="" className={select}
               onChange={(e) => { const into = graph.nodes.get(e.target.value); if (into) onMerge(into); }}
             >
-              <option value="">Merge into…</option>
+              <option value="">{t('Merge into…')}</option>
               {graph.shops.filter((s) => s.id !== shop.id).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
             <button onClick={onDelete} className="rounded-lg px-2.5 py-1 text-xs text-danger transition-colors hover:bg-danger/10">
-              Delete shop
+              {t('Delete shop')}
             </button>
           </div>
         </div>
@@ -359,7 +366,7 @@ function EditableLabel({ node, onRename, className }: { node: KgNode; onRename: 
   const [value, setValue] = useState(node.label);
   if (!editing) {
     return (
-      <button onClick={() => { setValue(node.label); setEditing(true); }} className={`${className} hover:underline decoration-dotted text-left truncate`} title="Rename">
+      <button onClick={() => { setValue(node.label); setEditing(true); }} className={`${className} hover:underline decoration-dotted text-left truncate`} title={t('Rename')}>
         {node.label}
       </button>
     );

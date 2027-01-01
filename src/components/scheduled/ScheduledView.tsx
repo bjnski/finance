@@ -16,6 +16,7 @@ import { ScheduleCalendar } from './ScheduleCalendar';
 import { OccurrenceList } from './OccurrenceList';
 import { ScheduleForm } from './ScheduleForm';
 import { Suggestions } from './Suggestions';
+import { t } from '@/i18n/t';
 
 /** The form's state: a new item (maybe from a suggestion) or one being edited. */
 type FormState = { item?: ScheduledItem; initial: Partial<ScheduledInput> & Pick<ScheduledInput, 'startMonth'> };
@@ -60,53 +61,53 @@ export function ScheduledView({ month, onAddIncome }: {
     // resolves once the server has it, so confirm now and report a failure later.
     if (item.kind === 'expense') {
       if (!item.categoryId || !categoryById.has(item.categoryId)) {
-        notify('Pick a category for it first', 'danger');
+        notify(t('Pick a category for it first'), 'danger');
         setForm({ item, initial: item });
         return;
       }
       addExpense({ amount: item.amount, categoryId: item.categoryId, description: item.description, date: o.date, ...(item.accountId ? { accountId: item.accountId } : {}) })
-        .catch((err) => { console.error('Failed to record scheduled payment', err); notify(`Couldn’t record ${item.description}`, 'danger'); });
+        .catch((err) => { console.error('Failed to record scheduled payment', err); notify(t('Couldn’t record {description}', { description: item.description }), 'danger'); });
     } else {
-      if (!onAddIncome) { notify('Set up this month’s budget first, then record the income.', 'danger'); return; }
+      if (!onAddIncome) { notify(t('Set up this month’s budget first, then record the income.'), 'danger'); return; }
       onAddIncome({ amount: item.amount, note: item.description, accountId: item.accountId, date: o.date })
-        .catch((err) => { console.error('Failed to record scheduled income', err); notify(`Couldn’t add ${item.description} to the income`, 'danger'); });
+        .catch((err) => { console.error('Failed to record scheduled income', err); notify(t('Couldn’t add {description} to the income', { description: item.description }), 'danger'); });
     }
-    notify(`Recorded ${item.description}, ${formatMKD(item.amount)}`);
+    notify(t('Recorded {description}, {amount}', { description: item.description, amount: formatMKD(item.amount) }));
   }
 
   const fromSuggestion = (r: Recurring) => setForm({
     initial: { kind: 'expense', amount: r.monthly, description: r.label, categoryId: r.categoryId, dayOfMonth: r.day, startMonth: month },
   });
 
-  const addButton = <Button icon="plus" onClick={() => setForm({ initial: { startMonth: month } })}>Add a recurring payment</Button>;
+  const addButton = <Button icon="plus" onClick={() => setForm({ initial: { startMonth: month } })}>{t('Add a recurring payment')}</Button>;
 
   return (
     <div className="space-y-4">
       <section className="grid gap-4 rounded-card bg-surface p-5 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <MonthSchedule summary={summarise(resolved)} title={isCurrentMonth(month) ? 'This month' : formatMonthLabel(month)} />
+        <MonthSchedule summary={summarise(resolved)} title={isCurrentMonth(month) ? t('This month') : formatMonthLabel(month)} />
         <ScheduleCalendar month={month} occurrences={resolved} today={today} selected={selected} onSelect={setSelected} />
       </section>
 
       {items.length === 0 ? (
-        <Panel title="Nothing scheduled yet">
+        <Panel title={t('Nothing scheduled yet')}>
           <p className="mb-4 text-sm text-fg-muted">
-            Add what comes back every month, like rent, subscriptions or pay. It shows on the calendar, and when it’s due you can record it with one tap.
+            {t('Add what comes back every month, like rent, subscriptions or pay. It shows on the calendar, and when it’s due you can record it with one tap.')}
           </p>
           {addButton}
         </Panel>
       ) : (
         <Panel
-          title={selected ? formatDayHeading(selected, today) : 'Due this month'}
-          aside={selected && <button type="button" onClick={() => setSelected(null)} className="hover:text-fg">Whole month</button>}
+          title={selected ? formatDayHeading(selected, today) : t('Due this month')}
+          aside={selected && <button type="button" onClick={() => setSelected(null)} className="hover:text-fg">{t('Whole month')}</button>}
         >
           {shown.length === 0
-            ? <p className="text-sm text-fg-muted">Nothing scheduled {selected ? 'on this day' : 'this month'}.</p>
+            ? <p className="text-sm text-fg-muted">{selected ? t('Nothing scheduled on this day.') : t('Nothing scheduled this month.')}</p>
             : <OccurrenceList occurrences={shown} onRecord={record} onOpen={(o) => setForm({ item: o.item, initial: o.item })} />}
         </Panel>
       )}
 
       {suggestions.length > 0 && (
-        <Panel title="Suggestions" aside="Paid every month, not scheduled yet">
+        <Panel title={t('Suggestions')} aside={t('Paid every month, not scheduled yet')}>
           <Suggestions recurring={suggestions} onSchedule={fromSuggestion} />
         </Panel>
       )}
@@ -121,7 +122,7 @@ export function ScheduledView({ month, onAddIncome }: {
           onSave={async (input) => {
             if (form.item?.id) await updateItem(form.item.id, input);
             else await addItem(input);
-            notify(form.item ? 'Saved' : `Scheduled ${input.description}`);
+            notify(form.item ? t('Saved') : t('Scheduled {description}', { description: input.description }));
           }}
           onDelete={form.item?.id ? () => removeItem(form.item!.id!) : undefined}
         />

@@ -2,6 +2,7 @@ import type { FlowLine } from '@/utils/cashflow';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon } from '@/components/ui/Icon';
 import { formatNumber } from '@/utils/format';
+import { t, tn } from '@/i18n/t';
 
 const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:grid-cols-[minmax(0,1fr)_6rem_4.5rem_5rem_8rem]';
 
@@ -28,7 +29,7 @@ export function FlowTable({ title, lines, nameOf, direction, onOpen, onOpenAll }
 }) {
   const total = lines.reduce((s, l) => s + l.amount, 0);
   const count = lines.reduce((s, l) => s + l.count, 0);
-  const countLabel = `${count} ${count === 1 ? 'transaction' : 'transactions'}`;
+  const countLabel = tn(count, '{n} transaction', '{n} transactions');
   const amountClass = direction === 'in' ? 'text-success' : 'text-fg';
 
   return (
@@ -42,15 +43,15 @@ export function FlowTable({ title, lines, nameOf, direction, onOpen, onOpenAll }
             </button>
           ) : <span className="text-sm font-normal text-fg-muted">{countLabel}</span>}
         </h2>
-        <span className="hidden text-right text-xs font-medium text-fg-muted sm:block">Transactions</span>
-        <span className="hidden text-right text-xs font-medium text-fg-muted sm:block">Share</span>
-        <span className="hidden text-right text-xs font-medium text-fg-muted sm:block">Change</span>
+        <span className="hidden text-right text-xs font-medium text-fg-muted sm:block">{t('Transactions')}</span>
+        <span className="hidden text-right text-xs font-medium text-fg-muted sm:block">{t('Share')}</span>
+        <span className="hidden text-right text-xs font-medium text-fg-muted sm:block">{t('Change')}</span>
         <span className="fig text-right text-lg font-semibold text-fg">{formatNumber(total)}</span>
       </div>
 
       {lines.length === 0 ? (
         <p className="rounded-card bg-surface px-4 py-6 text-center text-sm text-fg-muted">
-          {direction === 'in' ? 'No money in this month.' : 'Nothing spent this month.'}
+          {direction === 'in' ? t('No money in this month.') : t('Nothing spent this month.')}
         </p>
       ) : (
         <ul className="rounded-card bg-surface py-1">

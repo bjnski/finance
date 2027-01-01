@@ -3,6 +3,7 @@ import { useHouseholdData } from '@/context/householdDataContext';
 import { formatMKD, ordinal } from '@/utils/format';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { t } from '@/i18n/t';
 
 /** The day number with its English ending: 1st, 2nd, 23rd. */
 // Payments that came back month after month but aren't scheduled yet.
@@ -16,10 +17,10 @@ export function Suggestions({ recurring, onSchedule }: { recurring: Recurring[];
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium text-fg">{r.label}</span>
             <span className="money block truncate text-xs text-fg-muted">
-              About {formatMKD(r.monthly)} around the {ordinal(r.day)}, seen in {r.monthsSeen} months
+              {t('About {amount} around the {day}, seen in {n} months', { amount: formatMKD(r.monthly), day: ordinal(r.day), n: r.monthsSeen })}
             </span>
           </span>
-          <Button size="sm" variant="secondary" icon="plus" onClick={() => onSchedule(r)}>Schedule it</Button>
+          <Button size="sm" variant="secondary" icon="plus" onClick={() => onSchedule(r)}>{t('Schedule it')}</Button>
         </li>
       ))}
     </ul>

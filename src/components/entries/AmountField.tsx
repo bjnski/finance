@@ -5,6 +5,7 @@ import type { ForeignAmount } from '@/db/types';
 import { convert, toDenars } from '@/utils/currency';
 import { CURRENCY, decimalText, formatNumber, parseDecimal, parseDenars } from '@/utils/format';
 import { FieldRow } from './FieldRow';
+import { t } from '@/i18n/t';
 
 // A transaction's amount, large, saved when the field is left or Enter is
 // pressed; Escape puts it back. The sign says which way the money went.
@@ -25,7 +26,7 @@ export function AmountField({ amount, sign, onSave, onInvalid, className = 'text
   }
   return (
     <label className="flex items-center gap-2 py-4">
-      <span className="sr-only">Amount in denars</span>
+      <span className="sr-only">{t('Amount in denars')}</span>
       {sign && <span aria-hidden className={`text-display font-semibold leading-none ${className}`}>{sign}</span>}
       <input
         type="text" inputMode="decimal" autoComplete="off" value={text}
@@ -72,7 +73,7 @@ export function ForeignAmountField({ original, sign, onSave, onInvalid, classNam
   return (
     <>
       <label className="flex items-center gap-2 py-4">
-        <span className="sr-only">Amount in {original.currency}</span>
+        <span className="sr-only">{t('Amount in {currency}', { currency: original.currency })}</span>
         {sign && <span aria-hidden className={`text-display font-semibold leading-none ${className}`}>{sign}</span>}
         <input
           type="text" inputMode="decimal" autoComplete="off" value={text}
@@ -81,14 +82,14 @@ export function ForeignAmountField({ original, sign, onSave, onInvalid, classNam
         />
         <span className="text-lg text-fg-muted">{symbol}</span>
       </label>
-      <FieldRow label={`Amount in ${BASE_CURRENCY}`}>
+      <FieldRow label={t('Amount in {currency}', { currency: BASE_CURRENCY })}>
         <span className="fig rounded-control bg-raised px-3 py-1.5 font-semibold text-fg">{denars === null ? '–' : formatNumber(denars)}</span>
       </FieldRow>
-      <FieldRow label="Exchange rate">
+      <FieldRow label={t('Exchange rate')}>
         <span className="flex items-center gap-2 text-sm text-fg-muted">
           1 {symbol} =
           <input
-            type="text" inputMode="decimal" autoComplete="off" aria-label={`Denars per ${original.currency}`}
+            type="text" inputMode="decimal" autoComplete="off" aria-label={t('Denars per {currency}', { currency: original.currency })}
             value={rateText} onChange={(e) => setRateText(e.target.value)} onBlur={save} onKeyDown={keys}
             className="fig w-20 rounded-control bg-raised px-2 py-1.5 text-right font-semibold text-fg focus:outline-hidden focus:ring-2 focus:ring-accent"
           />

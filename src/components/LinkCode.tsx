@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { t } from '@/i18n/t';
 
 const COPIED_FOR_MS = 1500;
 
@@ -21,7 +22,7 @@ export function LinkCode({ code }: { code: string }) {
     <div className="flex gap-2">
       <code className="flex-1 select-all break-all rounded-control bg-raised px-3 py-2.5 text-xs text-fg">{code}</code>
       <Button size="md" variant={copied ? 'secondary' : 'primary'} icon={copied ? 'check' : undefined} onClick={copy}>
-        {copied ? 'Copied' : 'Copy'}
+        {copied ? t('Copied') : t('Copy')}
       </Button>
     </div>
   );

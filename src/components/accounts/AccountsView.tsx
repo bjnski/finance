@@ -19,6 +19,7 @@ import { WhoPaidSheet } from './WhoPaidSheet';
 import { TransfersList } from './TransfersList';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useToast } from '@/components/ui/toastContext';
+import { t, tn } from '@/i18n/t';
 
 /** Column widths, shared by the header and the rows on wider screens. */
 const COLUMNS = 'sm:grid sm:grid-cols-[minmax(0,1fr)_6.5rem_6.5rem_6.5rem_7.5rem_2.5rem] sm:items-center sm:gap-3';
@@ -58,17 +59,19 @@ export function AccountsView({ month, budget, actions }: {
     [selected.income, selected.key, accounts, all, kindOf, progress.days, progress.isFuture, progress.day, budget.transfers],
   );
   const monthName = formatMonthLabel(month).split(' ')[0];
+  // The account's name is drawn in bold, inside the sentence.
+  const [beforeName, afterName] = t('{name}, left of {month}’s money', { month: monthName }).split('{name}');
 
   return (
     <div className="space-y-4">
       <Panel>
-        <p className="text-sm text-fg-muted"><span className="font-medium text-fg">{selected.name}</span>, left of {monthName}’s money</p>
+        <p className="text-sm text-fg-muted">{beforeName}<span className="font-medium text-fg">{selected.name}</span>{afterName}</p>
         <BigAmount amount={selected.left} className="mt-1" />
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-          <FlowChip direction="in" label="In" amount={selected.income} />
-          <FlowChip direction="out" label="Out" amount={selected.spent + selected.saved} />
+          <FlowChip direction="in" label={t('In')} amount={selected.income} />
+          <FlowChip direction="out" label={t('Out')} amount={selected.spent + selected.saved} />
           {selected.moved !== 0 && (
-            <FlowChip direction={selected.moved > 0 ? 'in' : 'out'} label={selected.moved > 0 ? 'Moved in' : 'Moved out'} amount={Math.abs(selected.moved)} />
+            <FlowChip direction={selected.moved > 0 ? 'in' : 'out'} label={selected.moved > 0 ? t('Moved in') : t('Moved out')} amount={Math.abs(selected.moved)} />
           )}
         </div>
         <div className="mt-5"><LeftChart month={month} points={points} /></div>
@@ -76,11 +79,11 @@ export function AccountsView({ month, budget, actions }: {
 
       <section>
         <div className={`mb-2 flex items-end justify-between px-4 text-xs font-medium text-fg-muted ${COLUMNS}`}>
-          <h2 className="text-lg font-semibold text-fg">Accounts</h2>
-          <span className="hidden text-right sm:block">In</span>
-          <span className="hidden text-right sm:block">Spent</span>
-          <span className="hidden text-right sm:block">Saved</span>
-          <span className="hidden text-right sm:block">Left</span>
+          <h2 className="text-lg font-semibold text-fg">{t('Accounts')}</h2>
+          <span className="hidden text-right sm:block">{t('In')}</span>
+          <span className="hidden text-right sm:block">{t('Spent')}</span>
+          <span className="hidden text-right sm:block">{t('Saved')}</span>
+          <span className="hidden text-right sm:block">{t('Left')}</span>
           <span className="hidden sm:block" />
         </div>
 
@@ -93,7 +96,7 @@ export function AccountsView({ month, budget, actions }: {
               <BalanceRow
                 row={row} isMine={row.account!.id === mine?.id} selected={selectedKey === row.key} onSelect={() => setSelectedKey(row.key)}
                 onClaim={!mine && !row.account!.ownerUid ? () => {
-                  claimAccount(row.account!.id!).then(() => notify(`${row.name} is now your account`)).catch(fail('link the account'));
+                  claimAccount(row.account!.id!).then(() => notify(t('{name} is now your account', { name: row.name }))).catch(fail(t('Couldn’t link the account')));
                 } : undefined}
                 onEdit={() => setEditing(editing?.kind === 'pay' && editing.account.id === row.account!.id ? null : { kind: 'pay', account: row.account! })}
               />
@@ -110,14 +113,14 @@ export function AccountsView({ month, budget, actions }: {
           ))}
           {shared && (
             <li className={rowBox(selectedKey === shared.key)}>
-              <BalanceRow row={shared} selected={selectedKey === shared.key} onSelect={() => setSelectedKey(shared.key)} onEdit={accounts.length > 0 && sharedEntries.length > 0 ? () => setWhoPaid(true) : undefined} editLabel="Choose who paid the shared entries" />
+              <BalanceRow row={shared} selected={selectedKey === shared.key} onSelect={() => setSelectedKey(shared.key)} onEdit={accounts.length > 0 && sharedEntries.length > 0 ? () => setWhoPaid(true) : undefined} editLabel={t('Choose who paid the shared entries')} />
             </li>
           )}
         </ul>
 
         {accounts.length === 0 && (
           <p className="mt-3 px-1 text-sm text-fg-muted">
-            Add an account for each of you with your monthly pay. Then entries can be paid from one of you, and a bonus goes to whoever got it.
+            {t('Add an account for each of you with your monthly pay. Then entries can be paid from one of you, and a bonus goes to whoever got it.')}
           </p>
         )}
 
@@ -127,12 +130,12 @@ export function AccountsView({ month, budget, actions }: {
           ) : editing?.kind === 'extra' ? (
             <ExtraForm
               accounts={accounts} initialAccountId={mine?.id} onCancel={close}
-              onSave={(amount, note, accountId) => { actions.addExtra({ amount, note, accountId }).catch(fail('add the extra income')); close(); }}
+              onSave={(amount, note, accountId) => { actions.addExtra({ amount, note, accountId }).catch(fail(t('Couldn’t add the extra income'))); close(); }}
             />
           ) : (
             <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" icon="plus" onClick={() => setEditing({ kind: 'newAccount' })}>Add an account</Button>
-              <Button variant="ghost" icon="gift" onClick={() => setEditing({ kind: 'extra' })}>Add a bonus or extra</Button>
+              <Button variant="secondary" icon="plus" onClick={() => setEditing({ kind: 'newAccount' })}>{t('Add an account')}</Button>
+              <Button variant="ghost" icon="gift" onClick={() => setEditing({ kind: 'extra' })}>{t('Add a bonus or extra')}</Button>
             </div>
           )}
         </div>
@@ -140,14 +143,14 @@ export function AccountsView({ month, budget, actions }: {
 
       <TransfersList
         transfers={budget.transfers ?? []} accounts={accounts}
-        onRemove={(id) => actions.removeTransfer(id).then(() => notify('Transfer deleted')).catch(fail('delete the transfer'))}
+        onRemove={(id) => actions.removeTransfer(id).then(() => notify(t('Transfer deleted'))).catch(fail(t('Couldn’t delete the transfer')))}
       />
 
       {whoPaid && <WhoPaidSheet month={month} entries={sharedEntries} accounts={accounts} onClose={() => setWhoPaid(false)} />}
       {removing && (
         <ConfirmDialog
-          message={`Remove ${removing.name}’s account? Their pay leaves ${monthName}’s income; earlier months keep it. Entries paid from it stay, as shared.`}
-          confirmLabel="Remove"
+          message={t('Remove {name}’s account? Their pay leaves {month}’s income; earlier months keep it. Entries paid from it stay, as shared.', { name: removing.name, month: monthName })}
+          confirmLabel={t('Remove')}
           onConfirm={() => { remove(removing); setRemoving(null); }}
           onCancel={() => setRemoving(null)}
         />
@@ -161,7 +164,9 @@ const rowBox = (selected: boolean) =>
 
 /** ", 5.000 moved in" / ", 2.000 moved out", for an account's subtitle. */
 const moved = (row: AccountBalance) =>
-  row.moved === 0 ? '' : `, ${formatNumber(Math.abs(row.moved))} moved ${row.moved > 0 ? 'in' : 'out'}`;
+  row.moved === 0 ? '' : `, ${row.moved > 0
+    ? t('{amount} moved in', { amount: formatNumber(row.moved) })
+    : t('{amount} moved out', { amount: formatNumber(-row.moved) })}`;
 
 function BalanceRow({ row, household = false, selected, onSelect, isMine = false, onEdit, editLabel, onClaim }: {
   row: AccountBalance;
@@ -177,10 +182,10 @@ function BalanceRow({ row, household = false, selected, onSelect, isMine = false
   onClaim?: () => void;
 }) {
   const sub = household
-    ? `Every account together, ${row.entries} ${row.entries === 1 ? 'entry' : 'entries'}`
+    ? tn(row.entries, 'Every account together, {n} entry', 'Every account together, {n} entries')
     : row.account
-      ? `${row.entries} ${row.entries === 1 ? 'entry' : 'entries'}${isMine ? ', yours' : ''}${moved(row)}`
-      : 'Extras and entries not paid from one account';
+      ? `${tn(row.entries, '{n} entry', '{n} entries')}${isMine ? `, ${t('yours')}` : ''}${moved(row)}`
+      : t('Extras and entries not paid from one account');
   return (
     <div className={`relative flex items-center gap-3 px-4 py-3.5 ${COLUMNS}`}>
       <span className="flex min-w-0 flex-1 items-center gap-3">
@@ -192,19 +197,19 @@ function BalanceRow({ row, household = false, selected, onSelect, isMine = false
         <span className="min-w-0">
           <span className="flex items-center gap-2">
             <button
-              type="button" onClick={onSelect} aria-pressed={selected} title={`Show ${row.name} in the chart`}
+              type="button" onClick={onSelect} aria-pressed={selected} title={t('Show {name} in the chart', { name: row.name })}
               className={`truncate text-left font-medium text-fg after:absolute after:inset-0 after:rounded-card ${household ? 'font-semibold' : ''}`}
             >
               {row.name}
             </button>
             {onClaim && (
               <button type="button" onClick={onClaim} className="relative z-10 shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent hover:bg-accent/25">
-                This is me
+                {t('This is me')}
               </button>
             )}
           </span>
           <span className="block truncate text-xs text-fg-muted">
-            <span className="money sm:hidden">In {formatNumber(row.income)}, out {formatNumber(row.spent + row.saved)}</span>
+            <span className="money sm:hidden">{t('In {in}, out {out}', { in: formatNumber(row.income), out: formatNumber(row.spent + row.saved) })}</span>
             <span className="money hidden sm:inline">{sub}</span>
           </span>
         </span>
@@ -213,7 +218,7 @@ function BalanceRow({ row, household = false, selected, onSelect, isMine = false
       <span className="fig hidden text-right text-sm text-fg sm:block">−{formatNumber(row.spent)}</span>
       <span className="fig hidden text-right text-sm text-fg-muted sm:block">{row.saved ? `−${formatNumber(row.saved)}` : '—'}</span>
       <span className={`fig shrink-0 text-right text-lg font-semibold ${row.left < 0 ? 'text-danger' : 'text-fg'}`}>{row.left < 0 ? '−' : ''}{formatNumber(Math.abs(row.left))}</span>
-      {onEdit ? <IconButton icon="pencil" label={editLabel ?? `Edit ${row.name}`} onClick={onEdit} className="relative z-10 size-9" /> : <span aria-hidden className="size-9 shrink-0" />}
+      {onEdit ? <IconButton icon="pencil" label={editLabel ?? t('Edit {name}', { name: row.name })} onClick={onEdit} className="relative z-10 size-9" /> : <span aria-hidden className="size-9 shrink-0" />}
     </div>
   );
 }

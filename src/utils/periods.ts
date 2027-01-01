@@ -1,14 +1,16 @@
 // Totals over a week, a month or a year, bar by bar, with the period before for
 // comparison. Used by the category details panel.
 import { sumAmounts, totalsBy } from './aggregate';
+import { dateLocale, tx } from '@/i18n/t';
 import { addDays, daysInMonth, formatMonthLabel, formatMonthShort, formatShortDate, prevMonth } from './format';
 
 export type Period = 'week' | 'month' | 'year';
 
+/** Labels in English, shown through t() (Segmented does). */
 export const PERIODS: { value: Period; label: string }[] = [
-  { value: 'week', label: 'Week' },
-  { value: 'month', label: 'Month' },
-  { value: 'year', label: 'Year' },
+  { value: 'week', label: tx('Week') },
+  { value: 'month', label: tx('Month') },
+  { value: 'year', label: tx('Year') },
 ];
 
 const YEAR_MONTHS = 12;
@@ -29,7 +31,7 @@ export interface PeriodSummary {
   total: number;
   /** The same stretch just before; null when those months aren't loaded. */
   previous: number | null;
-  previousLabel: string; // "last month", "the week before"
+  previousLabel: string; // "last month", "the week before"; English, shown through t()
 }
 
 type Dated = { amount: number; date: string };
@@ -60,7 +62,7 @@ export function summarisePeriod(items: readonly Dated[], period: Period, month: 
     const bars = Array.from({ length: WEEK_DAYS }, (_, i) => {
       const date = addDays(from, i);
       const [y, m, d] = date.split('-').map(Number);
-      return dayBar(date, new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short' }));
+      return dayBar(date, new Date(y, m - 1, d).toLocaleDateString(dateLocale(), { weekday: 'short' }));
     });
     const before = addDays(from, -WEEK_DAYS);
     return {
@@ -68,7 +70,7 @@ export function summarisePeriod(items: readonly Dated[], period: Period, month: 
       label: `${formatShortDate(from)} – ${formatShortDate(to)}`,
       total: sumBetween(items, from, to),
       previous: has(monthOf(before)) ? sumBetween(items, before, addDays(from, -1)) : null,
-      previousLabel: 'the week before',
+      previousLabel: tx('the week before'),
     };
   }
 
@@ -86,7 +88,7 @@ export function summarisePeriod(items: readonly Dated[], period: Period, month: 
       label: formatMonthLabel(month),
       total: sumBetween(items, from, to),
       previous: has(prev) ? sumBetween(items, `${prev}-01`, prevTo) : null,
-      previousLabel: running ? 'this point last month' : 'last month',
+      previousLabel: running ? tx('this point last month') : tx('last month'),
     };
   }
 
@@ -103,6 +105,6 @@ export function summarisePeriod(items: readonly Dated[], period: Period, month: 
     bars: months.map((m) => ({ key: m, label: formatMonthShort(m), value: byMonth.get(m) ?? 0, isCurrent: m === currentMonth })),
     total: sumAmounts(items.filter((e) => months.includes(monthOf(e.date)))),
     previous: yearBefore.every(has) ? sumAmounts(items.filter((e) => yearBefore.includes(monthOf(e.date)))) : null,
-    previousLabel: 'the year before',
+    previousLabel: tx('the year before'),
   };
 }

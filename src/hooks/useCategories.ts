@@ -72,7 +72,7 @@ export function useCategories() {
       await deleteDoc(categoryDoc(id));
       return;
     }
-    const other = categories.find((c) => c.name === FALLBACK_CATEGORY);
+    const other = categories.find((c) => (c.storedName ?? c.name) === FALLBACK_CATEGORY);
     if (other?.id && other.id !== id) {
       const expensesRef = householdCol('expenses');
       const edgesRef = householdCol('kgEdges');

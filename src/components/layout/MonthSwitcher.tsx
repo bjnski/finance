@@ -4,6 +4,7 @@ import { Icon } from '@/components/ui/Icon';
 import { useDismiss } from '@/hooks/useDismiss';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { MonthPicker } from './MonthPicker';
+import { t } from '@/i18n/t';
 
 // The month being looked at, with steps either side. The label opens a
 // picker for jumping to any month.
@@ -19,12 +20,12 @@ export function MonthSwitcher({ month, onChange }: { month: string; onChange: (m
   return (
     <div ref={box} className="relative">
       <div className="inline-flex h-8 items-center gap-0.5 rounded-full border border-line bg-surface p-0.5">
-        <button type="button" onClick={() => onChange(prevMonth(month))} aria-label="Previous month" className={step}>
+        <button type="button" onClick={() => onChange(prevMonth(month))} aria-label={t('Previous month')} className={step}>
           <Icon name="chevronLeft" className="size-3.5" />
         </button>
         <button
           type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog"
-          aria-label={`${formatMonthLabel(month)}, pick a month`}
+          aria-label={t('{month}, pick a month', { month: formatMonthLabel(month) })}
           className="inline-flex h-7 items-center justify-center gap-1 rounded-full px-2 text-caption font-semibold text-fg transition-colors hover:bg-line-strong lg:min-w-28 lg:px-2.5"
         >
           {/* Short on phones, where it shares the top row with the screen's name. */}
@@ -32,7 +33,7 @@ export function MonthSwitcher({ month, onChange }: { month: string; onChange: (m
           <span className="hidden whitespace-nowrap lg:inline">{formatMonthLabel(month)}</span>
           <Icon name="chevronDown" className={`size-3.5 text-fg-muted transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
-        <button type="button" onClick={() => onChange(nextMonth(month))} aria-label="Next month" className={step}>
+        <button type="button" onClick={() => onChange(nextMonth(month))} aria-label={t('Next month')} className={step}>
           <Icon name="chevronRight" className="size-3.5" />
         </button>
       </div>

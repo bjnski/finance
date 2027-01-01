@@ -61,6 +61,8 @@ export interface Category {
   // A look picked by hand; either one absent means it comes from the name.
   icon?: string; // an icon name from the app's icon set
   colorSlot?: number; // a category colour slot, 0-based (theme.css --color-cat-N is slot N-1)
+  /** Not saved: the name as saved, when `name` is a given name shown in the app's language. */
+  storedName?: string;
 }
 
 /** What was paid in another currency, and the denars per unit it was counted at. */

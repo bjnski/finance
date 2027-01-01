@@ -4,6 +4,7 @@ import { runningFlow } from '@/utils/cashflow';
 import { formatMKD, formatNumber, formatShortDate, todayISO } from '@/utils/format';
 import { useGlow } from '@/components/charts/useGlow';
 import { chart, color, tint } from '@/theme';
+import { t } from '@/i18n/t';
 
 export type FlowChartMode = 'bars' | 'line';
 
@@ -21,9 +22,9 @@ function DayTooltip({ active, payload, running }: { active?: boolean; payload?: 
   if (!d) return null;
   return (
     <div style={chart.tooltip}>
-      <p style={chart.tooltipLabel}>{running ? `Up to ${formatShortDate(d.date)}` : formatShortDate(d.date)}</p>
-      <p className="flex justify-between gap-4"><span className="text-fg-muted">Inflow</span><span className="fig font-semibold">{formatMKD(d.in)}</span></p>
-      <p className="flex justify-between gap-4"><span className="text-fg-muted">Outflow</span><span className="fig font-semibold">{formatMKD(d.out)}</span></p>
+      <p style={chart.tooltipLabel}>{running ? t('Up to {date}', { date: formatShortDate(d.date) }) : formatShortDate(d.date)}</p>
+      <p className="flex justify-between gap-4"><span className="text-fg-muted">{t('Inflow')}</span><span className="fig font-semibold">{formatMKD(d.in)}</span></p>
+      <p className="flex justify-between gap-4"><span className="text-fg-muted">{t('Outflow')}</span><span className="fig font-semibold">{formatMKD(d.out)}</span></p>
     </div>
   );
 }
@@ -65,22 +66,22 @@ export function DailyFlowChart({ days, mode }: { days: readonly DayFlow[]; mode:
             {glow.defs}
             <CartesianGrid vertical={false} {...chart.grid} />
             {yAxis}{xAxis}{tooltip}
-            <Bar dataKey="in" name="Inflow" fill={color('accent')} filter={glow.filter} radius={4} maxBarSize={8} minPointSize={2} isAnimationActive={false} />
-            <Bar dataKey="out" name="Outflow" fill={color('danger')} filter={glow.filter} radius={4} maxBarSize={8} minPointSize={2} isAnimationActive={false} />
+            <Bar dataKey="in" name={t('Inflow')} fill={color('accent')} filter={glow.filter} radius={4} maxBarSize={8} minPointSize={2} isAnimationActive={false} />
+            <Bar dataKey="out" name={t('Outflow')} fill={color('danger')} filter={glow.filter} radius={4} maxBarSize={8} minPointSize={2} isAnimationActive={false} />
           </BarChart>
         ) : (
           <LineChart data={data} margin={margin}>
             {glow.defs}
             <CartesianGrid vertical={false} {...chart.grid} />
             {yAxis}{xAxis}{tooltip}
-            <Line type="monotone" dataKey="in" name="Inflow" stroke={color('accent')} strokeWidth={2.5} dot={false} filter={glow.filter} isAnimationActive={false} />
-            <Line type="monotone" dataKey="out" name="Outflow" stroke={color('danger')} strokeWidth={2.5} dot={false} filter={glow.filter} isAnimationActive={false} />
+            <Line type="monotone" dataKey="in" name={t('Inflow')} stroke={color('accent')} strokeWidth={2.5} dot={false} filter={glow.filter} isAnimationActive={false} />
+            <Line type="monotone" dataKey="out" name={t('Outflow')} stroke={color('danger')} strokeWidth={2.5} dot={false} filter={glow.filter} isAnimationActive={false} />
           </LineChart>
         )}
       </ResponsiveContainer>
       <div className="mt-2 flex justify-center gap-5 text-sm text-fg-muted">
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-full bg-accent" />Inflow</span>
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-full bg-danger" />Outflow</span>
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-full bg-accent" />{t('Inflow')}</span>
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-full bg-danger" />{t('Outflow')}</span>
       </div>
     </div>
   );

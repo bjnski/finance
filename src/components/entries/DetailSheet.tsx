@@ -4,6 +4,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { IconButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { useDismiss } from '@/hooks/useDismiss';
+import { t } from '@/i18n/t';
 
 // The side sheet one transaction opens in, whatever it is: a menu with
 // Delete (asked about first), the transaction's icon, name and date over its
@@ -28,17 +29,17 @@ export function DetailSheet({ accent, icon, heading, subheading, deleteLabel, co
   return (
     <>
       <Modal
-        title="Transaction detail" onClose={onClose} placement="side" maxWidth={SIDE_PANEL_WIDTH} accent={accent}
+        title={t('Transaction detail')} onClose={onClose} placement="side" maxWidth={SIDE_PANEL_WIDTH} accent={accent}
         actions={onDelete && (
           <div ref={menu} className="relative">
-            <IconButton icon="more" label="More actions" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} className="size-9 text-fg [&_svg]:size-6 [&_svg]:stroke-[3]" />
+            <IconButton icon="more" label={t('More actions')} onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} className="size-9 text-fg [&_svg]:size-6 [&_svg]:stroke-[3]" />
             {menuOpen && (
               <div role="menu" className="absolute top-full right-0 z-10 mt-1 w-48 rounded-control border border-line-strong bg-raised p-1 shadow-pop">
                 <button
                   type="button" role="menuitem" onClick={() => { setMenuOpen(false); setConfirming(true); }}
                   className="flex w-full items-center gap-2 rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-line-strong"
                 >
-                  <Icon name="trash" className="size-4" /> {deleteLabel ?? 'Delete'}
+                  <Icon name="trash" className="size-4" /> {deleteLabel ?? t('Delete')}
                 </button>
               </div>
             )}
@@ -57,7 +58,7 @@ export function DetailSheet({ accent, icon, heading, subheading, deleteLabel, co
 
       {confirming && onDelete && (
         <ConfirmDialog
-          message={confirmMessage ?? 'Delete this? It can’t be undone.'} confirmLabel="Delete"
+          message={confirmMessage ?? t('Delete this? It can’t be undone.')} confirmLabel={t('Delete')}
           onConfirm={() => { setConfirming(false); onDelete(); }} onCancel={() => setConfirming(false)}
         />
       )}

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { daysInMonth, decimalText, defaultDateForMonth, formatDotDate, formatMKD, todayISO, monthDateBounds, nextMonth, parseDecimal, parseDenars, prevMonth, recentMonths } from './format';
+import { setLanguage } from '@/i18n/t';
+import { daysInMonth, decimalText, defaultDateForMonth, formatDayHeading, formatMonthLabel, formatMonthShort, formatShortDate, ordinal, formatDotDate, formatMKD, todayISO, monthDateBounds, nextMonth, parseDecimal, parseDenars, prevMonth, recentMonths } from './format';
 
 afterEach(() => { vi.useRealTimers(); });
 
@@ -79,5 +80,25 @@ describe('decimalText', () => {
   });
   it('reads back as the same number', () => {
     expect(parseDecimal(decimalText(1234.56))).toBe(1234.56);
+  });
+});
+
+describe('in Macedonian', () => {
+  afterEach(() => setLanguage('en'));
+  it('writes months and days in Macedonian', () => {
+    setLanguage('mk');
+    expect(formatMonthLabel('2026-12')).toBe('Декември 2026');
+    expect(formatMonthShort('2026-05', true)).toBe('мај 26');
+    expect(formatMonthShort('2026-08')).toBe('авг'); // not cut like a year's "г."
+    expect(formatDayHeading('2026-12-30', '2026-12-30')).toBe('Денес');
+    expect(formatShortDate('2026-12-03')).toBe('3 дек.');
+  });
+  it('writes ordinals in Macedonian', () => {
+    setLanguage('mk');
+    expect([1, 2, 3, 7, 8, 11, 12, 21, 22, 27].map(ordinal)).toEqual(['1-ви', '2-ри', '3-ти', '7-ми', '8-ми', '11-ти', '12-ти', '21-ви', '22-ри', '27-ми']);
+  });
+  it('stays English by default', () => {
+    expect(formatMonthLabel('2026-12')).toBe('December 2026');
+    expect(ordinal(22)).toBe('22nd');
   });
 });

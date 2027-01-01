@@ -2,6 +2,7 @@ import { useRef, type KeyboardEvent } from 'react';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { formatMKD } from '@/utils/format';
 import type { Autofill } from '@/utils/autofill';
+import { t, tn } from '@/i18n/t';
 
 // Past entries matching the memo being typed, under the memo field. Picking
 // one fills in the form. Arrow keys move between them; Escape goes back to
@@ -24,7 +25,7 @@ export function AutofillList({ fills, categoryName, onPick, onLeave }: {
   }
 
   return (
-    <ul ref={list} aria-label="Fill in from a past entry" className="mb-3 overflow-hidden rounded-control border border-line bg-surface">
+    <ul ref={list} aria-label={t('Fill in from a past entry')} className="mb-3 overflow-hidden rounded-control border border-line bg-surface">
       {fills.map((fill, i) => {
         const category = categoryName(fill.categoryId);
         return (
@@ -39,7 +40,7 @@ export function AutofillList({ fills, categoryName, onPick, onLeave }: {
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-fg">{fill.description}</span>
                 <span className="block truncate text-xs text-fg-muted">
-                  {[category, fill.uses > 1 ? `${fill.uses} times` : null].filter(Boolean).join(' · ')}
+                  {[category, fill.uses > 1 ? tn(fill.uses, '{n} time', '{n} times') : null].filter(Boolean).join(' · ')}
                 </span>
               </span>
               {fill.amount !== undefined && <span className="money shrink-0 text-sm text-fg-muted">{formatMKD(fill.amount)}</span>}

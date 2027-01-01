@@ -1,3 +1,4 @@
+import { tx } from '@/i18n/t';
 import { toLatin } from './merchant';
 import type { EntryKind } from './spending';
 
@@ -6,28 +7,29 @@ export type ActivityKind = EntryKind | 'income' | 'transfer';
 
 export type SortOrder = 'newest' | 'oldest' | 'largest';
 
+// Labels are English, shown through t().
 export const SORT_ORDERS: { value: SortOrder; label: string }[] = [
-  { value: 'newest', label: 'Newest' },
-  { value: 'oldest', label: 'Oldest' },
-  { value: 'largest', label: 'Largest' },
+  { value: 'newest', label: tx('Newest') },
+  { value: 'oldest', label: tx('Oldest') },
+  { value: 'largest', label: tx('Largest') },
 ];
 
 /** Which way the money went: out (spending, savings, investments), in, or between accounts; '' for all. */
 export type Flow = '' | 'out' | 'in' | 'transfer';
 
 export const FLOWS: { value: Flow; label: string }[] = [
-  { value: '', label: 'All' },
-  { value: 'out', label: 'Spending' },
-  { value: 'in', label: 'Income' },
-  { value: 'transfer', label: 'Transfers' },
+  { value: '', label: tx('All') },
+  { value: 'out', label: tx('Spending') },
+  { value: 'in', label: tx('Income') },
+  { value: 'transfer', label: tx('Transfers') },
 ];
 
 /** Kinds of money out, to narrow Spending further. */
 export const OUT_KINDS: { value: EntryKind | ''; label: string }[] = [
-  { value: '', label: 'All money out' },
-  { value: 'spending', label: 'Spending' },
-  { value: 'saved', label: 'Savings' },
-  { value: 'invested', label: 'Investments' },
+  { value: '', label: tx('All money out') },
+  { value: 'spending', label: tx('Spending') },
+  { value: 'saved', label: tx('Savings') },
+  { value: 'invested', label: tx('Investments') },
 ];
 
 export interface TransactionFilter {

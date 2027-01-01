@@ -6,6 +6,7 @@ import type { SignedInUser } from './signedInUser';
 import { NavRow } from './NavRow';
 import { SidebarAccounts } from './SidebarAccounts';
 import { SidebarSection } from './SidebarSection';
+import { t } from '@/i18n/t';
 
 // The desktop sidebar: screens, the accounts, then tools, then the signed-in
 // person, whose name opens the settings.
@@ -20,7 +21,7 @@ export function Sidebar({ view, month, onNavigate, user, onSignOut, amountsHidde
 }) {
   const row = (s: ScreenItem) => (
     <NavRow
-      key={s.view} icon={s.icon} label={s.label}
+      key={s.view} icon={s.icon} label={t(s.label)}
       active={isActive(s)} onClick={() => onNavigate(s.view)}
     />
   );
@@ -34,15 +35,15 @@ export function Sidebar({ view, month, onNavigate, user, onSignOut, amountsHidde
         <span className="truncate text-lead font-semibold tracking-[-0.01em]">{householdName}</span>
       </div>
 
-      <nav aria-label="Screens" className="space-y-0.5">{MAIN.map(row)}</nav>
+      <nav aria-label={t('Screens')} className="space-y-0.5">{MAIN.map(row)}</nav>
 
       <SidebarAccounts month={month} onOpen={() => onNavigate('accounts')} />
 
       <SidebarSection
-        title="Tools"
-        whenClosed={openTool && <nav aria-label="Tools" className="space-y-0.5">{row(openTool)}</nav>}
+        title={t('Tools')}
+        whenClosed={openTool && <nav aria-label={t('Tools')} className="space-y-0.5">{row(openTool)}</nav>}
       >
-        <nav aria-label="Tools" className="space-y-0.5">{TOOLS.map(row)}</nav>
+        <nav aria-label={t('Tools')} className="space-y-0.5">{TOOLS.map(row)}</nav>
       </SidebarSection>
 
       <div className="mt-auto border-t border-line pt-3">

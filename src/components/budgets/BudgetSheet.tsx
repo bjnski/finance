@@ -14,11 +14,12 @@ import { EntryDetails } from '@/components/entries/EntryDetails';
 import { RemainingCircle } from './RemainingCircle';
 import { BudgetProgress } from './BudgetProgress';
 import { LimitEditor } from './LimitEditor';
+import { t, tn, tx } from '@/i18n/t';
 
 type Look = 'ball' | 'chart';
 const LOOKS: { value: Look; icon: IconName; label: string }[] = [
-  { value: 'ball', icon: 'droplet', label: 'What’s left, as a glass' },
-  { value: 'chart', icon: 'trendingUp', label: 'Spending through the month' },
+  { value: 'ball', icon: 'droplet', label: tx('What’s left, as a glass') },
+  { value: 'chart', icon: 'trendingUp', label: tx('Spending through the month') },
 ];
 
 /** Which budget the sheet shows: the whole month's, or one category's limit. */
@@ -43,7 +44,7 @@ export function BudgetSheet({ target, month, budget, onClose, onEditBudget }: {
   if (target.kind === 'all') {
     return (
       <Sheet
-        title="All expenses" showCategory month={month} spending={all} limit={spendable} limitLabel="Budget" onEditLimit={onEditBudget} onClose={onClose}
+        title={t('All expenses')} showCategory month={month} spending={all} limit={spendable} limitLabel={t('Budget')} onEditLimit={onEditBudget} onClose={onClose}
         leading={<span aria-hidden className="inline-flex size-8 items-center justify-center rounded-full bg-accent/15 text-accent"><Icon name="categories" className="size-4" /></span>}
       />
     );
@@ -55,7 +56,7 @@ export function BudgetSheet({ target, month, budget, onClose, onEditBudget }: {
     <>
       <Sheet
         title={name} month={month} spending={all.filter((e) => e.categoryId === target.categoryId)}
-        limit={limitFor(target.categoryId, month) ?? 0} limitLabel="Limit" onEditLimit={() => setEditingLimit(true)} onClose={onClose}
+        limit={limitFor(target.categoryId, month) ?? 0} limitLabel={t('Limit')} onEditLimit={() => setEditingLimit(true)} onClose={onClose}
         leading={<CategoryIcon name={name} size="sm" />} accent={categoryStyle(name).color}
       />
       {editingLimit && category && (
@@ -86,7 +87,7 @@ function Sheet({ title, leading, month, spending, limit, limitLabel, onEditLimit
   const progress = monthProgress(month);
   const allowance = dailyAllowance(remaining, progress);
   const daysLeft = progress.isCurrent ? progress.days - progress.day + 1 : progress.isFuture ? progress.days : 0;
-  const when = progress.isCurrent ? `This month, ${daysLeft} day${daysLeft === 1 ? '' : 's'} left` : formatMonthLabel(month);
+  const when = progress.isCurrent ? tn(daysLeft, 'This month, {n} day left', 'This month, {n} days left') : formatMonthLabel(month);
 
   return (
     <>
@@ -94,10 +95,10 @@ function Sheet({ title, leading, month, spending, limit, limitLabel, onEditLimit
         <div className="space-y-4 px-5 pb-6 sm:px-6">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-fg-muted">{when}</p>
-            <div role="radiogroup" aria-label="Show" className="flex rounded-full bg-raised p-1">
+            <div role="radiogroup" aria-label={t('Show')} className="flex rounded-full bg-raised p-1">
               {LOOKS.map((l) => (
                 <button
-                  key={l.value} type="button" role="radio" aria-checked={look === l.value} aria-label={l.label} title={l.label}
+                  key={l.value} type="button" role="radio" aria-checked={look === l.value} aria-label={t(l.label)} title={t(l.label)}
                   onClick={() => setLook(l.value)}
                   className={`inline-flex size-9 items-center justify-center rounded-full transition-colors ${look === l.value ? 'bg-line-strong text-fg' : 'text-fg-muted hover:text-fg'}`}
                 >
@@ -120,27 +121,27 @@ function Sheet({ title, leading, month, spending, limit, limitLabel, onEditLimit
           </div>
 
           <dl className="divide-y divide-line rounded-card bg-raised/50 px-5">
-            <Row label="Spent" value={formatMKD(spent)} />
+            <Row label={t('Spent')} value={formatMKD(spent)} />
             <Row label={limitLabel} value={(
               <button type="button" onClick={onEditLimit} className="money inline-flex items-center gap-1.5 text-accent hover:underline">
                 <Icon name="pencil" className="size-4" />{formatMKD(limit)}
               </button>
             )} />
             <Row
-              label={<span className="money">{remaining < 0 ? `Over ${formatMKD(limit)} by` : `Left out of ${formatMKD(limit)}`}</span>}
+              label={<span className="money">{remaining < 0 ? t('Over {amount} by', { amount: formatMKD(limit) }) : t('Left out of {amount}', { amount: formatMKD(limit) })}</span>}
               value={<span className={remaining < 0 ? 'text-danger' : ''}>{formatMKD(Math.abs(remaining))}</span>}
             />
           </dl>
           {allowance && (
             <p className="money -mt-3 px-1 text-sm text-fg-muted">
-              {allowance.daysLeft} day{allowance.daysLeft === 1 ? '' : 's'} left, {formatMKD(allowance.perDay)} a day
+              {tn(allowance.daysLeft, '{n} day left, {amount} a day', '{n} days left, {amount} a day', { amount: formatMKD(allowance.perDay) })}
             </p>
           )}
 
           <section>
-            <h3 className="section-title mb-3">Transactions</h3>
+            <h3 className="section-title mb-3">{t('Transactions')}</h3>
             {spending.length === 0
-              ? <p className="rounded-card bg-raised/50 px-4 py-8 text-center text-sm text-fg-muted">Nothing spent in {formatMonthLabel(month)} yet.</p>
+              ? <p className="rounded-card bg-raised/50 px-4 py-8 text-center text-sm text-fg-muted">{t('Nothing spent in {month} yet.', { month: formatMonthLabel(month) })}</p>
               : <EntriesByDay entries={spending} showCategory={showCategory} onOpen={setOpen} />}
           </section>
         </div>

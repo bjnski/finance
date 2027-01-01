@@ -7,6 +7,7 @@ import { useAppearance } from '@/theme/useAppearance';
 import { withDark } from '@/theme/appearance';
 import { AmountsToggle } from './AmountsToggle';
 import { useDisplayName, type SignedInUser } from './signedInUser';
+import { t } from '@/i18n/t';
 
 // The signed-in person at the foot of the sidebar. Their name opens a menu of
 // the settings (household, appearance, backup), a dark-mode switch and
@@ -70,15 +71,15 @@ export function UserMenu({ user, view, onNavigate, onSignOut, amountsHidden, onT
     <div ref={wrap} className="relative">
       {open && createPortal(
         <div
-          ref={menu} role="menu" aria-label="Profile and settings" onKeyDown={moveFocus} style={place}
+          ref={menu} role="menu" aria-label={t('Profile and settings')} onKeyDown={moveFocus} style={place}
           className="fixed z-50 w-64 rounded-card border border-line-strong bg-surface p-1.5 shadow-pop"
         >
           {SETTINGS.map((s) => (
-            <MenuItem key={s.view} icon={s.icon} label={s.label} active={view === s.view} onClick={() => go(s.view)} />
+            <MenuItem key={s.view} icon={s.icon} label={t(s.label)} active={view === s.view} onClick={() => go(s.view)} />
           ))}
           <DarkModeSwitch menuItem />
           <div className="my-1 border-t border-line" />
-          <MenuItem icon="signOut" label="Sign out" danger onClick={() => { setOpen(false); onSignOut(); }} />
+          <MenuItem icon="signOut" label={t('Sign out')} danger onClick={() => { setOpen(false); onSignOut(); }} />
         </div>,
         document.body,
       )}
@@ -127,7 +128,7 @@ export function DarkModeSwitch({ menuItem = false, size = 'md' }: { menuItem?: b
         size === 'lg' ? 'h-12 px-3 text-body' : 'h-9 text-sm'}`}
     >
       <span aria-hidden className="size-4.5 shrink-0" />
-      <span className="flex-1">Dark mode</span>
+      <span className="flex-1">{t('Dark mode')}</span>
       <Icon name="sun" className={`size-4 ${dark ? 'text-fg-muted' : 'text-highlight'}`} />
       <span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${dark ? 'bg-accent' : 'bg-line-strong'}`}>
         <span className={`absolute top-0.5 left-0 size-4 rounded-full bg-on-accent shadow-pop transition-transform ${dark ? 'translate-x-[1.125rem]' : 'translate-x-0.5'}`} />

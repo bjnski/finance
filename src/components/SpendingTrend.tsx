@@ -8,6 +8,7 @@ import { chart, color } from '@/theme';
 import { Panel } from './ui/Panel';
 import { Spinner } from './ui/Spinner';
 import { Stat } from './ui/Stat';
+import { t, tn } from '@/i18n/t';
 
 const MONTHS_BACK = 6;
 
@@ -49,11 +50,11 @@ export function SpendingTrend({ month }: { month: string }) {
   const live = data.find((d) => d.inProgress);
 
   return (
-    <Panel title="Spending trend" aside={`Last ${MONTHS_BACK} months`}>
+    <Panel title={t('Spending trend')} aside={t('Last {n} months', { n: MONTHS_BACK })}>
       {expensesLoading && !hasData ? (
         <Spinner />
       ) : !hasData ? (
-        <p className="text-sm text-fg-muted py-8 text-center">No spending recorded in this period yet.</p>
+        <p className="text-sm text-fg-muted py-8 text-center">{t('No spending recorded in this period yet.')}</p>
       ) : (
         <>
           <ResponsiveContainer width="100%" height={180}>
@@ -66,8 +67,8 @@ export function SpendingTrend({ month }: { month: string }) {
                 contentStyle={chart.tooltip} labelStyle={chart.tooltipLabel} itemStyle={chart.tooltipItem}
                 formatter={(value: number, name: string, item: { payload?: TrendPoint }) =>
                   name === 'rest'
-                    ? [formatMKD((item.payload?.value ?? 0) + value), 'On pace for']
-                    : [formatMKD(value), item.payload?.inProgress ? 'Spent so far' : 'Spent']}
+                    ? [formatMKD((item.payload?.value ?? 0) + value), t('On pace for')]
+                    : [formatMKD(value), item.payload?.inProgress ? t('Spent so far') : t('Spent')]}
                 labelFormatter={(_label, payload) => (payload?.[0] ? formatMonthLabel(payload[0].payload.month) : '')}
               />
               <Bar dataKey="value" isAnimationActive={false} stackId="m" barSize={28} radius={[6, 6, 0, 0]}>
@@ -83,14 +84,14 @@ export function SpendingTrend({ month }: { month: string }) {
           {live && !!live.rest && (
             <p className="money mt-2 text-xs text-fg-muted flex items-center gap-1.5">
               <span className="inline-block w-3 h-2.5 rounded-xs border border-dashed border-fg-muted" />
-              {formatMonthLabel(live.month).split(' ')[0]} is in progress, on pace for {formatMKD(live.value + (live.rest ?? 0))}
+              {t('{month} is in progress, on pace for {amount}', { month: formatMonthLabel(live.month).split(' ')[0], amount: formatMKD(live.value + (live.rest ?? 0)) })}
             </p>
           )}
 
           <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4">
-            <Stat label="Monthly average" value={complete.length ? formatMKD(avg) : '—'}
-              sub={complete.length ? `over ${complete.length} complete month${complete.length === 1 ? '' : 's'}` : 'no complete month yet'} />
-            <Stat label="Highest month" value={peak ? formatMKD(peak.value) : '—'} sub={peak ? formatMonthLabel(peak.month) : ''} />
+            <Stat label={t('Monthly average')} value={complete.length ? formatMKD(avg) : '—'}
+              sub={complete.length ? tn(complete.length, 'over {n} complete month', 'over {n} complete months') : t('no complete month yet')} />
+            <Stat label={t('Highest month')} value={peak ? formatMKD(peak.value) : '—'} sub={peak ? formatMonthLabel(peak.month) : ''} />
           </div>
         </>
       )}

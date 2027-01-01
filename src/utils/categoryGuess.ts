@@ -1,6 +1,7 @@
 import type { Expense } from '@/db/types';
 import type { GraphIndex } from './graph';
 import { merchantKey, significantWords } from './merchant';
+import { t } from '@/i18n/t';
 
 // Suggests a category from how the household filed its own entries.
 //
@@ -106,9 +107,9 @@ export function learnCategories(expenses: readonly Expense[], graph: GraphIndex)
     ((seen.get(`${cat}|${f}|${v}`) ?? 0) + 1) / ((counted.get(`${cat}|${f}`) ?? 0) + FEATURE_VALUES[f]);
 
   function reasonFor(f: Feature, v: string): string {
-    if (f === 'who') return `usual for ${names.get(v) ?? 'whoever is entering'}`;
-    if (f === 'amount') return v === 'small' ? 'small amount' : v === 'large' ? 'larger amount' : 'usual amount';
-    return v === 'work' ? 'weekday working hours' : 'outside working hours';
+    if (f === 'who') return t('usual for {name}', { name: names.get(v) ?? t('whoever is entering') });
+    if (f === 'amount') return v === 'small' ? t('small amount') : v === 'large' ? t('larger amount') : t('usual amount');
+    return v === 'work' ? t('weekday working hours') : t('outside working hours');
   }
 
   function suggest(text: string, ctx: GuessContext = {}, isKnownCategory: (id: string) => boolean = () => true): Suggestion {

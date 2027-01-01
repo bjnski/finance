@@ -11,6 +11,7 @@ import type { BudgetTarget } from '@/components/budgets/BudgetSheet';
 import { useCategoryStyle } from '@/theme/useCategoryStyle';
 import { Icon } from '@/components/ui/Icon';
 import { useScrollPages } from '@/hooks/useScrollPages';
+import { t } from '@/i18n/t';
 
 /** Green on pace, amber ahead of it, red over the limit. */
 function tone(spent: number, limit: number, pace: number): ColorToken {
@@ -47,19 +48,19 @@ export function BudgetRings({ month, budget, spending, onOpen, onOpenBudgets }: 
   return (
     <div>
       <ul
-        ref={row} aria-label="Budgets"
+        ref={row} aria-label={t('Budgets')}
         data-more-before={scroll.before || undefined} data-more-after={scroll.after || undefined}
         className="-mx-4 -mt-2 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pt-4 pb-1 scrollbar-none fade-edges"
       >
         <Ring
-          label="All expenses" note={`${formatNumber(Math.max(0, spendable - spent))} left`}
+          label={t('All expenses')} note={t('{amount} left', { amount: formatNumber(Math.max(0, spendable - spent)) })}
           used={spendable > 0 ? spent / spendable : 0} tone={tone(spent, spendable, pace)} onClick={() => onOpen({ kind: 'all' })}
         >
           {top.length > 0 ? <TopIcons names={top} /> : <span className="fig text-sm font-semibold text-fg-muted">0%</span>}
         </Ring>
         {limited.map((c) => (
           <Ring
-            key={c.id} label={categoryName(c.id)} note={c.spent > c.limit ? `${formatNumber(c.spent - c.limit)} over` : `${formatNumber(c.limit - c.spent)} left`}
+            key={c.id} label={categoryName(c.id)} note={c.spent > c.limit ? t('{amount} over', { amount: formatNumber(c.spent - c.limit) }) : t('{amount} left', { amount: formatNumber(c.limit - c.spent) })}
             used={c.spent / c.limit} tone={tone(c.spent, c.limit, pace)} onClick={() => onOpen({ kind: 'category', categoryId: c.id })}
           >
             <CategoryGlyph name={categoryName(c.id)} className="size-7" />
@@ -68,7 +69,7 @@ export function BudgetRings({ month, budget, spending, onOpen, onOpenBudgets }: 
         <li className="snap-start">
           <button type="button" onClick={onOpenBudgets} className="flex w-20 flex-col items-center gap-1.5 text-center">
             <span className="inline-flex size-20 items-center justify-center rounded-full bg-raised text-fg"><Icon name="plus" className="size-7" /></span>
-            <span className="text-xs text-fg-muted">Set a limit</span>
+            <span className="text-xs text-fg-muted">{t('Set a limit')}</span>
           </button>
         </li>
       </ul>
@@ -83,7 +84,7 @@ function PageDots({ pages, page, onPick }: { pages: number; page: number; onPick
     <div className="mt-2 flex justify-center gap-1.5">
       {Array.from({ length: pages }, (_, i) => (
         <button
-          key={i} type="button" onClick={() => onPick(i)} aria-label={`Budgets, part ${i + 1} of ${pages}`} aria-current={i === page || undefined}
+          key={i} type="button" onClick={() => onPick(i)} aria-label={t('Budgets, part {part} of {pages}', { part: i + 1, pages })} aria-current={i === page || undefined}
           className="flex h-4 items-center px-0.5"
         >
           <span className={`block h-1.5 rounded-full transition-all duration-300 ${i === page ? 'w-4 bg-fg' : 'w-1.5 bg-line-strong'}`} />

@@ -1,6 +1,7 @@
 import type { Account, Expense, MemberProfile, Transfer } from '@/db/types';
 import type { EntryKind } from './spending';
 import { incomeByAccount, regularIncome, type IncomeParts } from './budget';
+import { t, tx } from '@/i18n/t';
 
 // What each account took in and paid out over a month, and what's left.
 // Money in is the account's pay and the extras that came into it; money out
@@ -42,13 +43,14 @@ function balance(key: string, account: Account | null, name: string, income: num
   return { key, account, name, income, moved, spent, saved, left: income + moved - spent - saved, entries: n };
 }
 
-export const SHARED_NAME = 'Shared';
-/** The account that is every account together. */
-export const HOUSEHOLD_NAME = 'Household';
+/** The shared pot's name, in English: show it with t(SHARED_NAME). */
+export const SHARED_NAME = tx('Shared');
+/** The account that is every account together (in English; show it with t()). */
+export const HOUSEHOLD_NAME = tx('Household');
 
 /** An account's name; money with no account (or one since removed) is the shared pot's. */
 export const accountNameOf = (accounts: readonly Pick<Account, 'id' | 'name'>[], id: string | undefined) =>
-  accounts.find((a) => a.id === id)?.name ?? SHARED_NAME;
+  accounts.find((a) => a.id === id)?.name ?? t(SHARED_NAME);
 
 /**
  * One row per account, a shared row when anything isn't tied to an account,
@@ -74,14 +76,14 @@ export function accountBalances(
   // Pay no account claims (a month set up before accounts, or a removed one's) is shared.
   const unclaimedPay = budget ? regularIncome(budget) - split.accounts.reduce((s, a) => s + a.pay, 0) : 0;
   const sharedIncome = split.household.reduce((s, x) => s + x.amount, 0) + Math.max(0, unclaimedPay);
-  const shared = balance(SHARED_KEY, null, SHARED_NAME, sharedIncome, moved.get(SHARED_KEY) ?? 0, entries.filter((e) => !e.accountId || !known.has(e.accountId)), kindOf);
+  const shared = balance(SHARED_KEY, null, t(SHARED_NAME), sharedIncome, moved.get(SHARED_KEY) ?? 0, entries.filter((e) => !e.accountId || !known.has(e.accountId)), kindOf);
   const hasShared = shared.income > 0 || shared.entries > 0 || shared.moved !== 0;
 
   const all = [...rows, ...(hasShared ? [shared] : [])];
   const total: AccountBalance = {
     key: HOUSEHOLD_KEY,
     account: null,
-    name: HOUSEHOLD_NAME,
+    name: t(HOUSEHOLD_NAME),
     income: all.reduce((s, r) => s + r.income, 0),
     moved: 0, // moving money between the household's own accounts changes no total
     spent: all.reduce((s, r) => s + r.spent, 0),

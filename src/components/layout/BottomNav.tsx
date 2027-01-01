@@ -1,5 +1,6 @@
 import { PHONE_MORE_EXTRAS, PHONE_TABS, isOnScreen, screenOf, type View } from '@/navigation';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { t } from '@/i18n/t';
 
 // The phone's floating tab bar: the main screens, and More for the rest.
 // While `hidden` it slides below the screen; reaching it with the keyboard
@@ -16,16 +17,16 @@ export function BottomNav({ view, onNavigate, onMore, hidden = false, onShow }: 
   const inMore = fromMore || !PHONE_TABS.some((v) => isOnScreen(view, v));
   return (
     <nav
-      aria-label="Screens" onFocus={onShow}
+      aria-label={t('Screens')} onFocus={onShow}
       className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex rounded-full border border-line bg-surface/90 p-1.5 shadow-pop backdrop-blur-md transition-[translate,opacity] duration-300 ease-out motion-reduce:transition-none lg:hidden ${
         hidden ? 'pointer-events-none translate-y-[calc(100%+1.5rem+env(safe-area-inset-bottom))] opacity-0' : ''
       }`}
     >
       {PHONE_TABS.map((v) => {
         const s = screenOf(v);
-        return <Tab key={v} icon={s.icon} label={s.phoneLabel ?? s.label} active={!fromMore && isOnScreen(view, v)} onClick={() => onNavigate(v)} />;
+        return <Tab key={v} icon={s.icon} label={t(s.phoneLabel ?? s.label)} active={!fromMore && isOnScreen(view, v)} onClick={() => onNavigate(v)} />;
       })}
-      <Tab icon="more" label="More" active={inMore} onClick={onMore} />
+      <Tab icon="more" label={t('More')} active={inMore} onClick={onMore} />
     </nav>
   );
 }

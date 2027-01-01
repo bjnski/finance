@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Modal, SIDE_PANEL_WIDTH } from '@/components/Modal';
 import { QuickAddForm } from '@/components/QuickAddForm';
+import { t } from '@/i18n/t';
 
 type FormProps = Parameters<typeof QuickAddForm>[0];
 
@@ -16,7 +17,7 @@ export function NewEntrySheet({ month, initialCategoryId, onAddIncome, onAddTran
 
   return (
     <>
-      <Modal title="New entry" onClose={() => (dirty ? setConfirmDiscard(true) : onClose())} placement="side" maxWidth={SIDE_PANEL_WIDTH} accent={accent}>
+      <Modal title={t('New entry')} onClose={() => (dirty ? setConfirmDiscard(true) : onClose())} placement="side" maxWidth={SIDE_PANEL_WIDTH} accent={accent}>
         <QuickAddForm
           month={month} initialCategoryId={initialCategoryId} onAddIncome={onAddIncome} onAddTransfer={onAddTransfer}
           onAccentChange={setAccent} onDirtyChange={setDirty} onRecorded={onClose}
@@ -24,8 +25,8 @@ export function NewEntrySheet({ month, initialCategoryId, onAddIncome, onAddTran
       </Modal>
       {confirmDiscard && (
         <ConfirmDialog
-          message="Discard this entry? What you’ve filled in will be lost."
-          confirmLabel="Discard" cancelLabel="Keep editing"
+          message={t('Discard this entry? What you’ve filled in will be lost.')}
+          confirmLabel={t('Discard')} cancelLabel={t('Keep editing')}
           onConfirm={onClose} onCancel={() => setConfirmDiscard(false)}
         />
       )}

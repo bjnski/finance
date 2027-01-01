@@ -3,6 +3,7 @@ import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Too
 import { useGlow } from '@/components/charts/useGlow';
 import { chart, color } from '@/theme';
 import { formatMKD, formatMonthLabel, formatNumber } from '@/utils/format';
+import { t } from '@/i18n/t';
 
 /** Day ticks a week apart, ending on the month's last day. */
 const ticksFor = (days: number) => [1, 8, 15, 22, days].filter((d, i, all) => d <= days && (i === all.length - 1 || days - d >= 4));
@@ -32,7 +33,7 @@ export function LeftChart({ month, points }: { month: string; points: { day: num
         <ReferenceLine y={0} stroke={color('line-strong')} />
         <Tooltip
           contentStyle={chart.tooltip} labelStyle={chart.tooltipLabel} itemStyle={chart.tooltipItem} cursor={{ stroke: color('line-strong') }}
-          labelFormatter={(day) => `${day} ${shortMonth}`} formatter={(v) => [formatMKD(Number(v)), 'Left']}
+          labelFormatter={(day) => `${day} ${shortMonth}`} formatter={(v) => [formatMKD(Number(v)), t('Left')]}
         />
         <Area type="monotone" dataKey="left" stroke={stroke} filter={glow.filter} strokeWidth={2.5} fill={`url(#${gradient})`} connectNulls={false} isAnimationActive={false} />
       </AreaChart>

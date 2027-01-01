@@ -3,6 +3,7 @@ import type { PeriodBar } from '@/utils/periods';
 import { useGlow } from '@/components/charts/useGlow';
 import { chart, tint } from '@/theme';
 import { formatMKD, formatNumber } from '@/utils/format';
+import { t } from '@/i18n/t';
 
 /** Room for the longest label on the side, e.g. "90.000". */
 const axisWidth = (bars: PeriodBar[]) => 12 + 7 * formatNumber(Math.max(0, ...bars.map((b) => b.value))).length;
@@ -34,7 +35,7 @@ export function PeriodBars({ bars, fill }: { bars: PeriodBar[]; fill: string }) 
         <Tooltip
           cursor={chart.cursor} contentStyle={chart.tooltip} labelStyle={chart.tooltipLabel} itemStyle={chart.tooltipItem}
           labelFormatter={(k) => labelOf.get(String(k)) ?? String(k)}
-          formatter={(v: number) => [formatMKD(v), 'Spent']}
+          formatter={(v: number) => [formatMKD(v), t('Spent')]}
         />
         <Bar dataKey="value" filter={glow.filter} barSize={barSize(bars.length)} radius={[4, 4, 4, 4]} minPointSize={2} isAnimationActive={false}>
           {bars.map((b) => <Cell key={b.key} fill={b.isCurrent || b.value > 0 ? fill : tint(fill, 35)} />)}

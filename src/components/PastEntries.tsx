@@ -6,6 +6,8 @@ import { formatMKD, formatShortDate } from '@/utils/format';
 import type { Category, Expense } from '@/db/types';
 import { Button } from './ui/Button';
 import { inputSmClass, selectSmClass } from './ui/field';
+import { richText } from './ui/richText';
+import { t, tn } from '@/i18n/t';
 
 interface PastEntriesProps {
   kg: ReturnType<typeof useKnowledgeGraph>;
@@ -15,7 +17,6 @@ interface PastEntriesProps {
 
 const select = `${selectSmClass} max-w-44`;
 
-const entries = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`;
 const total = (list: Expense[]) => list.reduce((sum, e) => sum + e.amount, 0);
 const UNMATCHED_PAGE = 25;
 
@@ -63,11 +64,13 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
     setNotice('');
     try {
       await updateMany(updates);
-      setNotice(`Linked ${entries(updates.length)} to their shops${moveCount ? `, ${moveCount} moved to the shop's category` : ''}.`);
+      setNotice(moveCount
+        ? tn(updates.length, "Linked {n} entry to their shops, {moved} moved to the shop's category.", "Linked {n} entries to their shops, {moved} moved to the shop's category.", { moved: moveCount })
+        : tn(updates.length, 'Linked {n} entry to their shops.', 'Linked {n} entries to their shops.'));
       setExcluded(new Set());
       setMoving(new Set());
     } catch {
-      setNotice('Couldn’t save the links. Check the connection and try again.');
+      setNotice(t('Couldn’t save the links. Check the connection and try again.'));
     } finally {
       setBusy(false);
     }
@@ -77,20 +80,20 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
   const unmatched = result.unmatched.filter((g) => !q || g.label.toLowerCase().includes(q) || g.key.includes(q));
   const visibleUnmatched = showAll || q ? unmatched : unmatched.slice(0, UNMATCHED_PAGE);
 
-  if (loading || kg.loading) return <div className="p-5 text-sm text-fg-muted">Loading every month…</div>;
+  if (loading || kg.loading) return <div className="p-5 text-sm text-fg-muted">{t('Loading every month…')}</div>;
 
   return (
     <div className="space-y-4 p-5 sm:p-5">
       <div className="space-y-2">
-        <Button size="sm" variant="secondary" icon="chevronLeft" onClick={onBack}>Shops</Button>
+        <Button size="sm" variant="secondary" icon="chevronLeft" onClick={onBack}>{t('Shops')}</Button>
         <p className="text-sm text-fg">
-          Checked {`${entries(expenses.length)}`} from every month against the shops.
+          {tn(expenses.length, 'Checked {n} entry from every month against the shops.', 'Checked {n} entries from every month against the shops.')}
         </p>
         <dl className="fig text-xs text-fg-muted grid grid-cols-[1fr_auto] gap-x-4 max-w-sm">
-          <dt>Already linked to a shop</dt><dd className="text-right">{result.linked}</dd>
-          <dt>Memo matches a shop</dt><dd className="text-right">{result.matched.reduce((n, g) => n + g.expenses.length, 0)}</dd>
-          <dt>Memo no shop knows</dt><dd className="text-right">{result.unmatched.reduce((n, g) => n + g.expenses.length, 0)}</dd>
-          <dt>No memo</dt><dd className="text-right">{result.blank}</dd>
+          <dt>{t('Already linked to a shop')}</dt><dd className="text-right">{result.linked}</dd>
+          <dt>{t('Memo matches a shop')}</dt><dd className="text-right">{result.matched.reduce((n, g) => n + g.expenses.length, 0)}</dd>
+          <dt>{t('Memo no shop knows')}</dt><dd className="text-right">{result.unmatched.reduce((n, g) => n + g.expenses.length, 0)}</dd>
+          <dt>{t('No memo')}</dt><dd className="text-right">{result.blank}</dd>
         </dl>
       </div>
 
@@ -98,11 +101,11 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
 
       <section>
         <div className="mb-1 flex items-baseline gap-2 border-b border-line-strong pb-2">
-          <h3 className="text-body font-semibold text-fg">Memo matches a shop</h3>
-          <span className="eyebrow">link them</span>
+          <h3 className="text-body font-semibold text-fg">{t('Memo matches a shop')}</h3>
+          <span className="eyebrow">{t('link them')}</span>
         </div>
         {result.matched.length === 0 ? (
-          <p className="py-2 text-xs text-fg-muted">Nothing left to link.</p>
+          <p className="py-2 text-xs text-fg-muted">{t('Nothing left to link.')}</p>
         ) : (
           <>
             <ul className="divide-y divide-line">
@@ -118,9 +121,9 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
               ))}
             </ul>
             <div className="sticky bottom-0 bg-surface border-t border-line pt-3 mt-1 flex items-center justify-end gap-3">
-              {moveCount > 0 && <span className="text-xs text-fg-muted">{moveCount} also change category</span>}
+              {moveCount > 0 && <span className="text-xs text-fg-muted">{t('{n} also change category', { n: moveCount })}</span>}
               <Button size="sm" onClick={apply} disabled={busy || updates.length === 0}>
-                {busy ? 'Saving…' : `Link ${entries(updates.length)}`}
+                {busy ? t('Saving…') : tn(updates.length, 'Link {n} entry', 'Link {n} entries')}
               </Button>
             </div>
           </>
@@ -129,18 +132,17 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
 
       <section>
         <div className="mb-2 flex flex-wrap items-baseline gap-2 border-b border-line-strong pb-2">
-          <h3 className="text-body font-semibold text-fg">Memos no shop knows</h3>
-          <span className="eyebrow">teach the graph</span>
+          <h3 className="text-body font-semibold text-fg">{t('Memos no shop knows')}</h3>
+          <span className="eyebrow">{t('teach the graph')}</span>
         </div>
         <p className="text-xs text-fg-muted mb-2">
-          Add a memo to a shop (it becomes one of the shop's aliases) or make it a new shop. Its entries then move up to be linked.
-          Leave generic memos alone.
+          {t("Add a memo to a shop (it becomes one of the shop's aliases) or make it a new shop. Its entries then move up to be linked. Leave generic memos alone.")}
         </p>
         {result.unmatched.length === 0 ? (
-          <p className="py-2 text-xs text-fg-muted">Every memo matches a shop.</p>
+          <p className="py-2 text-xs text-fg-muted">{t('Every memo matches a shop.')}</p>
         ) : (
           <>
-            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter memos…" aria-label="Filter memos" className={`${inputSmClass} mb-1`} />
+            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('Filter memos…')} aria-label={t('Filter memos')} className={`${inputSmClass} mb-1`} />
             <ul className="divide-y divide-line">
               {visibleUnmatched.map((g) => (
                 <UnmatchedRow
@@ -152,7 +154,7 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
             </ul>
             {!showAll && !q && unmatched.length > UNMATCHED_PAGE && (
               <Button size="sm" variant="secondary" className="mt-2" onClick={() => setShowAll(true)}>
-                Show all {unmatched.length} memos
+                {t('Show all {n} memos', { n: unmatched.length })}
               </Button>
             )}
           </>
@@ -177,22 +179,22 @@ function MatchedRow({ group, chainLabel, catName, movable, included, onInclude, 
   onExclude: (id: string) => void;
 }) {
   const memos = [...new Set(group.expenses.map((e) => e.description.trim()))];
-  const from = countBy(movable.map((e) => catName(e.categoryId) ?? 'deleted category'));
+  const from = countBy(movable.map((e) => catName(e.categoryId) ?? t('deleted category')));
 
   return (
     <li className={`py-2 ${included ? '' : 'opacity-50'}`}>
       <div className="flex items-start gap-2">
-        <input type="checkbox" checked={included} onChange={onInclude} className="mt-1" aria-label={`Link ${group.shop.label}`} />
+        <input type="checkbox" checked={included} onChange={onInclude} className="mt-1" aria-label={t('Link {shop}', { shop: group.shop.label })} />
         <button onClick={onExpand} className="flex-1 min-w-0 text-left" aria-expanded={expanded}>
           <div className="flex items-baseline gap-2">
             <span className="text-xs text-fg-muted w-3">{expanded ? '▾' : '▸'}</span>
             <span className="text-sm text-fg truncate">{group.shop.label}</span>
             {chainLabel && <span className="eyebrow shrink-0">{chainLabel}</span>}
-            {group.notSpending && <span className="eyebrow shrink-0">not spending</span>}
+            {group.notSpending && <span className="eyebrow shrink-0">{t('not spending')}</span>}
             <span className="ml-auto fig text-xs text-fg shrink-0">{group.expenses.length}×, {formatMKD(total(group.expenses))}</span>
           </div>
           <p className="ml-5 text-xs text-fg-muted truncate">
-            {memos.slice(0, 4).join(', ')}{memos.length > 4 ? ` and ${memos.length - 4} more` : ''}
+            {memos.length > 4 ? t('{memos} and {n} more', { memos: memos.slice(0, 4).join(', '), n: memos.length - 4 }) : memos.join(', ')}
           </p>
         </button>
       </div>
@@ -201,8 +203,9 @@ function MatchedRow({ group, chainLabel, catName, movable, included, onInclude, 
         <label className="ml-6 mt-1 flex items-start gap-2 text-xs text-fg">
           <input type="checkbox" checked={moving} onChange={onMoving} className="mt-0.5" />
           <span>
-            Also move {movable.length} to {catName(group.categoryId)}{' '}
-            <span className="text-fg-muted">(now in {from})</span>
+            {richText(t('Also move {n} to {category} {from}', { n: movable.length, category: catName(group.categoryId) ?? '' }), {
+              from: <span className="text-fg-muted">{t('(now in {categories})', { categories: from })}</span>,
+            })}
           </span>
         </label>
       )}
@@ -240,7 +243,7 @@ function UnmatchedRow({ group, kg, categories, catName, expanded, onExpand, onDo
   const [name, setName] = useState(group.label);
   const [category, setCategory] = useState(group.categoryId);
   const [busy, setBusy] = useState(false);
-  const categoryBreakdown = countBy(group.expenses.map((e) => catName(e.categoryId) ?? 'deleted category'));
+  const categoryBreakdown = countBy(group.expenses.map((e) => catName(e.categoryId) ?? t('deleted category')));
 
   async function addTo(shopId: string) {
     const shop = graph.nodes.get(shopId);
@@ -248,7 +251,9 @@ function UnmatchedRow({ group, kg, categories, catName, expanded, onExpand, onDo
     setBusy(true);
     try {
       await kg.addAlias(shopId, group.label);
-      onDone(`"${group.label}" now means ${shop.label}: ${entries(group.expenses.length)} moved up to be linked.`);
+      onDone(tn(group.expenses.length, '"{memo}" now means {shop}: {n} entry moved up to be linked.', '"{memo}" now means {shop}: {n} entries moved up to be linked.', {
+        memo: group.label, shop: shop.label,
+      }));
     } finally {
       setBusy(false);
     }
@@ -260,7 +265,7 @@ function UnmatchedRow({ group, kg, categories, catName, expanded, onExpand, onDo
     setBusy(true);
     try {
       await kg.createShop(name.trim(), { categoryId: category || undefined, aliases: [group.label] });
-      onDone(`Added shop ${name.trim()}: ${entries(group.expenses.length)} moved up to be linked.`);
+      onDone(tn(group.expenses.length, 'Added shop {shop}: {n} entry moved up to be linked.', 'Added shop {shop}: {n} entries moved up to be linked.', { shop: name.trim() }));
     } finally {
       setBusy(false);
     }
@@ -275,25 +280,25 @@ function UnmatchedRow({ group, kg, categories, catName, expanded, onExpand, onDo
           <span className="text-xs text-fg-muted shrink-0">{group.expenses.length}×, {categoryBreakdown}</span>
         </button>
         {group.suggestion && (
-          <Button size="sm" variant="secondary" onClick={() => addTo(group.suggestion!.id)} disabled={busy} title="Add this memo to that shop">
+          <Button size="sm" variant="secondary" onClick={() => addTo(group.suggestion!.id)} disabled={busy} title={t('Add this memo to that shop')}>
             = {group.suggestion.label}?
           </Button>
         )}
         <select value="" disabled={busy} onChange={(e) => e.target.value && addTo(e.target.value)} className={select}>
-          <option value="">Add to shop…</option>
+          <option value="">{t('Add to shop…')}</option>
           {graph.shops.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>
-        <Button size="sm" variant="secondary" onClick={() => setCreating(!creating)} disabled={busy}>New shop</Button>
+        <Button size="sm" variant="secondary" onClick={() => setCreating(!creating)} disabled={busy}>{t('New shop')}</Button>
       </div>
 
       {creating && (
         <form onSubmit={create} className="ml-5 mt-2 flex flex-wrap items-center gap-2 rounded-control bg-raised/60 p-2.5">
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={200} aria-label="Shop name" className={`${inputSmClass} min-w-40 flex-1 w-auto`} />
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={200} aria-label={t('Shop name')} className={`${inputSmClass} min-w-40 flex-1 w-auto`} />
           <select value={category} onChange={(e) => setCategory(e.target.value)} className={select}>
-            <option value="">No category</option>
+            <option value="">{t('No category')}</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <Button type="submit" size="sm" disabled={busy || !name.trim()}>Add</Button>
+          <Button type="submit" size="sm" disabled={busy || !name.trim()}>{t('Add')}</Button>
         </form>
       )}
 

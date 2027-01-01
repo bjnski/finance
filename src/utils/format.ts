@@ -1,5 +1,13 @@
-// Shown wherever an expense's category no longer exists.
-export const UNCATEGORISED = 'Uncategorised';
+import { dateLocale, getLanguage, t, tx } from '@/i18n/t';
+
+// Shown wherever an expense's category no longer exists (shown through t()).
+export const UNCATEGORISED = tx('Uncategorised');
+
+/** A date written in the app's language, without Macedonian's trailing " г." (year). */
+function localDate(date: Date, options: Intl.DateTimeFormatOptions): string {
+  return date.toLocaleDateString(dateLocale(), options).replace(/\s+г\.$/, '');
+}
+const capitalised = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 
 // Amounts are whole denars with a dot between thousands: 12.500.
 const NUMBER_LOCALE = 'de-DE';
@@ -35,21 +43,21 @@ export function currentMonth(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
+/** "December 2026", "Декември 2026". */
 export function formatMonthLabel(month: string): string {
   const [year, m] = month.split('-').map(Number);
-  return new Date(year, m - 1, 1).toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
+  const date = new Date(year, m - 1, 1);
+  if (getLanguage() === 'en') return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  return capitalised(localDate(date, { month: 'long', year: 'numeric' }));
 }
 
-// Compact month label for charts / dense lists, e.g. "Jul" or "Jul '25".
+// Compact month label for charts / dense lists, e.g. "Jul" or "Jul 25" ("јул", "јул 25").
 export function formatMonthShort(month: string, withYear = false): string {
   const [year, m] = month.split('-').map(Number);
-  return new Date(year, m - 1, 1).toLocaleDateString('en-US', {
-    month: 'short',
-    ...(withYear ? { year: '2-digit' } : {}),
-  });
+  const date = new Date(year, m - 1, 1);
+  if (getLanguage() === 'en') return date.toLocaleDateString('en-US', { month: 'short', ...(withYear ? { year: '2-digit' } : {}) });
+  const name = localDate(date, { month: 'short' }).replace(/\.$/, '');
+  return withYear ? `${name} ${String(year).slice(-2)}` : name;
 }
 
 // The last `count` months up to and including `upTo` (default current month),
@@ -107,23 +115,20 @@ export function defaultDateForMonth(month: string): string {
 
 export function formatShortDate(dateStr: string): string {
   const [year, month, day] = dateStr.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-  });
+  return localDate(new Date(year, month - 1, day), { day: 'numeric', month: 'short' });
 }
 
 // Human-friendly "added X ago" label for the history feed.
 export function formatRelativeTime(date: Date): string {
   const secs = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (secs < 45) return 'just now';
+  if (secs < 45) return t('just now');
   const mins = Math.floor(secs / 60);
-  if (mins < 60) return `${mins} min ago`;
+  if (mins < 60) return t('{n} min ago', { n: mins });
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} h ago`;
+  if (hours < 24) return t('{n} h ago', { n: hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days} d ago`;
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  if (days < 7) return t('{n} d ago', { n: days });
+  return localDate(date, { day: 'numeric', month: 'short' });
 }
 
 /** An ISO date `days` days later (or earlier, when negative). */
@@ -135,15 +140,15 @@ export function addDays(iso: string, days: number): string {
 /** "Wednesday, 30 December 2026". */
 export function formatLongDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return localDate(new Date(y, m - 1, d), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 /** A heading for a day's entries: "Today", "Yesterday" or "Thu, 24 Dec". */
 export function formatDayHeading(iso: string, today: string = todayISO()): string {
-  if (iso === today) return 'Today';
-  if (iso === addDays(today, -1)) return 'Yesterday';
+  if (iso === today) return t('Today');
+  if (iso === addDays(today, -1)) return t('Yesterday');
   const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  return capitalised(localDate(new Date(y, m - 1, d), { weekday: 'short', day: 'numeric', month: 'short' }));
 }
 
 /** The first word of a display name: "Ana Petrova" → "Ana". */
@@ -179,9 +184,15 @@ export function parseDenars(value: string): number | null {
 /** "YYYY-MM" for a year and a zero-based month index. */
 export const monthKey = (year: number, monthIndex: number): string => `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
 
-/** 1 → "1st", 22 → "22nd", 13 → "13th". */
+/** 1 → "1st", 22 → "22nd", 13 → "13th"; in Macedonian "1-ви", "22-ри", "13-ти". */
 export function ordinal(n: number): string {
   const tens = n % 100;
+  if (getLanguage() === 'mk') {
+    const teen = tens >= 11 && tens <= 19;
+    const last = n % 10;
+    const end = teen ? 'ти' : last === 1 ? 'ви' : last === 2 ? 'ри' : last === 7 || last === 8 ? 'ми' : 'ти';
+    return `${n}-${end}`;
+  }
   const end = tens >= 11 && tens <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
   return `${n}${end}`;
 }

@@ -8,11 +8,12 @@ import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { amountInputClass } from '@/components/ui/field';
+import { t, tx } from '@/i18n/t';
 
 type Kind = LimitSetting['kind'];
 const KINDS: { value: Kind; label: string }[] = [
-  { value: 'amount', label: 'Amount' },
-  { value: 'percent', label: '% of budget' },
+  { value: 'amount', label: tx('Amount') },
+  { value: 'percent', label: tx('% of budget') },
 ];
 
 // Sets a category's monthly limit as a fixed amount or as a share of what
@@ -46,9 +47,9 @@ export function LimitEditor({ category, month, spendable, onClose }: {
   }
 
   async function save(next: LimitSetting | null) {
-    if (next?.kind === 'percent' && next.percent > 100) { setError('A share can be at most 100%.'); return; }
+    if (next?.kind === 'percent' && next.percent > 100) { setError(t('A share can be at most 100%.')); return; }
     if (next?.kind === 'amount' && spendable !== undefined && next.amount > spendable) {
-      setError(`That's more than the ${formatMKD(spendable)} there is to spend in ${monthName}.`);
+      setError(t('That’s more than the {amount} there is to spend in {month}.', { amount: formatMKD(spendable), month: monthName }));
       return;
     }
     setSaving(true);
@@ -57,26 +58,26 @@ export function LimitEditor({ category, month, spendable, onClose }: {
       onClose();
     } catch (err) {
       console.error('Failed to save the limit', err);
-      setError('Couldn’t save the limit. Try again.');
+      setError(t('Couldn’t save the limit. Try again.'));
       setSaving(false);
     }
   }
 
   return (
-    <Modal title="Monthly limit" onClose={onClose} maxWidth="max-w-sm">
+    <Modal title={t('Monthly limit')} onClose={onClose} maxWidth="max-w-sm">
       <form
         className="space-y-5 px-5 pb-6 sm:px-6"
-        onSubmit={(e) => { e.preventDefault(); if (setting) save(setting); else setError(kind === 'amount' ? 'Enter the limit in denars.' : 'Enter a percentage.'); }}
+        onSubmit={(e) => { e.preventDefault(); if (setting) save(setting); else setError(kind === 'amount' ? t('Enter the limit in denars.') : t('Enter a percentage.')); }}
       >
         <div className="flex items-center gap-3">
           <CategoryIcon name={category.name} />
           <span className="font-semibold">{category.name}</span>
         </div>
 
-        <Segmented label="Limit as" options={KINDS} value={kind} onChange={switchKind} />
+        <Segmented label={t('Limit as')} options={KINDS} value={kind} onChange={switchKind} />
 
         <div>
-          <label htmlFor="limit-value" className="sr-only">{kind === 'amount' ? `Limit in ${CURRENCY}` : 'Share of the budget in percent'}</label>
+          <label htmlFor="limit-value" className="sr-only">{kind === 'amount' ? t('Limit in {currency}', { currency: CURRENCY }) : t('Share of the budget in percent')}</label>
           <div className="flex items-baseline gap-2 border-b-2 border-accent pb-1">
             <input
               id="limit-value" type="text" inputMode="decimal" autoComplete="off" autoFocus
@@ -87,18 +88,18 @@ export function LimitEditor({ category, month, spendable, onClose }: {
           </div>
           <p className="money mt-2 text-sm text-fg-muted">
             {spendable === undefined
-              ? `${monthName} has no budget yet, so a share can’t be worked out.`
-              : !setting ? `Of ${formatMKD(spendable)} to spend in ${monthName}.`
-              : kind === 'amount' ? `That’s ${Math.round((setting.kind === 'amount' ? setting.amount / spendable : 0) * 1000) / 10}% of the ${formatMKD(spendable)} to spend in ${monthName}.`
-              : `That’s ${formatMKD(inDenars ?? 0)} in ${monthName}. It follows the budget each month.`}
+              ? t('{month} has no budget yet, so a share can’t be worked out.', { month: monthName })
+              : !setting ? t('Of {amount} to spend in {month}.', { amount: formatMKD(spendable), month: monthName })
+              : kind === 'amount' ? t('That’s {percent}% of the {amount} to spend in {month}.', { percent: Math.round((setting.kind === 'amount' ? setting.amount / spendable : 0) * 1000) / 10, amount: formatMKD(spendable), month: monthName })
+              : t('That’s {amount} in {month}. It follows the budget each month.', { amount: formatMKD(inDenars ?? 0), month: monthName })}
           </p>
           {error && <p className="money mt-2 text-sm text-danger">{error}</p>}
         </div>
 
         <div className="flex items-center gap-2">
-          <Button type="submit" disabled={saving}>Save limit</Button>
-          {current && <Button variant="ghost" disabled={saving} onClick={() => save(null)}>Remove limit</Button>}
-          <Button variant="ghost" className="ml-auto" onClick={onClose}>Cancel</Button>
+          <Button type="submit" disabled={saving}>{t('Save limit')}</Button>
+          {current && <Button variant="ghost" disabled={saving} onClick={() => save(null)}>{t('Remove limit')}</Button>}
+          <Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Cancel')}</Button>
         </div>
       </form>
     </Modal>

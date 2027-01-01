@@ -17,6 +17,7 @@ import { DetailSheet } from './DetailSheet';
 import { FieldRow } from './FieldRow';
 import { RowSelect } from './RowSelect';
 import { KIND_NOTE } from './kindNote';
+import { t } from '@/i18n/t';
 
 type Repeat = 'none' | 'monthly';
 const SHARED = '';
@@ -50,14 +51,14 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
 
   const fail = (err: unknown) => {
     console.error('Failed to save the entry', err);
-    notify('Couldn’t save. Check the connection and try again.', 'danger');
+    notify(t('Couldn’t save. Check the connection and try again.'), 'danger');
   };
   function save(patch: Partial<Pick<Expense, 'amount' | 'categoryId' | 'date' | 'description' | 'original'>>) {
     const before = current;
     // A new amount in denars no longer matches what was paid in another currency.
     const dropsOriginal = patch.amount !== undefined && !patch.original && !!current.original;
     setCurrent({ ...current, ...patch, ...(patch.date ? { month: patch.date.slice(0, 7) } : {}), ...(dropsOriginal ? { original: undefined } : {}) });
-    updateExpense(entry.id!, dropsOriginal ? { ...patch, original: null } : patch).then(() => notify('Saved')).catch((err) => { setCurrent(before); fail(err); });
+    updateExpense(entry.id!, dropsOriginal ? { ...patch, original: null } : patch).then(() => notify(t('Saved'))).catch((err) => { setCurrent(before); fail(err); });
   }
 
   function saveNote() {
@@ -66,7 +67,7 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
   function savePaidFrom(accountId: string) {
     const before = current;
     setCurrent({ ...current, accountId: accountId || undefined });
-    setPaidFrom([{ id: entry.id!, accountId: accountId || null }]).then(() => notify('Saved')).catch((err) => { setCurrent(before); fail(err); });
+    setPaidFrom([{ id: entry.id!, accountId: accountId || null }]).then(() => notify(t('Saved'))).catch((err) => { setCurrent(before); fail(err); });
   }
   function saveRepeat(choice: Repeat) {
     if (choice === 'monthly' && !repeating) {
@@ -74,47 +75,49 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
         kind: 'expense', amount: current.amount, description: current.description, categoryId: current.categoryId,
         ...(current.accountId ? { accountId: current.accountId } : {}),
         dayOfMonth: day, startMonth: nextMonth(current.month),
-      }).then(() => notify(`Scheduled every month on the ${ordinal(day)}`)).catch(fail);
+      }).then(() => notify(t('Scheduled every month on the {day}', { day: ordinal(day) }))).catch(fail);
     }
     if (choice === 'none' && repeating) {
       const { id, createdAt: _createdAt, ...rest } = repeating;
-      updateItem(id!, { ...rest, endMonth: current.month }).then(() => notify('Stopped repeating after this month')).catch(fail);
+      updateItem(id!, { ...rest, endMonth: current.month }).then(() => notify(t('Stopped repeating after this month'))).catch(fail);
     }
   }
 
   async function remove() {
     try {
       await deleteExpense(entry.id!);
-      notify(`Deleted ${formatMKD(current.amount)} from ${category}`);
+      notify(t('Deleted {amount} from {category}', { amount: formatMKD(current.amount), category }));
       onClose();
     } catch (err) {
       console.error('Failed to delete entry', err);
-      notify('Couldn’t delete the entry', 'danger');
+      notify(t('Couldn’t delete the entry'), 'danger');
     }
   }
 
   const who = firstName(current.createdByName);
   const facts = [
-    shop ? `At ${chain ? `${shop.label}, ${chain.label}` : shop.label}` : null,
-    who ? `Added by ${who}` : null,
-    current.bankRef ? 'Matched to the bank statement' : null,
+    shop ? t('At {shop}', { shop: chain ? `${shop.label}, ${chain.label}` : shop.label }) : null,
+    who ? t('Added by {name}', { name: who }) : null,
+    current.bankRef ? t('Matched to the bank statement') : null,
   ].filter(Boolean);
 
   return (
     <DetailSheet
       accent={categoryStyle(category).color} icon={<CategoryIcon name={category} size="xl" />} heading={category}
-      subheading={`${formatDayHeading(current.date)}${kindNote ? `, ${kindNote}` : ''}`}
-      deleteLabel="Delete entry" onDelete={() => void remove()} onClose={onClose}
-      confirmMessage={`Delete ${formatMKD(current.amount)}${current.description ? ` at ${current.description}` : ''}? This can’t be undone.`}
+      subheading={`${formatDayHeading(current.date)}${kindNote ? `, ${t(kindNote)}` : ''}`}
+      deleteLabel={t('Delete entry')} onDelete={() => void remove()} onClose={onClose}
+      confirmMessage={current.description
+        ? t('Delete {amount} at {description}? This can’t be undone.', { amount: formatMKD(current.amount), description: current.description })
+        : t('Delete {amount}? This can’t be undone.', { amount: formatMKD(current.amount) })}
     >
           <div className="divide-y divide-line rounded-card bg-raised/50 px-4">
             {current.original ? (
-              <ForeignAmountField original={current.original} sign={look.sign} className={look.className} onSave={(amount, original) => save({ amount, original })} onInvalid={() => notify('Enter an amount and rate above zero.', 'danger')} />
+              <ForeignAmountField original={current.original} sign={look.sign} className={look.className} onSave={(amount, original) => save({ amount, original })} onInvalid={() => notify(t('Enter an amount and rate above zero.'), 'danger')} />
             ) : (
-              <AmountField amount={current.amount} sign={look.sign} className={look.className} onSave={(v) => save({ amount: v })} onInvalid={() => notify('Enter an amount above zero.', 'danger')} />
+              <AmountField amount={current.amount} sign={look.sign} className={look.className} onSave={(v) => save({ amount: v })} onInvalid={() => notify(t('Enter an amount above zero.'), 'danger')} />
             )}
 
-            <FieldRow label="Category">
+            <FieldRow label={t('Category')}>
               <button type="button" onClick={() => setPickingCategory((v) => !v)} aria-expanded={pickingCategory} className="flex min-w-0 items-center gap-2 rounded-control px-2 py-1 text-fg hover:bg-raised">
                 <CategoryIcon name={category} size="sm" />
                 <span className="truncate">{category}</span>
@@ -131,33 +134,33 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
             )}
 
             {accounts.length > 0 && (
-              <FieldRow label="Paid from">
+              <FieldRow label={t('Paid from')}>
                 <RowSelect
-                  label="Paid from" value={current.accountId && accounts.some((a) => a.id === current.accountId) ? current.accountId : SHARED}
-                  options={[...accounts.map((a) => ({ value: a.id!, label: a.name })), { value: SHARED, label: 'Shared' }]}
+                  label={t('Paid from')} value={current.accountId && accounts.some((a) => a.id === current.accountId) ? current.accountId : SHARED}
+                  options={[...accounts.map((a) => ({ value: a.id!, label: a.name })), { value: SHARED, label: t('Shared') }]}
                   onChange={savePaidFrom}
                 />
               </FieldRow>
             )}
 
-            <FieldRow label="Date">
+            <FieldRow label={t('Date')}>
               <DateButton value={current.date} onChange={(date) => { if (date !== current.date) save({ date }); }} />
             </FieldRow>
 
-            <FieldRow label="Repeat">
+            <FieldRow label={t('Repeat')}>
               <RowSelect<Repeat>
-                label="Repeat" value={repeating ? 'monthly' : 'none'}
-                options={[{ value: 'none', label: 'No recurrence' }, { value: 'monthly', label: `Every month on the ${ordinal(day)}` }]}
+                label={t('Repeat')} value={repeating ? 'monthly' : 'none'}
+                options={[{ value: 'none', label: t('No recurrence') }, { value: 'monthly', label: t('Every month on the {day}', { day: ordinal(day) }) }]}
                 onChange={saveRepeat}
               />
             </FieldRow>
           </div>
 
           <div className="rounded-card bg-raised/50 p-1">
-            <label htmlFor="entry-note" className="sr-only">Note</label>
+            <label htmlFor="entry-note" className="sr-only">{t('Note')}</label>
             <textarea
               id="entry-note" value={note} onChange={(e) => setNote(e.target.value)} onBlur={saveNote} rows={3} maxLength={200}
-              placeholder="Add a note, e.g. Ramstore" className={`${noteAreaClass} min-h-20`}
+              placeholder={t('Add a note, e.g. Ramstore')} className={`${noteAreaClass} min-h-20`}
             />
           </div>
 

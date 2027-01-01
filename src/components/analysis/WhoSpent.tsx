@@ -2,6 +2,7 @@ import { Panel } from '@/components/ui/Panel';
 import type { Expense } from '@/db/types';
 import { formatMKD } from '@/utils/format';
 import { sumAmounts, totalsBy } from '@/utils/aggregate';
+import { t } from '@/i18n/t';
 
 // Spending per household member (attribution only exists on newer expenses).
 export function WhoSpent({ expenses }: { expenses: Expense[] }) {
@@ -12,13 +13,13 @@ export function WhoSpent({ expenses }: { expenses: Expense[] }) {
   const max = Math.max(unattributed, ...spenders.map(([, amt]) => amt), 1);
 
   return (
-    <Panel title="Who spent what">
+    <Panel title={t('Who spent what')}>
       {spenders.length === 0 && unattributed === 0 ? (
-        <p className="text-sm text-fg-muted">No attributed spending yet.</p>
+        <p className="text-sm text-fg-muted">{t('No attributed spending yet.')}</p>
       ) : (
         <div className="space-y-3">
           {spenders.map(([name, amt]) => <Row key={name} name={name} amount={amt} total={total} max={max} />)}
-          {unattributed > 0 && <Row name="Added before sharing" amount={unattributed} total={total} max={max} muted />}
+          {unattributed > 0 && <Row name={t('Added before sharing')} amount={unattributed} total={total} max={max} muted />}
         </div>
       )}
     </Panel>

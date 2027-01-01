@@ -13,6 +13,7 @@ import { monthActivity, type Activity } from '@/utils/activity';
 import { inflowsOf } from '@/utils/cashflow';
 import { CURRENCY, formatNumber, todayISO } from '@/utils/format';
 import { PERIODS, summarisePeriod, type Period } from '@/utils/periods';
+import { t, tn } from '@/i18n/t';
 
 const noEntries = () => 0;
 
@@ -51,18 +52,18 @@ export function IncomeCategoryDetails({ categoryId, month, onClose }: { category
             +{formatNumber(summary.total)} <span className="text-xl font-semibold text-fg-muted">{CURRENCY}</span>
           </p>
           <PeriodComparison moreIsGood total={summary.total} previous={summary.previous} label={summary.previousLabel} />
-          <p className="text-sm text-fg-muted">{summary.label}, {listed.length} {listed.length === 1 ? 'payment' : 'payments'}</p>
+          <p className="text-sm text-fg-muted">{tn(listed.length, '{period}, {n} payment', '{period}, {n} payments', { period: summary.label })}</p>
           <div className="-mx-1 mt-4"><PeriodBars bars={summary.bars} fill={fill} /></div>
-          <Segmented options={PERIODS} value={period} onChange={setPeriod} label="Period" className="mx-auto mt-3 max-w-xs" />
+          <Segmented options={PERIODS} value={period} onChange={setPeriod} label={t('Period')} className="mx-auto mt-3 max-w-xs" />
         </section>
 
         <section>
           <div className="mb-3 flex items-baseline justify-between">
-            <h3 className="section-title">Came in</h3>
-            <span className="text-sm text-fg-muted">{listed.length} {listed.length === 1 ? 'payment' : 'payments'}</span>
+            <h3 className="section-title">{t('Came in')}</h3>
+            <span className="text-sm text-fg-muted">{tn(listed.length, '{n} payment', '{n} payments')}</span>
           </div>
           {listed.length === 0
-            ? <p className="rounded-card bg-raised/50 px-4 py-8 text-center text-sm text-fg-muted">Nothing in {name} in this period.</p>
+            ? <p className="rounded-card bg-raised/50 px-4 py-8 text-center text-sm text-fg-muted">{t('Nothing in {name} in this period.', { name })}</p>
             : <ul className="rounded-card bg-raised/50 p-2">{listed.map((i) => <li key={`${i.date}-${i.key}`}><ActivityRow item={i} showDate onOpen={setOpen} compact /></li>)}</ul>}
         </section>
       </div>

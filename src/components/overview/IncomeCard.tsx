@@ -8,6 +8,7 @@ import { BigAmount } from '@/components/ui/BigAmount';
 import { Avatar } from '@/components/ui/Avatar';
 import { Icon } from '@/components/ui/Icon';
 import { VsLastMonth } from './VsLastMonth';
+import { t } from '@/i18n/t';
 
 interface Source { key: string; name: string; note: string; amount: number; person: boolean }
 
@@ -22,15 +23,15 @@ export function IncomeCard({ month, budget, onOpen }: { month: string; budget: B
   const sources: Source[] = accounts.length > 0
     ? split.accounts.map(({ account, pay, extras, total }) => ({
       key: account.id!, name: account.name, amount: total, person: true,
-      note: extras.length ? `Pay ${formatNumber(pay)}, extras ${formatNumber(total - pay)}` : 'Pay',
+      note: extras.length ? t('Pay {pay}, extras {extras}', { pay: formatNumber(pay), extras: formatNumber(total - pay) }) : t('Pay'),
     }))
-    : [{ key: 'pay', name: 'Pay', note: 'Regular income', amount: regularIncome(budget), person: false }];
+    : [{ key: 'pay', name: t('Pay'), note: t('Regular income'), amount: regularIncome(budget), person: false }];
   if (split.household.length) {
-    sources.push({ key: 'shared', name: 'Shared extras', note: split.household.map((x) => x.note).filter(Boolean).join(', '), amount: sumAmounts(split.household), person: false });
+    sources.push({ key: 'shared', name: t('Shared extras'), note: split.household.map((x) => x.note).filter(Boolean).join(', '), amount: sumAmounts(split.household), person: false });
   }
 
   return (
-    <Panel title="Income" subtitle="This month" onOpen={onOpen} openLabel="Income: open Budgets">
+    <Panel title={t('Income')} subtitle={t('This month')} onOpen={onOpen} openLabel={t('Income: open Budgets')}>
       <BigAmount amount={income} />
       <VsLastMonth month={month} current={income} previous={before ? totalIncome(before) : 0} upIsGood />
       <ul className="mt-5 space-y-3.5">

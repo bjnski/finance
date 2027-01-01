@@ -3,6 +3,7 @@ import { useHouseholdData } from '@/context/householdDataContext';
 import { formatMKD, formatShortDate } from '@/utils/format';
 import { Button } from '@/components/ui/Button';
 import { OccurrenceIcon } from './OccurrenceIcon';
+import { t } from '@/i18n/t';
 
 // The month's scheduled payments and income, each with where it stands. One
 // still to record and due (or nearly) can be recorded with a tap.
@@ -15,11 +16,11 @@ export function OccurrenceList({ occurrences, onRecord, onOpen }: {
 
   const detail = (o: ResolvedOccurrence) => {
     const when = o.status.state === 'recorded'
-      ? `Recorded${o.status.date ? ` ${formatShortDate(o.status.date)}` : ''}`
-      : `Due ${formatShortDate(o.date)}`;
+      ? o.status.date ? t('Recorded {date}', { date: formatShortDate(o.status.date) }) : t('Recorded')
+      : t('Due {date}', { date: formatShortDate(o.date) });
     const where = o.item.kind === 'expense'
       ? categoryName(o.item.categoryId ?? '')
-      : accounts.find((a) => a.id === o.item.accountId)?.name ?? 'Shared income';
+      : accounts.find((a) => a.id === o.item.accountId)?.name ?? t('Shared income');
     return `${when}, ${where}`;
   };
 
@@ -41,7 +42,7 @@ export function OccurrenceList({ occurrences, onRecord, onOpen }: {
               </span>
             </button>
             {o.status.state === 'due' && (
-              <Button size="sm" variant="secondary" onClick={() => onRecord(o)} aria-label={`Record ${o.item.description}`}>Record</Button>
+              <Button size="sm" variant="secondary" onClick={() => onRecord(o)} aria-label={t('Record {description}', { description: o.item.description })}>{t('Record')}</Button>
             )}
           </li>
         );

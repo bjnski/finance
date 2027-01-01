@@ -4,6 +4,7 @@ import { useHouseholdData } from '@/context/householdDataContext';
 import { firstName } from '@/utils/format';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { KIND_NOTE } from './kindNote';
+import { t } from '@/i18n/t';
 
 // One entry in a list: category icon, what it was, and the amount. Opens its details.
 export function EntryRow({ entry, title, detail, showCategory = true, onOpen }: {
@@ -17,8 +18,8 @@ export function EntryRow({ entry, title, detail, showCategory = true, onOpen }: 
   const kind = kindOf(entry);
   const category = categoryName(entry.categoryId);
   const second = detail ?? [
-    KIND_NOTE[kind] ?? (showCategory && entry.description ? category : null),
-    firstName(entry.createdByName) ? `by ${firstName(entry.createdByName)}` : null,
+    (KIND_NOTE[kind] ? t(KIND_NOTE[kind]) : null) ?? (showCategory && entry.description ? category : null),
+    firstName(entry.createdByName) ? t('by {name}', { name: firstName(entry.createdByName)! }) : null,
   ].filter(Boolean).join(', ');
 
   return (

@@ -1,4 +1,5 @@
 import type { IconName } from '@/components/ui/icons';
+import { tx } from '@/i18n/t';
 
 // Where everything in the app lives. The sidebar, the phone's bottom bar and
 // the "More" sheet are all drawn from these lists; only adding an entry opens
@@ -11,6 +12,7 @@ export type View =
 
 export interface ScreenItem {
   view: View;
+  /** In English; show it with t(label). */
   label: string;
   icon: IconName;
   /** A shorter or different name on the phone's tab bar and title. */
@@ -23,36 +25,36 @@ export interface ScreenItem {
 
 /** The main screens. */
 export const MAIN: ScreenItem[] = [
-  { view: 'overview', label: 'Overview', phoneLabel: 'Home', icon: 'overview', usesMonth: true },
-  { view: 'transactions', label: 'Transactions', icon: 'transactions', usesMonth: true },
-  { view: 'accounts', label: 'Accounts', icon: 'wallet', usesMonth: true },
-  { view: 'budgets', label: 'Budgets', icon: 'target', usesMonth: true },
-  { view: 'scheduled', label: 'Scheduled', icon: 'calendar', usesMonth: true },
-  { view: 'analysis', label: 'Analysis', icon: 'analysis', usesMonth: true },
+  { view: 'overview', label: tx('Overview'), phoneLabel: tx('Home'), icon: 'overview', usesMonth: true },
+  { view: 'transactions', label: tx('Transactions'), icon: 'transactions', usesMonth: true },
+  { view: 'accounts', label: tx('Accounts'), icon: 'wallet', usesMonth: true },
+  { view: 'budgets', label: tx('Budgets'), icon: 'target', usesMonth: true },
+  { view: 'scheduled', label: tx('Scheduled'), icon: 'calendar', usesMonth: true },
+  { view: 'analysis', label: tx('Analysis'), icon: 'analysis', usesMonth: true },
 ];
 
 /** Everyday tools. */
 export const TOOLS: ScreenItem[] = [
-  { view: 'import', label: 'Import statement', icon: 'import', usesMonth: false },
-  { view: 'shops', label: 'Shops & rules', icon: 'shops', usesMonth: false },
-  { view: 'categories', label: 'Categories', icon: 'categories', usesMonth: true },
-  { view: 'dataCheck', label: 'Data check', icon: 'dataCheck', usesMonth: false },
+  { view: 'import', label: tx('Import statement'), icon: 'import', usesMonth: false },
+  { view: 'shops', label: tx('Shops & rules'), icon: 'shops', usesMonth: false },
+  { view: 'categories', label: tx('Categories'), icon: 'categories', usesMonth: true },
+  { view: 'dataCheck', label: tx('Data check'), icon: 'dataCheck', usesMonth: false },
 ];
 
 /** Household settings, at the foot of the sidebar and the "More" sheet. */
 export const SETTINGS: ScreenItem[] = [
-  { view: 'household', label: 'Household', icon: 'household', usesMonth: false },
-  { view: 'appearance', label: 'Appearance', icon: 'palette', usesMonth: false },
-  { view: 'backup', label: 'Backup & restore', icon: 'backup', usesMonth: false },
+  { view: 'household', label: tx('Household'), icon: 'household', usesMonth: false },
+  { view: 'appearance', label: tx('Appearance'), icon: 'palette', usesMonth: false },
+  { view: 'backup', label: tx('Backup & restore'), icon: 'backup', usesMonth: false },
 ];
 
 /** Reached from other screens only. */
 const SUB_SCREENS: ScreenItem[] = [
-  { view: 'cashflow', label: 'Cash flow', icon: 'barChart', usesMonth: true, parent: 'overview' },
-  { view: 'matchPast', label: 'Match past entries', icon: 'shops', usesMonth: false, parent: 'shops' },
-  { view: 'topShops', label: 'Top shops', icon: 'shops', usesMonth: true, parent: 'analysis' },
+  { view: 'cashflow', label: tx('Cash flow'), icon: 'barChart', usesMonth: true, parent: 'overview' },
+  { view: 'matchPast', label: tx('Match past entries'), icon: 'shops', usesMonth: false, parent: 'shops' },
+  { view: 'topShops', label: tx('Top shops'), icon: 'shops', usesMonth: true, parent: 'analysis' },
   /** One shop's page, from Top shops; the header shows the shop's name. */
-  { view: 'shop', label: 'Shop', icon: 'shops', usesMonth: true, parent: 'analysis' },
+  { view: 'shop', label: tx('Shop'), icon: 'shops', usesMonth: true, parent: 'analysis' },
 ];
 
 /** Reached from another screen on a wide screen, but listed in the phone's "More" (the phone's home doesn't link to them). */

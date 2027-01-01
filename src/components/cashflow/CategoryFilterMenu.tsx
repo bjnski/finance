@@ -4,6 +4,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Segmented } from '@/components/ui/Segmented';
 import { inputClass } from '@/components/ui/field';
 import { useDismiss } from '@/hooks/useDismiss';
+import { t, tn, tx } from '@/i18n/t';
 
 export interface FilterCategory {
   id: string;
@@ -12,8 +13,8 @@ export interface FilterCategory {
 
 type Side = 'out' | 'in';
 const SIDES: { value: Side; label: string }[] = [
-  { value: 'out', label: 'Expenses' },
-  { value: 'in', label: 'Income' },
+  { value: 'out', label: tx('Expenses') },
+  { value: 'in', label: tx('Income') },
 ];
 
 // "27 categories ▾": a menu to choose which expense and income categories
@@ -54,26 +55,26 @@ export function CategoryFilterMenu({ expense, income, hiddenOut, hiddenIn, onCha
           everything ? 'bg-accent/15 text-accent hover:bg-accent/25' : 'bg-warning/15 text-warning hover:bg-warning/25'
         }`}
       >
-        {count} {count === 1 ? 'category' : 'categories'}
+        {tn(count, '{n} category', '{n} categories')}
         <Icon name="chevronDown" className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
-        <div role="dialog" aria-label="Categories to count" className="absolute top-full left-0 z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-card border border-line-strong bg-raised p-2 shadow-pop">
+        <div role="dialog" aria-label={t('Categories to count')} className="absolute top-full left-0 z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-card border border-line-strong bg-raised p-2 shadow-pop">
           <label className="relative block">
-            <span className="sr-only">Search categories</span>
+            <span className="sr-only">{t('Search categories')}</span>
             <Icon name="search" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted" />
             <input
-              type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" autoFocus
+              type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search')} autoFocus
               className={`${inputClass} rounded-full border-line bg-surface pl-9`}
             />
           </label>
-          <Segmented options={SIDES} value={side} onChange={setSide} label="Kind of category" className="mt-2" />
+          <Segmented options={SIDES} value={side} onChange={setSide} label={t('Kind of category')} className="mt-2" />
           <button
             type="button" onClick={() => save(allOn ? new Set(list.map((c) => c.id)) : new Set())}
             className="mt-2 flex w-full items-center justify-between rounded-control px-3 py-2.5 text-left text-sm font-medium text-fg hover:bg-line-strong/60"
           >
-            {allOn ? 'Clear all' : 'Select all'}
+            {allOn ? t('Clear all') : t('Select all')}
           </button>
           <ul className="max-h-80 overflow-y-auto">
             {shownList.map((c) => {
@@ -91,7 +92,7 @@ export function CategoryFilterMenu({ expense, income, hiddenOut, hiddenIn, onCha
                 </li>
               );
             })}
-            {shownList.length === 0 && <li className="px-3 py-4 text-center text-sm text-fg-muted">No category matches.</li>}
+            {shownList.length === 0 && <li className="px-3 py-4 text-center text-sm text-fg-muted">{t('No category matches.')}</li>}
           </ul>
         </div>
       )}

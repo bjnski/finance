@@ -1,12 +1,19 @@
 import { spendableOf, totalIncome } from '@/utils/budget';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Budget, Expense } from '@/db/types';
 import { CURRENCY, formatMKD, formatMonthLabel, formatNumber as n, formatShortDate } from '@/utils/format';
 import { sumAmounts, totalsBy } from '@/utils/aggregate';
 import { dailyAllowance, monthProgress } from '@/utils/analysis';
 import { Panel } from '@/components/ui/Panel';
+import { t } from '@/i18n/t';
 
 const MONTH_NAME = (month: string) => formatMonthLabel(month).split(' ')[0];
+
+/** A translated sentence with its figure in bold where {bold} stands. */
+function withBold(text: string, bold: string): ReactNode {
+  const [before, after] = text.split('{bold}');
+  return <>{before}<b>{bold}</b>{after}</>;
+}
 
 // The hero card of the Overview: what can still be spent today, and the month
 // drawn as one bar per day.
@@ -20,31 +27,31 @@ export function AllowanceNote({ month, budget, spending, onOpen }: { month: stri
 
   let label: string;
   let figure: number;
-  let line: React.ReactNode;
+  let line: ReactNode;
   let over = remaining < 0;
   if (progress.isFuture) {
-    label = `To spend in ${name}`;
+    label = t('To spend in {month}', { month: name });
     figure = spendable;
-    line = <>Nothing spent yet. That’s about <b>{n(spendable / progress.days)} ден</b> a day.</>;
+    line = withBold(t('Nothing spent yet. That’s about {bold} a day.'), `${n(spendable / progress.days)} ден`);
     over = false;
   } else if (progress.isCurrent && !over && allowance) {
-    label = 'You can spend today';
+    label = t('You can spend today');
     figure = allowance.perDay;
     line = allowance.daysLeft === 1
-      ? <><b>{n(remaining)} ден</b> left for today, the last day of {name}, of {n(spendable)} to spend.</>
-      : <><b>{n(remaining)} ден</b> left for the last {allowance.daysLeft} days of {name}, of {n(spendable)} to spend.</>;
+      ? withBold(t('{bold} left for today, the last day of {month}, of {spendable} to spend.', { month: name, spendable: n(spendable) }), `${n(remaining)} ден`)
+      : withBold(t('{bold} left for the last {n} days of {month}, of {spendable} to spend.', { n: allowance.daysLeft, month: name, spendable: n(spendable) }), `${n(remaining)} ден`);
   } else if (over) {
-    label = progress.isCurrent ? 'Over budget by' : `Overspent in ${name}`;
+    label = progress.isCurrent ? t('Over budget by') : t('Overspent in {month}', { month: name });
     figure = -remaining;
-    line = <>Spent <b>{n(spent)} ден</b> of {n(spendable)}. The extra comes out of the {n(budget.savingsGoal)} savings goal.</>;
+    line = withBold(t('Spent {bold} of {spendable}. The extra comes out of the {goal} savings goal.', { spendable: n(spendable), goal: n(budget.savingsGoal) }), `${n(spent)} ден`);
   } else {
-    label = `Left over in ${name}`;
+    label = t('Left over in {month}', { month: name });
     figure = remaining;
-    line = <>Spent <b>{n(spent)} ден</b> of {n(spendable)}, so {n(totalIncome(budget) - spent)} of the income was saved.</>;
+    line = withBold(t('Spent {bold} of {spendable}, so {saved} of the income was saved.', { spendable: n(spendable), saved: n(totalIncome(budget) - spent) }), `${n(spent)} ден`);
   }
 
   return (
-    <Panel title={label} onOpen={onOpen} openLabel={`${label}: open Budgets`}>
+    <Panel title={label} onOpen={onOpen} openLabel={t('{label}: open Budgets', { label })}>
       <p className={`fig -mt-1 text-4xl sm:text-display leading-none font-bold tracking-[-0.03em] ${over ? 'text-danger' : 'text-fg'}`}>
         {n(figure)}<span className="ml-1.5 text-base font-semibold tracking-normal text-fg-muted">{CURRENCY}</span>
       </p>
@@ -72,11 +79,16 @@ function MonthStrip({ month, spending, spendable, ahead }: {
   const pct = (v: number) => `${Math.min(100, (v / max) * 100)}%`;
 
   const pickedValue = picked ? values[picked - 1] : null;
+  const pickedDate = picked ? formatShortDate(`${month}-${String(picked).padStart(2, '0')}`) : '';
   const caption = picked
     ? picked > elapsed
-      ? `${formatShortDate(`${month}-${String(picked).padStart(2, '0')}`)}: still to come${ahead ? `, about ${formatMKD(ahead)} to spend` : ''}`
-      : `${formatShortDate(`${month}-${String(picked).padStart(2, '0')}`)}: ${pickedValue ? `${formatMKD(pickedValue)} spent` : 'nothing spent'}`
-    : `Dashed line: an even ${formatMKD(even)} a day`;
+      ? ahead
+        ? t('{date}: still to come, about {amount} to spend', { date: pickedDate, amount: formatMKD(ahead) })
+        : t('{date}: still to come', { date: pickedDate })
+      : pickedValue
+        ? t('{date}: {amount} spent', { date: pickedDate, amount: formatMKD(pickedValue) })
+        : t('{date}: nothing spent', { date: pickedDate })
+    : t('Dashed line: an even {amount} a day', { amount: formatMKD(even) });
 
   return (
     <div className="mt-4">
@@ -92,7 +104,7 @@ function MonthStrip({ month, spending, spendable, ahead }: {
               key={day}
               type="button"
               onClick={() => setPicked(picked === day ? null : day)}
-              aria-label={`${day} ${MONTH_NAME(month)}: ${future ? 'still to come' : formatMKD(v)}`}
+              aria-label={future ? t('{date}: still to come', { date: `${day} ${MONTH_NAME(month)}` }) : `${day} ${MONTH_NAME(month)}: ${formatMKD(v)}`}
               aria-pressed={picked === day}
               className="relative h-full focus-visible:outline-offset-0"
             >
@@ -105,7 +117,7 @@ function MonthStrip({ month, spending, spendable, ahead }: {
       <div className="relative mt-1.5 flex justify-between text-2xs text-fg-muted">
         <span>1 {MONTH_NAME(month).slice(0, 3)}</span>
         {today && today > 4 && today < progress.days - 3 && (
-          <span className="absolute" style={{ left: `calc(${((today - 0.5) / progress.days) * 100}% - 0.875rem)` }}>Today</span>
+          <span className="absolute" style={{ left: `calc(${((today - 0.5) / progress.days) * 100}% - 0.875rem)` }}>{t('Today')}</span>
         )}
         <span>{progress.days}</span>
       </div>

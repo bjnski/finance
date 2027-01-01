@@ -1,4 +1,6 @@
-// A row of mutually exclusive options, e.g. "Amount | % of budget".
+import { t } from '@/i18n/t';
+// A row of mutually exclusive options, e.g. "Amount | % of budget". Option
+// labels are English, marked with tx(), and shown through t().
 export function Segmented<T extends string>({ options, value, onChange, label, className = '' }: {
   options: { value: T; label: string }[];
   value: T;
@@ -16,7 +18,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
             value === o.value ? 'bg-line-strong text-fg' : 'text-fg-muted hover:text-fg'
           }`}
         >
-          {o.label}
+          {t(o.label)}
         </button>
       ))}
     </div>

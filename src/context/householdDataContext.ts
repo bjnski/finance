@@ -31,6 +31,8 @@ export interface HouseholdData {
   incomeCategoryName: (id: string | undefined) => string;
   /** What an income is called: its note, or its category when it has none. */
   extraName: (extra: Pick<ExtraIncome, 'note' | 'categoryId'>) => string;
+  /** An income's note when it says more than its category (older income has the category's name as its note). */
+  incomeNote: (extra: Pick<ExtraIncome, 'note' | 'categoryId'>) => string | undefined;
   /** A category's icon and colour, by its name: as picked in Categories, else from the name. */
   categoryStyleOf: (name: string) => CategoryStyle;
   /** Ids of the categories that hold money put aside. */

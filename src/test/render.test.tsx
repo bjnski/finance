@@ -18,6 +18,7 @@ import type { Budget, Category, Expense } from '@/db/types';
 import { expense, testGraph } from './fixtures';
 import { findRecurring } from '@/utils/analysis';
 import { unblurredAmounts } from './hiddenAmounts';
+import { setLanguage } from '@/i18n/t';
 
 vi.mock('@/db/firebase', () => ({ auth: { currentUser: null }, firestore: {} }));
 
@@ -81,6 +82,20 @@ describe('screens render', () => {
     // The Spendee-style cards: money left, income against last month.
     expect(t).toContain('Money left This month More 50.601 ден');
     expect(t).toContain('Income This month More 60.000 ден no change on November');
+  });
+
+  it('draws the Overview in Macedonian, with the categories the app gave translated', () => {
+    setLanguage('mk');
+    try {
+      const mk = makeHouseholdData({ categories, nodes, edges, budgets, months, expenses, expensesLoading: false });
+      const t = text(renderToString(<Ctx.Provider value={mk}>{overview(budgets[6])}</Ctx.Provider>));
+      expect(t).toContain('Денес можеш да потрошиш');
+      expect(t).toContain('Намирници');
+      expect(t).toContain('Декември');
+      expect(t).not.toContain('Groceries');
+    } finally {
+      setLanguage('en');
+    }
   });
 
   it('Budgets leaves investments out of spending and tracks limits', () => {

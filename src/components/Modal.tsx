@@ -2,6 +2,7 @@ import { useEffect, useId, type ReactNode } from 'react';
 import { onPage, useEscapeLayer } from './ui/layer';
 import { color, tint } from '@/theme';
 import { IconButton } from './ui/Button';
+import { t } from '@/i18n/t';
 
 interface ModalProps {
   title: string;
@@ -68,7 +69,7 @@ export function Modal({
           {leading}
           <h2 id={titleId} className="min-w-0 flex-1 truncate text-heading font-semibold leading-tight text-fg">{title}</h2>
           {actions}
-          <IconButton icon="close" label="Close" tone="raised" onClick={onClose} className="size-9" />
+          <IconButton icon="close" label={t('Close')} tone="raised" onClick={onClose} className="size-9" />
         </div>
         <div className="flex-1 overflow-y-auto scrollbar-thin">{children}</div>
       </div>

@@ -4,7 +4,9 @@ import { merchantKey } from './merchant';
 import { textScore } from './reconcile';
 import { isSpending } from './spending';
 import { median } from './aggregate';
+import { UNCATEGORISED } from './format';
 import { entryTime, learnCategories } from './categoryGuess';
+import { t } from '@/i18n/t';
 
 // Checks over the household's entries that point at something worth fixing:
 // memos no shop knows, likely double entries, amounts that look like typos,
@@ -174,7 +176,7 @@ export function limitGaps(spending: Expense[], categories: Category[], completeM
 
 export function checkData(expenses: Expense[], graph: GraphIndex, categories: Category[], completeMonths: string[], limitOf: (c: Category) => number | undefined): DataCheck {
   const known = new Set(categories.map((c) => c.id));
-  const name = (id: string) => categories.find((c) => c.id === id)?.name ?? 'Uncategorised';
+  const name = (id: string) => categories.find((c) => c.id === id)?.name ?? t(UNCATEGORISED);
   const savings = new Set(categories.filter((c) => c.kind === 'savings').map((c) => c.id!));
   const spending = expenses.filter((e) => isSpending(e, graph, savings));
   return {

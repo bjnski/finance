@@ -8,6 +8,7 @@ import { firstName, formatShortDate } from '@/utils/format';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon } from '@/components/ui/Icon';
 import { KIND_NOTE } from '@/components/entries/kindNote';
+import { t } from '@/i18n/t';
 
 /** Column widths, shared by the header and every row (wide screens only). */
 export const TRANSACTION_COLUMNS = 'lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1.5fr)_8.5rem] lg:gap-4';
@@ -74,7 +75,8 @@ export function TransactionRow({ entry, showDate = false, onOpen }: { entry: Exp
   const shop = entry.shopId ? graph.nodes.get(entry.shopId)?.label : graph.resolve(entry.description)?.shop.label;
   const account = entry.accountId ? accounts.find((a) => a.id === entry.accountId)?.name : undefined;
   const who = account ?? firstName(entry.createdByName);
-  const meta = join([showDate && formatShortDate(entry.date), KIND_NOTE[kind], who && `by ${who}`]);
+  const note = KIND_NOTE[kind];
+  const meta = join([showDate && formatShortDate(entry.date), note && t(note), who && t('by {name}', { name: who })]);
   return (
     <Row
       icon={<CategoryIcon name={category} />} title={category} detail={meta}
@@ -91,7 +93,7 @@ export function IncomeTransactionRow({ extra, date, showDate = false, compact, o
   const { incomeCategoryName, accounts } = useHouseholdData();
   const category = incomeCategoryName(extra.categoryId);
   const note = extra.note && extra.note !== category ? extra.note : undefined;
-  const into = `into ${accountName(accounts, extra.accountId)}`;
+  const into = t('into {account}', { account: accountName(accounts, extra.accountId) });
   return (
     <Row
       icon={<CategoryIcon name={category} />} title={category}
@@ -109,8 +111,8 @@ export function PayTransactionRow({ amount, accountId, date, showDate = false, c
   return (
     <Row
       icon={<CategoryIcon name={category} />} title={category}
-      detail={join([showDate && formatShortDate(date), 'Monthly pay', `into ${accountName(accounts, accountId)}`])}
-      description="Monthly pay" compact={compact} onOpen={onOpen}
+      detail={join([showDate && formatShortDate(date), t('Monthly pay'), t('into {account}', { account: accountName(accounts, accountId) })])}
+      description={t('Monthly pay')} compact={compact} onOpen={onOpen}
       amount={<SignedAmount kind="income" amount={amount} />}
     />
   );
@@ -127,7 +129,7 @@ export function TransferTransactionRow({ transfer, showDate = false, onOpen }: {
           <Icon name="transfer" className="size-4.5" />
         </span>
       )}
-      title="Transfer" detail={join([showDate && formatShortDate(transfer.date), route])}
+      title={t('Transfer')} detail={join([showDate && formatShortDate(transfer.date), route])}
       phoneDetail={join([showDate && formatShortDate(transfer.date), route, transfer.note])}
       description={transfer.note} onOpen={onOpen}
       amount={<SignedAmount kind="transfer" amount={transfer.amount} original={transfer.original} />}

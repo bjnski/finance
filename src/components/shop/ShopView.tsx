@@ -18,8 +18,9 @@ import { PeriodBars } from '@/components/category/PeriodBars';
 import { EntriesByDay } from '@/components/entries/EntriesByDay';
 import { EntryDetails } from '@/components/entries/EntryDetails';
 import { EntryRow } from '@/components/entries/EntryRow';
+import { t, tn, tx } from '@/i18n/t';
 
-const WEEKDAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+const WEEKDAYS = [tx('Sundays'), tx('Mondays'), tx('Tuesdays'), tx('Wednesdays'), tx('Thursdays'), tx('Fridays'), tx('Saturdays')];
 
 // One shop (or chain) over a week, a month or a year: what was spent there
 // against the period before, a bar per day or month, which branches, which
@@ -42,8 +43,8 @@ export function ShopView({ shopKey, month, onNavigate }: { shopKey: string; mont
   if (!node) {
     return (
       <Panel>
-        <p className="text-sm text-fg-muted">This shop is no longer in Shops &amp; rules.</p>
-        <Button variant="link" className="mt-2" onClick={() => onNavigate('analysis')}>Back to Analysis</Button>
+        <p className="text-sm text-fg-muted">{t('This shop is no longer in Shops & rules.')}</p>
+        <Button variant="link" className="mt-2" onClick={() => onNavigate('analysis')}>{t('Back to Analysis')}</Button>
       </Panel>
     );
   }
@@ -60,7 +61,7 @@ export function ShopView({ shopKey, month, onNavigate }: { shopKey: string; mont
   const monthSpending = period === 'month' ? sumAmounts(forMonth(month).spending) : 0;
   const branches = isChain ? breakdown(listed, (e) => shopOf(e, graph)?.id ?? node.id) : [];
   const categories = breakdown(listed, (e) => e.categoryId);
-  const whoOf = (e: Expense) => (accounts.length > 0 ? accountNameOf(accounts, e.accountId) : firstName(e.createdByName) ?? 'Someone');
+  const whoOf = (e: Expense) => (accounts.length > 0 ? accountNameOf(accounts, e.accountId) : firstName(e.createdByName) ?? t('Someone'));
   const people = breakdown(listed, whoOf);
   // A visit: which branch for a chain, else what it was; then the category, memo and who.
   const visitRow = (e: Expense) => {
@@ -83,7 +84,7 @@ export function ShopView({ shopKey, month, onNavigate }: { shopKey: string; mont
             <div className="min-w-0">
               <p className="truncate text-lg font-semibold text-fg">{node.label}</p>
               <p className="truncate text-sm text-fg-muted">
-                {[isChain ? `${graph.shopsOf(node.id).length} branches` : graph.chainOf(node.id)?.label, category && categoryName(category)].filter(Boolean).join(' · ')}
+                {[isChain ? tn(graph.shopsOf(node.id).length, '{n} branch', '{n} branches') : graph.chainOf(node.id)?.label, category && categoryName(category)].filter(Boolean).join(' · ')}
               </p>
             </div>
           </div>
@@ -92,49 +93,52 @@ export function ShopView({ shopKey, month, onNavigate }: { shopKey: string; mont
           </p>
           <PeriodComparison total={summary.total} previous={summary.previous} label={summary.previousLabel} />
           <p className="text-sm text-fg-muted">
-            {summary.label}, {listed.length} {listed.length === 1 ? 'visit' : 'visits'}
-            {monthSpending > 0 && summary.total > 0 && `, ${Math.round((summary.total / monthSpending) * 100)}% of the month’s spending`}
+            {monthSpending > 0 && summary.total > 0
+              ? tn(listed.length, '{period}, {n} visit, {pct}% of the month’s spending', '{period}, {n} visits, {pct}% of the month’s spending', {
+                period: summary.label, pct: Math.round((summary.total / monthSpending) * 100),
+              })
+              : tn(listed.length, '{period}, {n} visit', '{period}, {n} visits', { period: summary.label })}
           </p>
           <div className="-mx-1 mt-4"><PeriodBars bars={summary.bars} fill={fill} /></div>
-          <Segmented options={PERIODS} value={period} onChange={setPeriod} label="Period" className="mx-auto mt-3 max-w-xs" />
+          <Segmented options={PERIODS} value={period} onChange={setPeriod} label={t('Period')} className="mx-auto mt-3 max-w-xs" />
         </Panel>
 
         <section>
           <div className="mb-3 flex items-baseline justify-between px-1">
-            <h2 className="section-title">Visits</h2>
-            <span className="text-sm text-fg-muted">{listed.length} in {summary.label}</span>
+            <h2 className="section-title">{t('Visits')}</h2>
+            <span className="text-sm text-fg-muted">{t('{n} in {period}', { n: listed.length, period: summary.label })}</span>
           </div>
           {listed.length === 0
-            ? <p className="rounded-card bg-surface px-4 py-8 text-center text-sm text-fg-muted">No visits to {node.label} in this period.</p>
+            ? <p className="rounded-card bg-surface px-4 py-8 text-center text-sm text-fg-muted">{t('No visits to {shop} in this period.', { shop: node.label })}</p>
             : <EntriesByDay entries={listed} onOpen={setOpen} row={visitRow} />}
         </section>
       </div>
 
       <div className="flex flex-col gap-4 sm:gap-6">
-        <Panel title="At a glance">
+        <Panel title={t('At a glance')}>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
-            <Fact label="Average visit">{facts.visits ? formatMKD(facts.average) : '—'}</Fact>
-            <Fact label="Biggest">{facts.largest ? <>{formatMKD(facts.largest.amount)} <span className="text-fg-muted">on {formatShortDate(facts.largest.date)}</span></> : '—'}</Fact>
-            <Fact label="Usually on">{facts.usualWeekday !== null ? WEEKDAYS[facts.usualWeekday] : '—'}</Fact>
-            <Fact label="Last visit">{ever.last ? formatDayHeading(ever.last) : '—'}</Fact>
-            <Fact label="All visits on record">{ever.visits ? `${ever.visits}, ${formatMKD(sumAmounts(atShop))}` : '—'}</Fact>
-            <Fact label="First on record">{ever.first ? formatShortDate(ever.first) : '—'}</Fact>
+            <Fact label={t('Average visit')}>{facts.visits ? formatMKD(facts.average) : '—'}</Fact>
+            <Fact label={t('Biggest')}>{facts.largest ? <>{formatMKD(facts.largest.amount)} <span className="text-fg-muted">{t('on {date}', { date: formatShortDate(facts.largest.date) })}</span></> : '—'}</Fact>
+            <Fact label={t('Usually on')}>{facts.usualWeekday !== null ? t(WEEKDAYS[facts.usualWeekday]) : '—'}</Fact>
+            <Fact label={t('Last visit')}>{ever.last ? formatDayHeading(ever.last) : '—'}</Fact>
+            <Fact label={t('All visits on record')}>{ever.visits ? `${ever.visits}, ${formatMKD(sumAmounts(atShop))}` : '—'}</Fact>
+            <Fact label={t('First on record')}>{ever.first ? formatShortDate(ever.first) : '—'}</Fact>
           </dl>
         </Panel>
 
         {branches.length > 1 && (
-          <ShareList title="Where" rows={branches} nameOf={(id) => graph.nodes.get(id)?.label ?? node.label} barColor={fill} />
+          <ShareList title={t('Where')} rows={branches} nameOf={(id) => graph.nodes.get(id)?.label ?? node.label} barColor={fill} />
         )}
         {categories.length > 0 && (
           <ShareList
-            title="On what" rows={categories} nameOf={categoryName} barColor={fill}
+            title={t('On what')} rows={categories} nameOf={categoryName} barColor={fill}
             icon={(id) => <CategoryIcon name={categoryName(id)} size="sm" />}
           />
         )}
-        {people.length > 0 && <ShareList title={accounts.length > 0 ? 'Paid from' : 'Who'} rows={people} nameOf={(k) => k} barColor={color('accent')} />}
+        {people.length > 0 && <ShareList title={accounts.length > 0 ? t('Paid from') : t('Who')} rows={people} nameOf={(k) => k} barColor={color('accent')} />}
 
         <Button variant="link" icon="shops" className="self-start" onClick={() => onNavigate('shops')}>
-          Edit {node.label} in Shops &amp; rules
+          {t('Edit {shop} in Shops & rules', { shop: node.label })}
         </Button>
       </div>
 

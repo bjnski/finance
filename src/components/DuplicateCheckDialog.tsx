@@ -2,6 +2,7 @@ import { onPage, useEscapeLayer } from '@/components/ui/layer';
 import { formatDotDate, formatMKD } from '@/utils/format';
 import type { Reason } from '@/utils/reconcile';
 import { Button } from '@/components/ui/Button';
+import { t, tx } from '@/i18n/t';
 
 export interface DuplicateSide {
   label: string; // e.g. "Bank statement", "Already in the app"
@@ -29,13 +30,14 @@ interface DuplicateCheckDialogProps {
 
 const MARK = { yes: '✓', partly: '~', no: '✗' } as const;
 const MARK_COLOR = { yes: 'text-success', partly: 'text-warning', no: 'text-danger' } as const;
+const MARK_LABEL = { yes: tx('yes'), partly: tx('partly'), no: tx('no') } as const;
 
 export function ReasonList({ reasons, compact = false }: { reasons: Reason[]; compact?: boolean }) {
   return (
     <ul className={compact ? 'flex flex-wrap gap-x-3 gap-y-0.5' : 'space-y-1'}>
       {reasons.map((r) => (
         <li key={r.label} className={`flex items-baseline gap-1.5 ${compact ? 'text-2xs' : 'text-xs'} text-fg`}>
-          <span className={`font-semibold ${MARK_COLOR[r.verdict]}`} aria-label={r.verdict}>{MARK[r.verdict]}</span>
+          <span className={`font-semibold ${MARK_COLOR[r.verdict]}`} aria-label={t(MARK_LABEL[r.verdict])}>{MARK[r.verdict]}</span>
           {r.label}
         </li>
       ))}
@@ -62,7 +64,7 @@ export function DuplicateCheckDialog({ question, left, right, actions, progress,
               <p className="eyebrow mb-2">{side.label}</p>
               <p className="fig text-xl font-semibold text-fg">{formatMKD(side.amount)}</p>
               <p className="fig text-xs text-fg-muted mt-0.5">{formatDotDate(side.date)}</p>
-              <p className="text-sm text-fg mt-2 wrap-break-word">{side.description || <span className="text-fg-muted">No description</span>}</p>
+              <p className="text-sm text-fg mt-2 wrap-break-word">{side.description || <span className="text-fg-muted">{t('No description')}</span>}</p>
               {side.note && <p className="text-xs text-fg-muted mt-1">{side.note}</p>}
             </div>
           ))}
@@ -70,7 +72,7 @@ export function DuplicateCheckDialog({ question, left, right, actions, progress,
 
         {reasons && reasons.length > 0 && (
           <div className="mb-5 border-t border-line pt-3">
-            <p className="eyebrow mb-1.5">How they compare</p>
+            <p className="eyebrow mb-1.5">{t('How they compare')}</p>
             <ReasonList reasons={reasons} />
           </div>
         )}

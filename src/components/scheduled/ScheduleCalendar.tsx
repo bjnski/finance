@@ -3,13 +3,14 @@ import { WEEK_START, calendarWeeks } from '@/utils/schedule';
 import { groupBy } from '@/utils/aggregate';
 import { formatDayHeading, formatMKD } from '@/utils/format';
 import { useItemColor } from './useItemColor';
+import { dateLocale } from '@/i18n/t';
 
 /** Dots shown under a day before the rest are summed up as "+n". */
 const MAX_DOTS = 3;
 
-// 7 Jan 2024 was a Sunday: day i of the week is 7 + i.
-const WEEKDAYS = Array.from({ length: 7 }, (_, i) =>
-  new Date(2024, 0, 7 + ((WEEK_START + i) % 7)).toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2));
+// 7 Jan 2024 was a Sunday: day i of the week is 7 + i. Named in the app's language.
+const weekdays = () => Array.from({ length: 7 }, (_, i) =>
+  new Date(2024, 0, 7 + ((WEEK_START + i) % 7)).toLocaleDateString(dateLocale(), { weekday: 'short' }).slice(0, 2));
 
 // The month as a calendar: today ringed, a dot per payment in its colour, and
 // each day a button that shows what falls on it.
@@ -26,7 +27,7 @@ export function ScheduleCalendar({ month, occurrences, today, selected, onSelect
   return (
     <table className="w-full table-fixed border-collapse text-center">
       <thead>
-        <tr>{WEEKDAYS.map((d) => <th key={d} scope="col" className="pb-2 text-xs font-medium text-fg-muted">{d}</th>)}</tr>
+        <tr>{weekdays().map((d) => <th key={d} scope="col" className="pb-2 text-xs font-medium text-fg-muted">{d}</th>)}</tr>
       </thead>
       <tbody>
         {calendarWeeks(month).map((week, i) => (

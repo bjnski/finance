@@ -3,6 +3,7 @@ import { BigAmount } from '@/components/ui/BigAmount';
 import { FlowChip } from '@/components/ui/FlowChip';
 import { Icon } from '@/components/ui/Icon';
 import type { MonthFlow } from '@/utils/cashflow';
+import { t } from '@/i18n/t';
 
 // The cash flow figures: what's left of the money in, and in and spent. When
 // a month is picked on the chart, its name and a × to let it go sit beside.
@@ -14,15 +15,15 @@ export function FlowHeading({ shown, selected, onClear, stacked = false }: {
   stacked?: boolean;
 }) {
   const pick = selected && (
-    <button type="button" onClick={onClear} aria-label={`Back to this month (showing ${formatMonthLabel(selected)})`}
+    <button type="button" onClick={onClear} aria-label={t('Back to this month (showing {month})', { month: formatMonthLabel(selected) })}
       className="inline-flex items-center gap-1 rounded-full bg-raised px-2.5 py-1 text-sm font-medium text-fg hover:bg-line">
       {formatMonthLabel(selected)} <Icon name="close" className="size-3.5" />
     </button>
   );
   const chips = (
     <>
-      <FlowChip direction="in" label="In" amount={shown.in} />
-      <FlowChip direction="out" label="Spent" amount={shown.out} />
+      <FlowChip direction="in" label={t('In')} amount={shown.in} />
+      <FlowChip direction="out" label={t('Spent')} amount={shown.out} />
     </>
   );
   return stacked ? (

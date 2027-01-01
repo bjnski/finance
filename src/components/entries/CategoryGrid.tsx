@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Category } from '@/db/types';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon } from '@/components/ui/Icon';
+import { t } from '@/i18n/t';
 
 /** Categories shown before "More": a full first row and a half. */
 const TOP_CHIPS = 7;
@@ -33,7 +34,7 @@ export function CategoryGrid({ categories, selectedId, onSelect }: {
           <span className="inline-flex size-14 items-center justify-center rounded-full border border-dashed border-line-strong">
             <Icon name={showAll ? 'chevronDown' : 'more'} className="size-6" />
           </span>
-          <span className="text-xs">{showAll ? 'Fewer' : 'More'}</span>
+          <span className="text-xs">{showAll ? t('Fewer') : t('More')}</span>
         </button>
       )}
     </div>

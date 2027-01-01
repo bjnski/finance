@@ -12,6 +12,7 @@ import type { HouseholdMembership } from '@/hooks/useHousehold';
 import type { Household } from '@/db/types';
 import { fullName, splitName, type PersonName } from '@/utils/personName';
 import { accountOfMember, householdPeople } from '@/utils/accounts';
+import { t } from '@/i18n/t';
 
 interface HouseholdSettingsProps {
   uid: string;
@@ -34,22 +35,22 @@ export function HouseholdSettings({ uid, membership }: HouseholdSettingsProps) {
     ? { firstName: ownProfile.firstName, lastName: ownProfile.lastName ?? '' }
     : splitName(ownProfile?.name);
 
-  const fail = (what: string) => (err: unknown) => {
+  const fail = (what: string, message: string) => (err: unknown) => {
     console.error(`Failed to ${what}`, err);
-    notify(`Couldn’t ${what}`, 'danger');
+    notify(message, 'danger');
   };
 
   return (
-    <ToolPage title="Household" width="max-w-xl">
+    <ToolPage title={t('Household')} width="max-w-xl">
       <div className="space-y-4 p-5 sm:p-5">
         <NameForm
-          key={householdName} label="Household name" initial={householdName === DEFAULT_HOUSEHOLD_NAME ? '' : householdName}
-          placeholder="e.g. Home" hint="Shown at the top of the sidebar."
-          onSave={(name) => renameHousehold(name).then(() => notify('Household renamed')).catch(fail('rename the household'))}
+          key={householdName} label={t('Household name')} initial={householdName === t(DEFAULT_HOUSEHOLD_NAME) ? '' : householdName}
+          placeholder={t('e.g. Home')} hint={t('Shown at the top of the sidebar.')}
+          onSave={(name) => renameHousehold(name).then(() => notify(t('Household renamed'))).catch(fail('rename the household', t('Couldn’t rename the household')))}
         />
 
         <section className="space-y-2 border-t border-line pt-5">
-          <h3 className="text-sm font-semibold text-fg">Members</h3>
+          <h3 className="text-sm font-semibold text-fg">{t('Members')}</h3>
           <ul className="divide-y divide-line">
             {members.map((m) => (
               <MemberRow
@@ -57,7 +58,7 @@ export function HouseholdSettings({ uid, membership }: HouseholdSettingsProps) {
                 name={m === uid ? fullName(ownName) || people.get(m) : profiles.find((p) => p.id === m)?.name ?? people.get(m)}
                 code={m} account={accountOfMember(accounts, m)?.name}
                 ownName={m === uid ? ownName : undefined}
-                onRename={m === uid ? (name) => saveMemberName(uid, name).then(() => notify('Name saved')).catch(fail('save your name')) : undefined}
+                onRename={m === uid ? (name) => saveMemberName(uid, name).then(() => notify(t('Name saved'))).catch(fail('save your name', t('Couldn’t save your name'))) : undefined}
               />
             ))}
           </ul>
@@ -66,8 +67,8 @@ export function HouseholdSettings({ uid, membership }: HouseholdSettingsProps) {
         <AddMember members={members} onAddMember={addMember} />
 
         <section className="space-y-2 border-t border-line pt-5">
-          <h3 className="text-sm font-semibold text-fg">Your link code</h3>
-          <p className="text-xs text-fg-muted">Share this when someone else needs to add you to their household.</p>
+          <h3 className="text-sm font-semibold text-fg">{t('Your link code')}</h3>
+          <p className="text-xs text-fg-muted">{t('Share this when someone else needs to add you to their household.')}</p>
           <LinkCode code={uid} />
         </section>
 
@@ -87,11 +88,11 @@ function MemberRow({ name, isYou, code, account, ownName, onRename }: {
   onRename?: (name: PersonName) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const shown = name ?? 'New member';
+  const shown = name ?? t('New member');
   const detail = [
-    isYou ? 'You' : null,
-    account ? `pays from ${account}` : 'no account linked yet',
-    name ? null : `code …${code.slice(-CODE_TAIL)}, named once they open the app`,
+    isYou ? t('You') : null,
+    account ? t('pays from {account}', { account }) : t('no account linked yet'),
+    name ? null : t('code …{code}, named once they open the app', { code: code.slice(-CODE_TAIL) }),
   ].filter(Boolean).join(', ');
 
   if (editing && onRename) {
@@ -111,7 +112,7 @@ function MemberRow({ name, isYou, code, account, ownName, onRename }: {
         <p className={`truncate font-medium ${name ? 'text-fg' : 'text-fg-muted'}`}>{shown}</p>
         <p className="truncate text-xs text-fg-muted first-letter:uppercase">{detail}</p>
       </div>
-      {onRename && <IconButton icon="pencil" label="Change your name" onClick={() => setEditing(true)} className="size-9" />}
+      {onRename && <IconButton icon="pencil" label={t('Change your name')} onClick={() => setEditing(true)} className="size-9" />}
     </li>
   );
 }
@@ -133,8 +134,8 @@ function NameForm({ label, initial, placeholder, hint, autoFocus, onSave, onCanc
         <span className="mb-1.5 block text-sm font-semibold text-fg">{label}</span>
         <div className="flex gap-2">
           <input value={value} onChange={(e) => setValue(e.target.value)} maxLength={MAX_NAME_LENGTH} placeholder={placeholder} autoFocus={autoFocus} className={inputClass} />
-          <Button type="submit" disabled={!changed}>Save</Button>
-          {onCancel && <Button variant="ghost" onClick={onCancel}>Cancel</Button>}
+          <Button type="submit" disabled={!changed}>{t('Save')}</Button>
+          {onCancel && <Button variant="ghost" onClick={onCancel}>{t('Cancel')}</Button>}
         </div>
       </label>
       {hint && <p className="text-xs text-fg-muted">{hint}</p>}
@@ -156,17 +157,17 @@ function PersonNameForm({ initial, onSave, onCancel }: {
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (changed) onSave({ firstName, lastName }); }}>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold text-fg">First name</span>
+          <span className="mb-1.5 block text-sm font-semibold text-fg">{t('First name')}</span>
           <input value={firstName} onChange={(e) => setFirstName(e.target.value)} maxLength={MAX_NAME_LENGTH} autoComplete="given-name" autoFocus className={inputClass} />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold text-fg">Surname</span>
+          <span className="mb-1.5 block text-sm font-semibold text-fg">{t('Surname')}</span>
           <input value={lastName} onChange={(e) => setLastName(e.target.value)} maxLength={MAX_NAME_LENGTH} autoComplete="family-name" className={inputClass} />
         </label>
       </div>
       <div className="flex gap-2">
-        <Button type="submit" disabled={!changed}>Save</Button>
-        <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={!changed}>{t('Save')}</Button>
+        <Button variant="ghost" onClick={onCancel}>{t('Cancel')}</Button>
       </div>
     </form>
   );
@@ -180,15 +181,15 @@ function AddMember({ members, onAddMember }: { members: string[]; onAddMember: (
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = code.trim();
-    if (!trimmed) { setError('Paste their link code.'); return; }
-    if (members.includes(trimmed)) { setError('That person is already a member.'); return; }
+    if (!trimmed) { setError(t('Paste their link code.')); return; }
+    if (members.includes(trimmed)) { setError(t('That person is already a member.')); return; }
     setError('');
     setBusy(true);
     try {
       await onAddMember(trimmed);
       setCode('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Couldn’t add the member.');
+      setError(err instanceof Error ? err.message : t('Couldn’t add the member.'));
     } finally {
       setBusy(false);
     }
@@ -196,16 +197,16 @@ function AddMember({ members, onAddMember }: { members: string[]; onAddMember: (
 
   return (
     <form onSubmit={handleAdd} className="space-y-2 border-t border-line pt-5">
-      <h3 className="text-sm font-semibold text-fg">Add a member</h3>
+      <h3 className="text-sm font-semibold text-fg">{t('Add a member')}</h3>
       <p className="text-xs text-fg-muted">
-        Ask them to sign in, copy the link code shown on their screen, and paste it here.
+        {t('Ask them to sign in, copy the link code shown on their screen, and paste it here.')}
       </p>
       <input
         type="text" value={code} onChange={(e) => setCode(e.target.value)}
-        placeholder="Paste link code…" aria-label="Their link code" className={inputClass}
+        placeholder={t('Paste link code…')} aria-label={t('Their link code')} className={inputClass}
       />
       {error && <p className="text-xs text-danger">{error}</p>}
-      <Button type="submit" block disabled={busy}>{busy ? 'Adding…' : 'Add member'}</Button>
+      <Button type="submit" block disabled={busy}>{busy ? t('Adding…') : t('Add member')}</Button>
     </form>
   );
 }
@@ -220,21 +221,21 @@ function OtherHouseholds({ households, currentId, onOpen }: {
   useEffect(() => {
     let live = true;
     Promise.all(households.map(async (h) => [h.id!, await householdName(h.id!).catch(() => undefined)] as const))
-      .then((pairs) => { if (live) setNames(Object.fromEntries(pairs.map(([id, n]) => [id, n ?? DEFAULT_HOUSEHOLD_NAME]))); });
+      .then((pairs) => { if (live) setNames(Object.fromEntries(pairs.map(([id, n]) => [id, n ?? t(DEFAULT_HOUSEHOLD_NAME)]))); });
     return () => { live = false; };
   }, [households]);
 
   return (
     <section className="space-y-2 border-t border-line pt-5">
-      <h3 className="text-sm font-semibold text-fg">Your households</h3>
+      <h3 className="text-sm font-semibold text-fg">{t('Your households')}</h3>
       <ul className="divide-y divide-line">
         {households.map((h) => (
           <li key={h.id} className="flex items-center gap-3 py-2.5">
             <Avatar name={names[h.id!] ?? '…'} />
             <p className="min-w-0 flex-1 truncate font-medium text-fg">{names[h.id!] ?? '…'}</p>
             {h.id === currentId
-              ? <span className="text-xs text-fg-muted">Open</span>
-              : <Button variant="secondary" size="sm" onClick={() => onOpen(h.id!)}>Switch</Button>}
+              ? <span className="text-xs text-fg-muted">{t('Open')}</span>
+              : <Button variant="secondary" size="sm" onClick={() => onOpen(h.id!)}>{t('Switch')}</Button>}
           </li>
         ))}
       </ul>

@@ -1,5 +1,5 @@
 import { spendableOf } from '@/utils/budget';
-import { useMemo } from 'react';
+import { Fragment, useMemo, type ReactNode } from 'react';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { formatMKD, formatMonthLabel, prevMonth } from '@/utils/format';
 import { sumAmounts } from '@/utils/aggregate';
@@ -15,6 +15,12 @@ import { RecurringPayments } from './analysis/RecurringPayments';
 import { WhoSpent } from './analysis/WhoSpent';
 import { InShort } from './analysis/InShort';
 import { Panel } from './ui/Panel';
+import { t } from '@/i18n/t';
+
+/** A translated sentence with nodes put where its {braces} stand. */
+function withNodes(text: string, nodes: Record<string, ReactNode>): ReactNode[] {
+  return text.split(/\{(\w+)\}/).map((part, i) => (i % 2 ? <Fragment key={i}>{nodes[part]}</Fragment> : part));
+}
 
 interface AnalysisProps {
   month: string;
@@ -56,8 +62,8 @@ export function Analysis({ month, budget, onOpenShop, onOpenShops }: AnalysisPro
         )}
         <SpendingTrend month={month} />
         {expenses.length === 0 ? (
-          <Panel title="This month">
-            <p className="text-sm text-fg-muted">Nothing spent this month yet. Entries you add show up here with comparisons and patterns.</p>
+          <Panel title={t('This month')}>
+            <p className="text-sm text-fg-muted">{t('Nothing spent this month yet. Entries you add show up here with comparisons and patterns.')}</p>
           </Panel>
         ) : (
           <>
@@ -73,13 +79,15 @@ export function Analysis({ month, budget, onOpenShop, onOpenShops }: AnalysisPro
         <SavingsTracker month={month} />
         {expenses.length > 0 && (
           <>
-            <Panel title={`More about ${formatMonthLabel(month).split(' ')[0]}`}>
+            <Panel title={t('More about {month}', { month: formatMonthLabel(month).split(' ')[0] })}>
               <HighlightCards expenses={expenses} categoryName={categoryName} />
             </Panel>
             <WhoSpent expenses={expenses} />
             <p className="px-1 text-xs text-fg-muted">
-              Analysis of <span className="fig text-fg">{formatMKD(total)}</span> spent out of{' '}
-              <span className="fig text-fg">{formatMKD(spendableOf(budget))}</span> to spend in {formatMonthLabel(month).split(' ')[0]}. Investments aren’t counted.
+              {withNodes(t('Analysis of {spent} spent out of {spendable} to spend in {month}. Investments aren’t counted.', { month: formatMonthLabel(month).split(' ')[0] }), {
+                spent: <span className="fig text-fg">{formatMKD(total)}</span>,
+                spendable: <span className="fig text-fg">{formatMKD(spendableOf(budget))}</span>,
+              })}
             </p>
           </>
         )}

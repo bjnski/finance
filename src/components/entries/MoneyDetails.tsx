@@ -20,6 +20,7 @@ import { DetailSheet } from './DetailSheet';
 import { EntryDetails } from './EntryDetails';
 import { FieldRow } from './FieldRow';
 import { RowSelect } from './RowSelect';
+import { t } from '@/i18n/t';
 
 const SHARED = '';
 
@@ -40,10 +41,10 @@ function useSaver<T>(initial: T) {
   function save(next: T, write: (next: T) => Promise<void>) {
     const before = current;
     setCurrent(next);
-    write(next).then(() => notify('Saved')).catch((err: unknown) => {
+    write(next).then(() => notify(t('Saved'))).catch((err: unknown) => {
       console.error('Failed to save', err);
       setCurrent(before);
-      notify('Couldn’t save. Check the connection and try again.', 'danger');
+      notify(t('Couldn’t save. Check the connection and try again.'), 'danger');
     });
   }
   async function remove(write: () => Promise<void>, done: string, onClose: () => void) {
@@ -53,10 +54,10 @@ function useSaver<T>(initial: T) {
       onClose();
     } catch (err) {
       console.error('Failed to delete', err);
-      notify('Couldn’t delete it. Check the connection and try again.', 'danger');
+      notify(t('Couldn’t delete it. Check the connection and try again.'), 'danger');
     }
   }
-  const invalid = () => notify('Enter an amount above zero.', 'danger');
+  const invalid = () => notify(t('Enter an amount above zero.'), 'danger');
   return { current, save, remove, invalid };
 }
 
@@ -65,7 +66,7 @@ function NoteField({ id, value, placeholder, onSave }: { id: string; value: stri
   const [note, setNote] = useState(value);
   return (
     <div className="rounded-card bg-raised/50 p-1">
-      <label htmlFor={id} className="sr-only">Note</label>
+      <label htmlFor={id} className="sr-only">{t('Note')}</label>
       <textarea
         id={id} value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={MAX_NOTE} placeholder={placeholder}
         onBlur={() => { if (note.trim() !== value) onSave(note.trim()); }}
@@ -108,14 +109,14 @@ function IncomeDetails({ extra, month, date, onClose }: { extra: ExtraIncome; mo
   return (
     <DetailSheet
       accent={categoryStyle(category).color} icon={<CategoryIcon name={category} size="xl" />} heading={category}
-      subheading={formatDayHeading(current.date)} deleteLabel="Delete income" onClose={onClose}
-      confirmMessage={`Delete ${formatMKD(current.amount)} of ${category}? This can’t be undone.`}
-      onDelete={() => void remove(() => deleteExtra(month, budgets[month]?.extras ?? [], extra.id), `Deleted ${formatMKD(current.amount)} of ${category}`, onClose)}
+      subheading={formatDayHeading(current.date)} deleteLabel={t('Delete income')} onClose={onClose}
+      confirmMessage={t('Delete {amount} of {category}? This can’t be undone.', { amount: formatMKD(current.amount), category })}
+      onDelete={() => void remove(() => deleteExtra(month, budgets[month]?.extras ?? [], extra.id), t('Deleted {amount} of {category}', { amount: formatMKD(current.amount), category }), onClose)}
     >
       <div className="divide-y divide-line rounded-card bg-raised/50 px-4">
         <Amount original={current.original} amount={current.amount} sign="+" className="text-success" invalid={invalid} onSave={(amount, original) => change({ amount, original })} />
 
-        <FieldRow label="Category">
+        <FieldRow label={t('Category')}>
           <button type="button" onClick={() => setPickingCategory((v) => !v)} aria-expanded={pickingCategory} className="flex min-w-0 items-center gap-2 rounded-control px-2 py-1 text-fg hover:bg-raised">
             <CategoryIcon name={category} size="sm" />
             <span className="truncate">{category}</span>
@@ -132,22 +133,22 @@ function IncomeDetails({ extra, month, date, onClose }: { extra: ExtraIncome; mo
         )}
 
         {accounts.length > 0 && (
-          <FieldRow label="Paid into">
+          <FieldRow label={t('Paid into')}>
             <RowSelect
-              label="Paid into" value={current.accountId && accounts.some((a) => a.id === current.accountId) ? current.accountId : SHARED}
-              options={[...accounts.map((a) => ({ value: a.id!, label: a.name })), { value: SHARED, label: SHARED_NAME }]}
+              label={t('Paid into')} value={current.accountId && accounts.some((a) => a.id === current.accountId) ? current.accountId : SHARED}
+              options={[...accounts.map((a) => ({ value: a.id!, label: a.name })), { value: SHARED, label: t(SHARED_NAME) }]}
               onChange={(id) => change({ accountId: id || undefined })}
             />
           </FieldRow>
         )}
 
-        <FieldRow label="Date">
+        <FieldRow label={t('Date')}>
           <DateButton value={current.date} {...monthDateBounds(month)} onChange={(d) => { if (d !== current.date) change({ date: d }); }} />
         </FieldRow>
       </div>
 
-      <NoteField id="income-note" value={current.note} placeholder="What it was, e.g. Birthday" onSave={(note) => change({ note })} />
-      <Facts items={[current.addedBy && `Added by ${firstName(current.addedBy)}`]} />
+      <NoteField id="income-note" value={current.note} placeholder={t('What it was, e.g. Birthday')} onSave={(note) => change({ note })} />
+      <Facts items={[current.addedBy && t('Added by {name}', { name: firstName(current.addedBy) ?? current.addedBy })]} />
     </DetailSheet>
   );
 }
@@ -164,19 +165,19 @@ function PayDetails({ amount, accountId, month, onClose }: { amount: number; acc
   return (
     <DetailSheet
       accent={categoryStyle(category).color} icon={<CategoryIcon name={category} size="xl" />} heading={category}
-      subheading={`Monthly pay, ${formatMonthLabel(month)}`} onClose={onClose}
+      subheading={t('Monthly pay, {month}', { month: formatMonthLabel(month) })} onClose={onClose}
       {...(accountId && {
-        deleteLabel: 'Remove this pay',
-        confirmMessage: `Remove ${into}’s pay of ${formatMKD(current)} from ${formatMonthLabel(month)}?`,
-        onDelete: () => void remove(() => savePay(month, budget, accountId, null), `Removed ${into}’s pay`, onClose),
+        deleteLabel: t('Remove this pay'),
+        confirmMessage: t('Remove {name}’s pay of {amount} from {month}?', { name: into, amount: formatMKD(current), month: formatMonthLabel(month) }),
+        onDelete: () => void remove(() => savePay(month, budget, accountId, null), t('Removed {name}’s pay', { name: into }), onClose),
       })}
     >
       <div className="divide-y divide-line rounded-card bg-raised/50 px-4">
         <AmountField amount={current} sign="+" className="text-success" onInvalid={invalid} onSave={(next) => save(next, (v) => savePay(month, budget, accountId, v))} />
-        <FieldRow label="Paid into"><span className="px-2 text-fg">{into}</span></FieldRow>
-        <FieldRow label="Month"><span className="px-2 text-fg">{formatMonthLabel(month)}</span></FieldRow>
+        <FieldRow label={t('Paid into')}><span className="px-2 text-fg">{into}</span></FieldRow>
+        <FieldRow label={t('Month')}><span className="px-2 text-fg">{formatMonthLabel(month)}</span></FieldRow>
       </div>
-      <p className="px-1 text-xs text-fg-muted">Pay is set for each month. This changes {formatMonthLabel(month)} only.</p>
+      <p className="px-1 text-xs text-fg-muted">{t('Pay is set for each month. This changes {month} only.', { month: formatMonthLabel(month) })}</p>
     </DetailSheet>
   );
 }
@@ -188,36 +189,36 @@ function TransferDetails({ transfer, month, onClose }: { transfer: Transfer; mon
   const { current, save, remove, invalid } = useSaver(transfer);
   const write = (next: Transfer) => saveTransfer(month, budgets[month]?.transfers ?? [], next);
   const change = (patch: Partial<Transfer>) => save({ ...current, ...patch }, write);
-  const options = [...accounts.map((a) => ({ value: a.id!, label: a.name })), { value: SHARED, label: SHARED_NAME }];
+  const options = [...accounts.map((a) => ({ value: a.id!, label: a.name })), { value: SHARED, label: t(SHARED_NAME) }];
   const valueOf = (id: string | undefined) => (id && accounts.some((a) => a.id === id) ? id : SHARED);
   const route = `${accountNameOf(accounts, current.fromAccountId)} → ${accountNameOf(accounts, current.toAccountId)}`;
   function move(side: 'fromAccountId' | 'toAccountId', id: string) {
     const other = side === 'fromAccountId' ? current.toAccountId : current.fromAccountId;
-    if (valueOf(other) === id) { notify('A transfer needs two different accounts.', 'danger'); return; }
+    if (valueOf(other) === id) { notify(t('A transfer needs two different accounts.'), 'danger'); return; }
     change({ [side]: id || undefined });
   }
 
   return (
     <DetailSheet
-      accent={color('transfer')} heading="Transfer" subheading={`${formatDayHeading(current.date)}, ${route}`} onClose={onClose}
+      accent={color('transfer')} heading={t('Transfer')} subheading={`${formatDayHeading(current.date)}, ${route}`} onClose={onClose}
       icon={(
         <span aria-hidden className="inline-flex size-24 items-center justify-center rounded-full bg-transfer/15 text-transfer">
           <Icon name="transfer" className="size-11" />
         </span>
       )}
-      deleteLabel="Delete transfer" confirmMessage={`Delete the transfer of ${formatMKD(current.amount)}, ${route}? This can’t be undone.`}
-      onDelete={() => void remove(() => deleteTransfer(month, budgets[month]?.transfers ?? [], transfer.id), `Deleted the transfer of ${formatMKD(current.amount)}`, onClose)}
+      deleteLabel={t('Delete transfer')} confirmMessage={t('Delete the transfer of {amount}, {route}? This can’t be undone.', { amount: formatMKD(current.amount), route })}
+      onDelete={() => void remove(() => deleteTransfer(month, budgets[month]?.transfers ?? [], transfer.id), t('Deleted the transfer of {amount}', { amount: formatMKD(current.amount) }), onClose)}
     >
       <div className="divide-y divide-line rounded-card bg-raised/50 px-4">
         <Amount original={current.original} amount={current.amount} sign="" invalid={invalid} onSave={(amount, original) => change({ amount, original })} />
-        <FieldRow label="From"><RowSelect label="From" value={valueOf(current.fromAccountId)} options={options} onChange={(id) => move('fromAccountId', id)} /></FieldRow>
-        <FieldRow label="To"><RowSelect label="To" value={valueOf(current.toAccountId)} options={options} onChange={(id) => move('toAccountId', id)} /></FieldRow>
-        <FieldRow label="Date">
+        <FieldRow label={t('From')}><RowSelect label={t('From')} value={valueOf(current.fromAccountId)} options={options} onChange={(id) => move('fromAccountId', id)} /></FieldRow>
+        <FieldRow label={t('To')}><RowSelect label={t('To')} value={valueOf(current.toAccountId)} options={options} onChange={(id) => move('toAccountId', id)} /></FieldRow>
+        <FieldRow label={t('Date')}>
           <DateButton value={current.date} {...monthDateBounds(month)} onChange={(d) => { if (d !== current.date) change({ date: d }); }} />
         </FieldRow>
       </div>
-      <NoteField id="transfer-note" value={current.note ?? ''} placeholder="What it was for, e.g. Rent share" onSave={(note) => change({ note: note || undefined })} />
-      <Facts items={[current.addedBy && `Added by ${firstName(current.addedBy)}`]} />
+      <NoteField id="transfer-note" value={current.note ?? ''} placeholder={t('What it was for, e.g. Rent share')} onSave={(note) => change({ note: note || undefined })} />
+      <Facts items={[current.addedBy && t('Added by {name}', { name: firstName(current.addedBy) ?? current.addedBy })]} />
     </DetailSheet>
   );
 }

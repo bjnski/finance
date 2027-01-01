@@ -23,6 +23,7 @@ import { useSeenHistory } from '@/hooks/useSeenHistory';
 import { currentMonth } from '@/utils/format';
 import { ensureMemberName } from '@/db/household';
 import { DEFAULT_VIEW, isView, type View, screenOf } from '@/navigation';
+import { t } from '@/i18n/t';
 
 // Screens other than the overview load on first use.
 const Analysis = lazy(() => import('@/components/Analysis').then((m) => ({ default: m.Analysis })));
@@ -200,12 +201,12 @@ function AppContent({
         month={month}
         onMonthChange={setMonth}
         onAddEntry={addEntry}
-        actions={view === 'transactions' && <Button variant="secondary" icon="import" onClick={() => navigate('import')}>Import</Button>}
+        actions={view === 'transactions' && <Button variant="secondary" icon="import" onClick={() => navigate('import')}>{t('Import')}</Button>}
         title={view === 'shop' ? shop?.label : undefined}
         onBack={() => (canGoBack ? back() : navigate(screenOf(view).parent ?? DEFAULT_VIEW))}
         unseenCount={unseenCount}
         onOpenNew={openNew}
-        user={{ uid: user.uid, name: user.displayName ?? 'You', photoURL: user.photoURL }}
+        user={{ uid: user.uid, name: user.displayName ?? t('You'), photoURL: user.photoURL }}
         onSignOut={onSignOut}
       >
         <Suspense fallback={<Spinner height="h-64" />}>{renderView()}</Suspense>

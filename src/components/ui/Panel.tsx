@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { Icon } from './Icon';
+import { t } from '@/i18n/t';
 
 /**
  * A card that leads somewhere: on hover it lifts, brightens a little and
@@ -35,7 +36,7 @@ export function Panel({ title, subtitle, aside, children, className = '', bare =
 }) {
   const more = onOpen && (
     <button type="button" onClick={onOpen} aria-label={openLabel} className="inline-flex items-center gap-0.5 text-sm font-medium text-fg transition-colors hover:text-accent">
-      More <Icon name="chevronRight" className="size-4 transition-transform group-hover/card:translate-x-0.5" />
+      {t('More')} <Icon name="chevronRight" className="size-4 transition-transform group-hover/card:translate-x-0.5" />
     </button>
   );
   const header = (title || aside || more) && (

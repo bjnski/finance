@@ -1,6 +1,7 @@
 import { autoColorSlot, CATEGORY_ICON_CHOICES, categoryStyle, type Look } from '@/theme/categoryStyle';
 import { CATEGORY_COLOR_COUNT, CATEGORY_COLOR_NAMES, categoryColor, tint } from '@/theme/tokens';
 import { Icon } from '@/components/ui/Icon';
+import { t } from '@/i18n/t';
 
 const SLOTS = Array.from({ length: CATEGORY_COLOR_COUNT }, (_, i) => i);
 const iconLabel = (icon: string) => icon.replace(/([A-Z])/g, ' $1').toLowerCase();
@@ -23,15 +24,15 @@ export function LookPicker({ name, look, onChange }: { name: string; look: Look;
         <span aria-hidden className="inline-flex size-12 shrink-0 items-center justify-center rounded-full" style={{ color, backgroundColor: tint(color, 16) }}>
           <Icon name={icon} className="size-6" />
         </span>
-        <p className="text-xs text-fg-muted">Auto picks an icon and colour from the name; anything you choose here is kept when you rename it.</p>
+        <p className="text-xs text-fg-muted">{t('Auto picks an icon and colour from the name; anything you choose here is kept when you rename it.')}</p>
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-xs font-medium text-fg-muted">Colour</legend>
-        <div role="radiogroup" aria-label="Colour" className="flex flex-wrap gap-2">
+        <legend className="mb-2 text-xs font-medium text-fg-muted">{t('Colour')}</legend>
+        <div role="radiogroup" aria-label={t('Colour')} className="flex flex-wrap gap-2">
           <button
             type="button" role="radio" aria-checked={look.colorSlot === undefined}
-            aria-label={`Auto (${CATEGORY_COLOR_NAMES[autoSlot].toLowerCase()})`} title="Auto"
+            aria-label={t('Auto ({name})', { name: t(CATEGORY_COLOR_NAMES[autoSlot]).toLowerCase() })} title={t('Auto')}
             onClick={() => onChange({ ...look, colorSlot: undefined })}
             className={`${choiceClass(look.colorSlot === undefined)} size-7 text-3xs font-semibold text-canvas`}
             style={{ backgroundColor: categoryColor(autoSlot) }}
@@ -41,7 +42,7 @@ export function LookPicker({ name, look, onChange }: { name: string; look: Look;
           {SLOTS.map((slot) => (
             <button
               key={slot} type="button" role="radio" aria-checked={look.colorSlot === slot}
-              aria-label={CATEGORY_COLOR_NAMES[slot]} title={CATEGORY_COLOR_NAMES[slot]}
+              aria-label={t(CATEGORY_COLOR_NAMES[slot])} title={t(CATEGORY_COLOR_NAMES[slot])}
               onClick={() => onChange({ ...look, colorSlot: slot })}
               className={`${choiceClass(look.colorSlot === slot)} size-7`}
               style={{ backgroundColor: categoryColor(slot) }}
@@ -51,10 +52,10 @@ export function LookPicker({ name, look, onChange }: { name: string; look: Look;
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-xs font-medium text-fg-muted">Icon</legend>
-        <div role="radiogroup" aria-label="Icon" className="grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1.5">
+        <legend className="mb-2 text-xs font-medium text-fg-muted">{t('Icon')}</legend>
+        <div role="radiogroup" aria-label={t('Icon')} className="grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1.5">
           <button
-            type="button" role="radio" aria-checked={look.icon === undefined} aria-label={`Auto (${iconLabel(auto.icon)})`} title="Auto"
+            type="button" role="radio" aria-checked={look.icon === undefined} aria-label={t('Auto ({name})', { name: iconLabel(auto.icon) })} title={t('Auto')}
             onClick={() => onChange({ ...look, icon: undefined })}
             className={`${choiceClass(look.icon === undefined)} size-9 text-xs font-semibold`}
             style={{ color, backgroundColor: tint(color, 16) }}

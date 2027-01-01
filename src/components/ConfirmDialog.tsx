@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/Button';
 import { onPage, useEscapeLayer } from '@/components/ui/layer';
+import { t } from '@/i18n/t';
 
 interface ConfirmDialogProps {
   message: string;
@@ -13,8 +14,8 @@ interface ConfirmDialogProps {
 // A yes/no question over the current screen.
 export function ConfirmDialog({
   message,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel = t('Confirm'),
+  cancelLabel = t('Cancel'),
   variant = 'danger',
   onConfirm,
   onCancel,

@@ -26,6 +26,8 @@ import { KIND_NOTE } from '@/components/entries/kindNote';
 import { ActivityByDay, ActivityRow } from './ActivityList';
 import { FilterBar } from './FilterBar';
 import { TRANSACTION_COLUMNS } from './TransactionRow';
+import { richText } from '@/components/ui/richText';
+import { t, tn } from '@/i18n/t';
 
 /** How far back "Search entire history" reaches. Firestore's `in` takes at most 30 months. */
 const HISTORY_MONTHS = 24;
@@ -67,22 +69,26 @@ export function TransactionsView({ month, budget, initialKind = '', onAddEntry, 
         case 'entry': {
           const e = item.entry;
           const kind = kindOf(e);
+          const note = KIND_NOTE[kind];
           const shop = e.shopId ? graph.nodes.get(e.shopId)?.label : graph.resolve(e.description)?.shop.label;
           return {
             date: e.date, amount: e.amount, kind, categoryId: e.categoryId, accountIds: [e.accountId],
-            text: [e.description, categoryName(e.categoryId), shop, e.createdByName, e.accountId && name(e.accountId), KIND_NOTE[kind], kind === 'invested' && 'investment', kind === 'saved' && 'savings'].filter(Boolean).join(' '),
+            text: [
+              e.description, categoryName(e.categoryId), shop, e.createdByName, e.accountId && name(e.accountId), note, note && t(note),
+              kind === 'invested' && `investment ${t('investment')}`, kind === 'saved' && `savings ${t('savings')}`,
+            ].filter(Boolean).join(' '),
           };
         }
         case 'income': {
           const x = item.extra;
           const categoryId = incomeCategoryOf(x.categoryId);
-          return { date: item.date, amount: x.amount, kind: 'income', categoryId: `${INCOME_PREFIX}${categoryId}`, accountIds: [x.accountId], text: `${x.note} ${incomeCategoryName(categoryId)} ${name(x.accountId)} income` };
+          return { date: item.date, amount: x.amount, kind: 'income', categoryId: `${INCOME_PREFIX}${categoryId}`, accountIds: [x.accountId], text: `${x.note} ${incomeCategoryName(categoryId)} ${name(x.accountId)} income ${t('income')}` };
         }
         case 'pay':
-          return { date: item.date, amount: item.amount, kind: 'income', categoryId: `${INCOME_PREFIX}${PAY_INCOME_CATEGORY}`, accountIds: [item.accountId], text: `${incomeCategoryName(PAY_INCOME_CATEGORY)} monthly pay ${name(item.accountId)} income` };
+          return { date: item.date, amount: item.amount, kind: 'income', categoryId: `${INCOME_PREFIX}${PAY_INCOME_CATEGORY}`, accountIds: [item.accountId], text: `${incomeCategoryName(PAY_INCOME_CATEGORY)} monthly pay ${t('monthly pay')} ${name(item.accountId)} income ${t('income')}` };
         case 'transfer': {
-          const t = item.transfer;
-          return { date: t.date, amount: t.amount, kind: 'transfer', accountIds: [t.fromAccountId, t.toAccountId], text: `transfer ${name(t.fromAccountId)} ${name(t.toAccountId)} ${t.note ?? ''}` };
+          const move = item.transfer;
+          return { date: move.date, amount: move.amount, kind: 'transfer', accountIds: [move.fromAccountId, move.toAccountId], text: `transfer ${t('transfer')} ${name(move.fromAccountId)} ${name(move.toAccountId)} ${move.note ?? ''}` };
         }
       }
     };
@@ -95,27 +101,29 @@ export function TransactionsView({ month, budget, initialKind = '', onAddEntry, 
   const bars = useMemo(() => summarisePeriod(spending, 'month', month, todayISO(), months).bars, [spending, month, months]);
   const filtered = isFiltered(filter);
   // What the rows found add up to, both ways.
-  const found = shown.reduce((t, i) => {
-    if (i.kind === 'income') t.in += i.extra.amount;
-    else if (i.kind === 'pay') t.in += i.amount;
-    else if (i.kind === 'entry') t.out += i.entry.amount;
-    return t;
+  const found = shown.reduce((sum, i) => {
+    if (i.kind === 'income') sum.in += i.extra.amount;
+    else if (i.kind === 'pay') sum.in += i.amount;
+    else if (i.kind === 'entry') sum.out += i.entry.amount;
+    return sum;
   }, { in: 0, out: 0 });
 
   return (
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <Panel title="Cash flow" subtitle={formatMonthLabel(month)} onOpen={() => onNavigate('cashflow')} openLabel="Open Cash flow">
+        <Panel title={t('Cash flow')} subtitle={formatMonthLabel(month)} onOpen={() => onNavigate('cashflow')} openLabel={t('Open Cash flow')}>
           <BigAmount amount={net} />
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-            <FlowChip direction="in" label="In" amount={income} />
-            <FlowChip direction="out" label="Out" amount={spent + sumAmounts(saved)} />
+            <FlowChip direction="in" label={t('In')} amount={income} />
+            <FlowChip direction="out" label={t('Out')} amount={spent + sumAmounts(saved)} />
           </div>
           <p className="money mt-3 text-sm text-fg-muted">
-            {all.length} {all.length === 1 ? 'entry' : 'entries'}{saved.length > 0 && `, ${formatMKD(sumAmounts(saved))} of it put into savings`}
+            {saved.length > 0
+              ? tn(all.length, '{n} entry, {amount} of it put into savings', '{n} entries, {amount} of it put into savings', { amount: formatMKD(sumAmounts(saved)) })
+              : tn(all.length, '{n} entry', '{n} entries')}
           </p>
         </Panel>
-        <Panel title="Spending by day">
+        <Panel title={t('Spending by day')}>
           <PeriodBars bars={bars} fill={color('danger')} />
         </Panel>
       </div>
@@ -127,26 +135,26 @@ export function TransactionsView({ month, budget, initialKind = '', onAddEntry, 
         className="flex w-full items-center gap-3 rounded-card border border-dashed border-line-strong px-4 py-3 text-left text-fg-muted transition-colors hover:border-accent hover:text-fg"
       >
         <span className="inline-flex size-8 items-center justify-center rounded-full bg-accent/15 text-accent"><Icon name="plus" className="size-4" /></span>
-        Add an entry
+        {t('Add an entry')}
       </button>
 
       {filtered && shown.length > 0 && (
         <p className="money px-1 text-sm text-fg-muted" aria-live="polite">
-          {shown.length} {shown.length === 1 ? 'result' : 'results'}
-          {found.in > 0 && <>, <span className="text-success">+{formatMKD(found.in)}</span> in</>}
-          {found.out > 0 && <>, −{formatMKD(found.out)} out</>}
+          {tn(shown.length, '{n} result', '{n} results')}
+          {found.in > 0 && <>, {richText(t('{amount} in'), { amount: <span className="text-success">+{formatMKD(found.in)}</span> })}</>}
+          {found.out > 0 && <>, {t('{amount} out', { amount: `−${formatMKD(found.out)}` })}</>}
         </p>
       )}
 
       <div className={`hidden px-4 text-xs font-medium text-fg-muted ${TRANSACTION_COLUMNS}`}>
-        <span className="pl-[3.25rem]">Category</span><span>Shop</span><span>Description</span><span className="text-right">Amount</span>
+        <span className="pl-[3.25rem]">{t('Category')}</span><span>{t('Shop')}</span><span>{t('Description')}</span><span className="text-right">{t('Amount')}</span>
       </div>
 
       {wholeHistory && history.loading ? (
         <Spinner height="h-40" />
       ) : shown.length === 0 ? (
         <p className="rounded-card bg-surface px-4 py-10 text-center text-sm text-fg-muted">
-          {filtered ? 'Nothing matches the search and filters.' : `Nothing in ${formatMonthLabel(month)} yet.`}
+          {filtered ? t('Nothing matches the search and filters.') : t('Nothing in {month} yet.', { month: formatMonthLabel(month) })}
         </p>
       ) : filter.sort === 'largest' ? (
         <ul className="rounded-card bg-raised/50 p-2">
@@ -158,10 +166,10 @@ export function TransactionsView({ month, budget, initialKind = '', onAddEntry, 
 
       <div className="flex justify-center">
         <Button variant="link" onClick={() => setWholeHistory((v) => !v)}>
-          {wholeHistory ? `Back to ${formatMonthLabel(month)}` : 'Search the last two years'} <Icon name="chevronRight" className="size-4" />
+          {wholeHistory ? t('Back to {month}', { month: formatMonthLabel(month) }) : t('Search the last two years')} <Icon name="chevronRight" className="size-4" />
         </Button>
       </div>
-      {wholeHistory && !history.loading && <p className="text-center text-xs text-fg-muted">{shown.length} of {source.length} from the last {HISTORY_MONTHS} months.</p>}
+      {wholeHistory && !history.loading && <p className="text-center text-xs text-fg-muted">{t('{shown} of {total} from the last {months} months.', { shown: shown.length, total: source.length, months: HISTORY_MONTHS })}</p>}
 
       {open && <ActivityDetails item={open} onClose={() => setOpen(null)} />}
     </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Category, Expense } from '@/db/types';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { sumAmounts, totalsBy } from '@/utils/aggregate';
@@ -11,6 +11,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Button } from '@/components/ui/Button';
 import { LimitEditor } from './LimitEditor';
+import { t } from '@/i18n/t';
 
 /** Rows without a limit shown before "All categories". */
 const UNLIMITED_PREVIEW = 4;
@@ -61,19 +62,21 @@ export function CategoryBudgets({ month, spendable, spending, onSelectCategory }
   return (
     <>
       <Panel
-        title="Category budgets"
+        title={t('Category budgets')}
         aside={(
           <span>
-            {unassigned >= 0 ? 'Left to assign ' : 'Over-assigned by '}
-            <span className={`fig font-semibold ${unassigned >= 0 ? 'text-fg' : 'text-danger'}`}>{formatMKD(Math.abs(unassigned))}</span>
+            {withAmount(
+              unassigned >= 0 ? t('Left to assign {amount}') : t('Over-assigned by {amount}'),
+              <span className={`fig font-semibold ${unassigned >= 0 ? 'text-fg' : 'text-danger'}`}>{formatMKD(Math.abs(unassigned))}</span>,
+            )}
           </span>
         )}
       >
         <div className="hidden grid-cols-[minmax(0,1fr)_6rem_5rem_8rem] gap-3 px-2 pb-2 text-xs font-medium text-fg-muted sm:grid">
-          <span>{limited.length ? 'With a limit' : 'Category'}</span>
-          <span className="text-right">Spent</span>
-          <span className="text-right">Per day</span>
-          <span className="text-right">Limit</span>
+          <span>{limited.length ? t('With a limit') : t('Category')}</span>
+          <span className="text-right">{t('Spent')}</span>
+          <span className="text-right">{t('Per day')}</span>
+          <span className="text-right">{t('Limit')}</span>
         </div>
 
         <ul className="-mx-2">
@@ -84,7 +87,7 @@ export function CategoryBudgets({ month, spendable, spending, onSelectCategory }
 
         {unlimited.length > 0 && (
           <>
-            {limited.length > 0 && <p className="mt-4 mb-1 px-0 text-xs font-medium text-fg-muted">Without a limit</p>}
+            {limited.length > 0 && <p className="mt-4 mb-1 px-0 text-xs font-medium text-fg-muted">{t('Without a limit')}</p>}
             <ul className="-mx-2">
               {visibleUnlimited.map((r) => (
                 <BudgetRow key={r.id} row={r} days={days} pace={pace} onSelect={onSelectCategory} onEdit={setEditing} />
@@ -92,24 +95,30 @@ export function CategoryBudgets({ month, spendable, spending, onSelectCategory }
             </ul>
             {unlimited.length > UNLIMITED_PREVIEW && (
               <Button variant="link" className="mt-2" onClick={() => setShowAll((v) => !v)}>
-                {showAll ? 'Fewer categories' : `All categories, ${unlimited.length}`}
+                {showAll ? t('Fewer categories') : t('All categories, {n}', { n: unlimited.length })}
               </Button>
             )}
           </>
         )}
 
         <div className="mt-4 flex items-baseline justify-between border-t border-line pt-3">
-          <span className="font-medium text-fg">Spent this month</span>
+          <span className="font-medium text-fg">{t('Spent this month')}</span>
           <span className="fig whitespace-nowrap text-lg font-bold">{formatMKD(total)}</span>
         </div>
         {pace !== undefined && limited.length > 0 && (
-          <p className="mt-2 text-xs text-fg-muted">The needle is what’s spent; the faint mark behind it is where an even pace would be today.</p>
+          <p className="mt-2 text-xs text-fg-muted">{t('The needle is what’s spent; the faint mark behind it is where an even pace would be today.')}</p>
         )}
       </Panel>
 
       {editing && <LimitEditor category={editing} month={month} spendable={spendable} onClose={() => setEditing(null)} />}
     </>
   );
+}
+
+/** A translated text with a styled amount where {amount} stands. */
+function withAmount(text: string, amount: ReactNode): ReactNode {
+  const [before, after] = text.split('{amount}');
+  return <>{before}{amount}{after}</>;
 }
 
 function BudgetRow({ row: r, days, pace, onSelect, onEdit }: {
@@ -124,9 +133,9 @@ function BudgetRow({ row: r, days, pace, onSelect, onEdit }: {
   const base = r.limit ? limitTone(pct) : undefined;
   const tone: Tone | undefined = base === 'success' && aheadOfPace ? 'warning' : base;
   const note = !r.limit ? null
-    : pct > 100 ? `${formatMKD(r.amount - r.limit)} over the limit`
-    : aheadOfPace ? 'Ahead of pace for the month'
-    : pct >= 80 ? `${formatMKD(r.limit - r.amount)} left`
+    : pct > 100 ? t('{amount} over the limit', { amount: formatMKD(r.amount - r.limit) })
+    : aheadOfPace ? t('Ahead of pace for the month')
+    : pct >= 80 ? t('{amount} left', { amount: formatMKD(r.limit - r.amount) })
     : null;
 
   return (
@@ -137,7 +146,7 @@ function BudgetRow({ row: r, days, pace, onSelect, onEdit }: {
           <span className="min-w-0">
             <span className="block truncate font-medium text-fg hover:underline underline-offset-2">{r.name}</span>
             <span className="money block text-xs text-fg-muted sm:hidden">
-              {formatNumber(r.amount)}{r.limit ? ` of ${formatNumber(r.limit)}` : ''}{r.percent ? `, ${r.percent}%` : ''}
+              {r.limit ? t('{amount} of {limit}', { amount: formatNumber(r.amount), limit: formatNumber(r.limit) }) : formatNumber(r.amount)}{r.percent ? `, ${r.percent}%` : ''}
             </span>
           </span>
         </button>
@@ -146,19 +155,19 @@ function BudgetRow({ row: r, days, pace, onSelect, onEdit }: {
         <span className="text-right">
           {r.category ? (
             r.limit ? (
-              <button type="button" onClick={() => onEdit(r.category!)} className="group inline-flex items-baseline gap-1.5 text-sm" aria-label={`Change the ${r.name} limit`}>
+              <button type="button" onClick={() => onEdit(r.category!)} className="group inline-flex items-baseline gap-1.5 text-sm" aria-label={t('Change the {name} limit', { name: r.name })}>
                 {r.percent !== undefined && <span className="rounded-md bg-raised px-1.5 text-2xs font-semibold text-fg-muted">{r.percent}%</span>}
                 <span className="fig font-semibold text-fg group-hover:text-accent">{formatNumber(r.limit)}</span>
               </button>
             ) : (
-              <Button variant="link" onClick={() => onEdit(r.category!)} aria-label={`Set a limit for ${r.name}`}>Set</Button>
+              <Button variant="link" onClick={() => onEdit(r.category!)} aria-label={t('Set a limit for {name}', { name: r.name })}>{t('Set')}</Button>
             )
           ) : null}
         </span>
       </div>
       {r.limit && (
         <div className="mt-2.5 pl-[3.25rem]">
-          <ProgressBar pct={pct} tone={tone === 'success' ? 'neutral' : tone} marker={pace} needle label={`${formatNumber(r.amount)} of ${formatNumber(r.limit)} spent`} />
+          <ProgressBar pct={pct} tone={tone === 'success' ? 'neutral' : tone} marker={pace} needle label={t('{amount} of {limit} spent', { amount: formatNumber(r.amount), limit: formatNumber(r.limit) })} />
           {note && <p className={`money mt-1.5 text-xs ${tone ? toneText[tone] : 'text-fg-muted'}`}>{note}</p>}
         </div>
       )}

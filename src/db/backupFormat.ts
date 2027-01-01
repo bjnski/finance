@@ -1,4 +1,5 @@
 import type { ExportData } from './types';
+import { t } from '@/i18n/t';
 
 // The backup file's shape, kept apart from Firestore so it can be tested.
 
@@ -15,11 +16,11 @@ export function readBackup(json: string): ExportData | string {
   try {
     parsed = JSON.parse(json);
   } catch {
-    return 'Couldn’t read the file. Make sure it’s a backup saved from this app.';
+    return t('Couldn’t read the file. Make sure it’s a backup saved from this app.');
   }
   const data = parsed as Partial<ExportData> & Record<string, unknown>;
-  if (typeof data !== 'object' || data === null || ![1, 2, 3].includes(data.version as number)) return 'This isn’t a backup from this app, or it’s from a newer version.';
-  if (REQUIRED.some((name) => !Array.isArray(data[name]))) return 'The backup is missing budgets, entries or categories.';
+  if (typeof data !== 'object' || data === null || ![1, 2, 3].includes(data.version as number)) return t('This isn’t a backup from this app, or it’s from a newer version.');
+  if (REQUIRED.some((name) => !Array.isArray(data[name]))) return t('The backup is missing budgets, entries or categories.');
   return data as ExportData;
 }
 

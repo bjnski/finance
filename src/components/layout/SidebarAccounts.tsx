@@ -5,6 +5,7 @@ import { formatNumber } from '@/utils/format';
 import { Avatar } from '@/components/ui/Avatar';
 import { Icon } from '@/components/ui/Icon';
 import { SidebarSection } from './SidebarSection';
+import { t } from '@/i18n/t';
 
 // The sidebar's accounts: what's left in each this month, Household first, folding away.
 export function SidebarAccounts({ month, onOpen }: { month: string; onOpen: () => void }) {
@@ -28,13 +29,13 @@ export function SidebarAccounts({ month, onOpen }: { month: string; onOpen: () =
   );
 
   return (
-    <SidebarSection title="Accounts" whenClosed={<ul className="mt-0.5">{item(total)}</ul>}>
+    <SidebarSection title={t('Accounts')} whenClosed={<ul className="mt-0.5">{item(total)}</ul>}>
       <ul className="mt-0.5 space-y-0.5">
         {[total, ...rows, ...(shared ? [shared] : [])].map(item)}
         <li>
           <button type="button" onClick={onOpen} className="flex w-full items-center gap-2.5 rounded-control px-3 py-1.5 text-left text-sm text-fg-muted hover:bg-raised hover:text-fg">
             <Icon name="plus" className="size-5" />
-            {accounts.length === 0 ? 'Add your accounts' : 'Add an account'}
+            {accounts.length === 0 ? t('Add your accounts') : t('Add an account')}
           </button>
         </li>
       </ul>

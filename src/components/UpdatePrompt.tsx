@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { t } from '@/i18n/t';
 
 // Offers to reload when a new version of the app has been downloaded. It
 // never reloads by itself while in use (something may be half typed): it
@@ -32,10 +33,10 @@ export function UpdatePrompt() {
           <Icon name="repeat" className="size-4" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-fg">Update available</p>
-          <p className="text-xs text-fg-muted">Tap to get the latest version</p>
+          <p className="text-sm font-medium text-fg">{t('Update available')}</p>
+          <p className="text-xs text-fg-muted">{t('Tap to get the latest version')}</p>
         </div>
-        <Button size="sm" onClick={() => updateServiceWorker(true)}>Update</Button>
+        <Button size="sm" onClick={() => updateServiceWorker(true)}>{t('Update')}</Button>
       </div>
     </div>
   );

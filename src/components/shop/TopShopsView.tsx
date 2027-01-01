@@ -12,21 +12,22 @@ import { Icon } from '@/components/ui/Icon';
 import { Segmented } from '@/components/ui/Segmented';
 import { inputClass, selectClass } from '@/components/ui/field';
 import { Delta } from '@/components/analysis/Delta';
+import { t, tn, tx } from '@/i18n/t';
 
 type Span = '1' | '3' | '12';
 const SPANS: { value: Span; label: string }[] = [
-  { value: '1', label: 'Month' },
-  { value: '3', label: '3 months' },
-  { value: '12', label: '12 months' },
+  { value: '1', label: tx('Month') },
+  { value: '3', label: tx('3 months') },
+  { value: '12', label: tx('12 months') },
 ];
 
 type Sort = 'amount' | 'visits' | 'average' | 'change' | 'name';
 const SORTS: { value: Sort; label: string; compare: (a: ShopTotal, b: ShopTotal) => number }[] = [
-  { value: 'amount', label: 'Most spent', compare: (a, b) => b.amount - a.amount },
-  { value: 'visits', label: 'Most visits', compare: (a, b) => b.count - a.count || b.amount - a.amount },
-  { value: 'average', label: 'Biggest average visit', compare: (a, b) => b.amount / b.count - a.amount / a.count },
-  { value: 'change', label: 'Biggest rise', compare: (a, b) => (b.amount - b.prevAmount) - (a.amount - a.prevAmount) },
-  { value: 'name', label: 'Name', compare: (a, b) => a.label.localeCompare(b.label) },
+  { value: 'amount', label: tx('Most spent'), compare: (a, b) => b.amount - a.amount },
+  { value: 'visits', label: tx('Most visits'), compare: (a, b) => b.count - a.count || b.amount - a.amount },
+  { value: 'average', label: tx('Biggest average visit'), compare: (a, b) => b.amount / b.count - a.amount / a.count },
+  { value: 'change', label: tx('Biggest rise'), compare: (a, b) => (b.amount - b.prevAmount) - (a.amount - a.prevAmount) },
+  { value: 'name', label: tx('Name'), compare: (a, b) => a.label.localeCompare(b.label) },
 ];
 
 // Every shop and chain spent at, for the month or the months up to it: how
@@ -58,7 +59,7 @@ export function TopShopsView({ month, onOpenShop, onNavigate }: {
     .sort(SORTS.find((s) => s.value === sort)!.compare);
   const largest = Math.max(1, ...rows.map((r) => r.amount));
   const label = count === 1 ? formatMonthLabel(month) : `${formatMonthShort(spanMonths[0], true)} – ${formatMonthShort(month, true)}`;
-  const beforeLabel = count === 1 ? 'last month' : `the ${count} months before`;
+  const newSince = count === 1 ? t('New since last month') : t('New since the {n} months before', { n: count });
 
   // A shop's colour: its category's, from Shops & rules.
   const fillOf = (key: string) => {
@@ -77,16 +78,17 @@ export function TopShopsView({ month, onOpenShop, onNavigate }: {
               {formatNumber(linked)} <span className="text-xl font-semibold text-fg-muted">{CURRENCY}</span>
             </p>
             <p className="money mt-2 text-sm text-fg-muted">
-              at {rows.length} {rows.length === 1 ? 'shop' : 'shops'}
-              {total > 0 && `, ${Math.round((linked / total) * 100)}% of all spending`}
+              {total > 0
+                ? tn(rows.length, 'at {n} shop, {pct}% of all spending', 'at {n} shops, {pct}% of all spending', { pct: Math.round((linked / total) * 100) })
+                : tn(rows.length, 'at {n} shop', 'at {n} shops')}
             </p>
           </div>
-          <Segmented<Span> options={SPANS} value={span} onChange={setSpan} label="Period" className="w-full max-w-xs" />
+          <Segmented<Span> options={SPANS} value={span} onChange={setSpan} label={t('Period')} className="w-full max-w-xs" />
         </div>
         {unlinked > 0 && (
           <p className="money mt-4 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
-            {formatMKD(unlinked)} in {unlinkedCount} {unlinkedCount === 1 ? 'entry isn’t' : 'entries aren’t'} linked to a shop yet.
-            <Button variant="link" onClick={() => onNavigate('matchPast')}>Match them</Button>
+            {tn(unlinkedCount, '{amount} in {n} entry isn’t linked to a shop yet.', '{amount} in {n} entries aren’t linked to a shop yet.', { amount: formatMKD(unlinked) })}
+            <Button variant="link" onClick={() => onNavigate('matchPast')}>{t('Match them')}</Button>
           </p>
         )}
       </Panel>
@@ -95,18 +97,18 @@ export function TopShopsView({ month, onOpenShop, onNavigate }: {
         <div className="relative min-w-0 flex-1">
           <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-fg-muted" />
           <input
-            type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a shop" aria-label="Find a shop"
+            type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Find a shop')} aria-label={t('Find a shop')}
             className={`${inputClass} h-10 rounded-full border-line bg-surface pl-10`}
           />
         </div>
-        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Order" className={`${selectClass} h-10 w-auto max-w-[45%] shrink-0 rounded-full border-line bg-surface`}>
-          {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t('Order')} className={`${selectClass} h-10 w-auto max-w-[45%] shrink-0 rounded-full border-line bg-surface`}>
+          {SORTS.map((s) => <option key={s.value} value={s.value}>{t(s.label)}</option>)}
         </select>
       </div>
 
       {shown.length === 0 ? (
         <p className="rounded-card bg-surface px-4 py-10 text-center text-sm text-fg-muted">
-          {rows.length === 0 ? `No spending linked to a shop in ${label}.` : 'No shop matches that.'}
+          {rows.length === 0 ? t('No spending linked to a shop in {period}.', { period: label }) : t('No shop matches that.')}
         </p>
       ) : (
         <ul className="rounded-card bg-surface p-2">
@@ -119,14 +121,14 @@ export function TopShopsView({ month, onOpenShop, onNavigate }: {
                 <span className="min-w-0">
                   <span className="block truncate font-medium text-fg">{r.label}</span>
                   <span className="money block truncate text-xs text-fg-muted">
-                    {r.count} {r.count === 1 ? 'visit' : 'visits'}, {formatMKD(Math.round(r.amount / r.count))} a visit, {Math.round(r.share * 100)}%
+                    {tn(r.count, '{n} visit, {amount} a visit, {pct}%', '{n} visits, {amount} a visit, {pct}%', { amount: formatMKD(Math.round(r.amount / r.count)), pct: Math.round(r.share * 100) })}
                   </span>
                   <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-raised">
                     <span className="block h-full rounded-full" style={{ width: `${Math.max(2, (r.amount / largest) * 100)}%`, backgroundColor: fillOf(r.key) }} />
                   </span>
                 </span>
                 <span className="hidden text-right sm:block">
-                  {r.prevAmount > 0 ? <Delta value={r.amount - r.prevAmount} /> : <span className="text-xs text-fg-muted">New since {beforeLabel}</span>}
+                  {r.prevAmount > 0 ? <Delta value={r.amount - r.prevAmount} /> : <span className="text-xs text-fg-muted">{newSince}</span>}
                 </span>
                 <span className="fig whitespace-nowrap text-right font-semibold text-fg">{formatMKD(r.amount)}</span>
                 <Icon name="chevronRight" className="size-4 text-fg-muted transition-transform group-hover:translate-x-0.5 group-hover:text-fg" />

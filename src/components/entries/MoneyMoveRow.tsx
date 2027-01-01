@@ -5,18 +5,19 @@ import { Icon } from '@/components/ui/Icon';
 import { accountNameOf as accountName } from '@/utils/accounts';
 import { formatShortDate } from '@/utils/format';
 import { SignedAmount } from './SignedAmount';
+import { t } from '@/i18n/t';
 
 /** The same footprint as an entry row, for lists that mix them; each opens its details. */
 const ROW = 'flex w-full items-center gap-3 rounded-control px-2 py-2 text-left transition-colors hover:bg-raised';
 
 /** Income added on top of pay: its category as the title, then the date, what it was and where it went; the amount in green. */
 export function IncomeRow({ extra, accounts, onOpen }: { extra: ExtraIncome; accounts: readonly Account[]; onOpen: () => void }) {
-  const { incomeCategoryName } = useHouseholdData();
+  const { incomeCategoryName, incomeNote } = useHouseholdData();
   const category = incomeCategoryName(extra.categoryId);
   const detail = [
     extra.date ? formatShortDate(extra.date) : null,
-    extra.note && extra.note !== category ? extra.note : null,
-    extra.accountId ? `into ${accountName(accounts, extra.accountId)}` : null,
+    incomeNote(extra) ?? null,
+    extra.accountId ? t('into {account}', { account: accountName(accounts, extra.accountId) }) : null,
   ].filter(Boolean).join(', ');
   return (
     <button type="button" onClick={onOpen} className={ROW}>
@@ -40,7 +41,7 @@ export function TransferRow({ transfer, accounts, onOpen }: { transfer: Transfer
         <Icon name="transfer" className="size-4.5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-fg">Transfer</span>
+        <span className="block truncate font-medium text-fg">{t('Transfer')}</span>
         <span className="block truncate text-xs text-fg-muted">{detail}</span>
       </span>
       <SignedAmount kind="transfer" amount={transfer.amount} original={transfer.original} />

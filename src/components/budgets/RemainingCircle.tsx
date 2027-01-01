@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { color, tint } from '@/theme';
 import { CURRENCY, formatMKD, formatNumber } from '@/utils/format';
+import { t, tn } from '@/i18n/t';
 
 const VIEW = 200;
 const WAVE = 7; // wave height, in view units
@@ -71,10 +72,10 @@ export function RemainingCircle({ remaining, spendable, perDay, daysLeft, pace, 
           <span className="relative">
             <button
               type="button" onClick={() => setShowToday((v) => !v)} disabled={spentToday === undefined}
-              aria-label={showToday ? 'Show what’s left' : 'Show what was spent today'} aria-pressed={showToday}
+              aria-label={showToday ? t('Show what’s left') : t('Show what was spent today')} aria-pressed={showToday}
               className={`rounded-full px-2.5 py-1 text-xs font-semibold shadow-pop transition-transform hover:scale-105 ${showToday ? 'bg-accent text-on-accent' : 'bg-fg text-canvas'}`}
             >
-              Today
+              {t('Today')}
             </button>
           </span>
         </span>
@@ -82,23 +83,23 @@ export function RemainingCircle({ remaining, spendable, perDay, daysLeft, pace, 
       <div className="pointer-events-none relative flex size-full flex-col items-center justify-center text-center" aria-live="polite">
         {showToday && spentToday !== undefined ? (
           <>
-            <span className="text-sm text-fg">Spent today</span>
+            <span className="text-sm text-fg">{t('Spent today')}</span>
             <span className={`fig mt-1 text-figure font-bold leading-none tracking-[-0.02em] ${perDay !== undefined && spentToday > perDay ? 'text-danger' : 'text-fg'}`}>
               {formatNumber(spentToday)}
             </span>
             <span className="mt-0.5 text-xs text-fg">{CURRENCY}</span>
-            {perDay !== undefined && <span className="money mt-2 text-xs font-medium text-fg">of {formatMKD(perDay)} for today</span>}
+            {perDay !== undefined && <span className="money mt-2 text-xs font-medium text-fg">{t('of {amount} for today', { amount: formatMKD(perDay) })}</span>}
           </>
         ) : (
           <>
-            <span className="text-sm text-fg">{over ? 'Over budget' : 'Remaining'}</span>
+            <span className="text-sm text-fg">{over ? t('Over budget') : t('Remaining')}</span>
             <span className={`fig mt-1 text-figure font-bold leading-none tracking-[-0.02em] ${over ? 'text-danger' : 'text-fg'}`}>
               {formatNumber(Math.abs(remaining))}
             </span>
             <span className="mt-0.5 text-xs text-fg">{CURRENCY}</span>
             {perDay !== undefined && daysLeft !== undefined && !over && (
               <span className="money mt-2 text-xs font-medium text-fg">
-                {formatNumber(perDay)}/day, {daysLeft} day{daysLeft === 1 ? '' : 's'} left
+                {tn(daysLeft, '{amount}/day, {n} day left', '{amount}/day, {n} days left', { amount: formatNumber(perDay) })}
               </span>
             )}
           </>

@@ -12,6 +12,7 @@ import { MonthSwitcher } from './MonthSwitcher';
 import { MoreSheet } from './MoreSheet';
 import type { SignedInUser } from './signedInUser';
 import { Sidebar } from './Sidebar';
+import { t, tn } from '@/i18n/t';
 
 interface AppShellProps {
   view: View;
@@ -55,32 +56,32 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
           <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 pt-3 pb-2 sm:gap-3 sm:px-6 lg:h-16 lg:gap-4 lg:py-0">
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
               {isSubScreen(view)
-                ? <IconButton icon="chevronLeft" label="Back" tone="raised" onClick={onBack} className="shrink-0" />
+                ? <IconButton icon="chevronLeft" label={t('Back')} tone="raised" onClick={onBack} className="shrink-0" />
                 : <BrandMark className="size-8 lg:hidden" />}
               <h1 className="flex min-w-0 items-center gap-2 text-headline font-bold tracking-[-0.02em] lg:text-2xl">
                 {/* The screen it hangs off; on phones the back button stands for it. */}
                 {parent && (
                   <span className="hidden min-w-0 items-center gap-2 lg:flex">
-                    <button type="button" onClick={() => onNavigate(parent.view)} className="truncate text-fg-muted transition-colors hover:text-fg">{parent.label}</button>
+                    <button type="button" onClick={() => onNavigate(parent.view)} className="truncate text-fg-muted transition-colors hover:text-fg">{t(parent.label)}</button>
                     <Icon name="chevronRight" aria-hidden className="size-5 shrink-0 text-fg-muted" />
                   </span>
                 )}
-                <span className="truncate lg:hidden">{title ?? screen.phoneLabel ?? screen.label}</span>
-                <span className="hidden truncate lg:inline">{title ?? screen.label}</span>
+                <span className="truncate lg:hidden">{title ?? t(screen.phoneLabel ?? screen.label)}</span>
+                <span className="hidden truncate lg:inline">{title ?? t(screen.label)}</span>
               </h1>
             </div>
             {screen.usesMonth && <div className="shrink-0"><MonthSwitcher month={month} onChange={onMonthChange} /></div>}
             <div className="relative shrink-0">
               <IconButton
                 icon="history" tone="raised" onClick={onOpenNew}
-                label={unseenCount ? `${unseenCount} new ${unseenCount === 1 ? 'entry' : 'entries'}, open Transactions` : 'Latest entries, open Transactions'}
+                label={unseenCount ? tn(unseenCount, '{n} new entry, open Transactions', '{n} new entries, open Transactions') : t('Latest entries, open Transactions')}
               />
               <CountBadge count={unseenCount} className="absolute -top-0.5 -right-0.5 ring-2 ring-canvas" />
             </div>
             {actions && <div className="hidden items-center gap-2 lg:flex">{actions}</div>}
             <div className="hidden lg:block">
               <Button onClick={addEntry} icon="plus">
-                Add entry
+                {t('Add entry')}
                 <kbd className="ml-1 rounded-md bg-on-accent/20 px-1.5 text-xs font-semibold">{ADD_ENTRY_KEY.toUpperCase()}</kbd>
               </Button>
             </div>
@@ -95,7 +96,7 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
       <button
         type="button"
         onClick={addEntry}
-        aria-label="Add entry"
+        aria-label={t('Add entry')}
         className={`fixed right-4 bottom-[calc(var(--spacing-dock)+max(0.25rem,env(safe-area-inset-bottom)))] z-40 inline-flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-pop transition-[translate,background-color] duration-300 ease-out hover:bg-accent-strong motion-reduce:transition-none lg:hidden ${
           dockHidden ? 'translate-y-[calc(var(--spacing-dock)-0.75rem)]' : ''
         }`}

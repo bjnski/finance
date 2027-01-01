@@ -13,6 +13,7 @@ import { Button, IconButton } from '@/components/ui/Button';
 import { MoneyField } from '@/components/ui/MoneyField';
 import { formBoxClass } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { t } from '@/i18n/t';
 
 type IncomeActions = Pick<MonthBudget, 'saveIncome' | 'saveAccountPay' | 'addExtra' | 'removeExtra'>;
 
@@ -38,16 +39,16 @@ export function IncomePanel({ month, budget, actions }: { month: string; budget:
   const close = () => setEditing(null);
 
   return (
-    <Panel title="Income" aside={<span className="fig text-sm text-fg-muted">{formatMKD(totalIncome(budget))} in {formatMonthLabel(month).split(' ')[0]}</span>}>
+    <Panel title={t('Income')} aside={<span className="fig text-sm text-fg-muted">{t('{amount} in {month}', { amount: formatMKD(totalIncome(budget)), month: formatMonthLabel(month).split(' ')[0] })}</span>}>
       {accounts.length === 0 && (
         <div className="mb-4 space-y-3">
           <p className="text-sm text-fg-muted">
-            Add an account for each of you with your monthly pay. The month’s income is then your pay added up, and a bonus can go to whoever got it.
+            {t('Add an account for each of you with your monthly pay. The month’s income is then your pay added up, and a bonus can go to whoever got it.')}
           </p>
           {editing?.kind === 'income' ? (
-            <IncomeForm initial={budget.income} onCancel={close} onSave={(v) => { actions.saveIncome(v).catch(fail('save the income')); close(); }} />
+            <IncomeForm initial={budget.income} onCancel={close} onSave={(v) => { actions.saveIncome(v).catch(fail(t('Couldn’t save the income'))); close(); }} />
           ) : (
-            <Row title="Income this month" amount={budget.income} action={<Button variant="link" icon="pencil" onClick={() => setEditing({ kind: 'income' })}>Edit</Button>} />
+            <Row title={t('Income this month')} amount={budget.income} action={<Button variant="link" icon="pencil" onClick={() => setEditing({ kind: 'income' })}>{t('Edit')}</Button>} />
           )}
         </div>
       )}
@@ -59,12 +60,14 @@ export function IncomePanel({ month, budget, actions }: { month: string; budget:
               <Avatar name={account.name} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium text-fg">
-                  {account.name}{account.id === mine?.id && <span className="ml-1.5 text-xs font-normal text-fg-muted">you</span>}
+                  {account.name}{account.id === mine?.id && <span className="ml-1.5 text-xs font-normal text-fg-muted">{t('you')}</span>}
                 </p>
-                <p className="money text-xs text-fg-muted">Pay {formatMKD(pay)}{extras.length > 0 && `, plus ${extras.length} extra`}</p>
+                <p className="money text-xs text-fg-muted">{extras.length > 0
+                  ? t('Pay {amount}, plus {n} extra', { amount: formatMKD(pay), n: extras.length })
+                  : t('Pay {amount}', { amount: formatMKD(pay) })}</p>
               </div>
               <span className="fig font-semibold text-fg">{formatMKD(total)}</span>
-              <IconButton icon="pencil" label={`Edit ${account.name}’s pay`} onClick={() => setEditing({ kind: 'pay', account })} className="size-8" />
+              <IconButton icon="pencil" label={t('Edit {name}’s pay', { name: account.name })} onClick={() => setEditing({ kind: 'pay', account })} className="size-8" />
             </div>
             {editing?.kind === 'pay' && editing.account.id === account.id && (
               <PayForm
@@ -80,7 +83,7 @@ export function IncomePanel({ month, budget, actions }: { month: string; budget:
 
       {split.household.length > 0 && (
         <div className="mt-2">
-          {accounts.length > 0 && <p className="eyebrow pt-2">Shared</p>}
+          {accounts.length > 0 && <p className="eyebrow pt-2">{t('Shared')}</p>}
           <ExtrasList extras={split.household} onRemove={setRemovingExtra} />
         </div>
       )}
@@ -89,7 +92,7 @@ export function IncomePanel({ month, budget, actions }: { month: string; budget:
         {editing?.kind === 'extra' ? (
           <ExtraForm
             accounts={accounts} initialAccountId={editing.accountId ?? mine?.id} onCancel={close}
-            onSave={(amount, note, accountId) => { actions.addExtra({ amount, note, accountId }).catch(fail('add the extra income')); close(); }}
+            onSave={(amount, note, accountId) => { actions.addExtra({ amount, note, accountId }).catch(fail(t('Couldn’t add the extra income'))); close(); }}
           />
         ) : editing?.kind === 'newAccount' ? (
           <NewAccountForm
@@ -98,16 +101,16 @@ export function IncomePanel({ month, budget, actions }: { month: string; budget:
           />
         ) : (
           <div className="flex flex-wrap gap-x-5 gap-y-2">
-            <Button variant="link" icon="plus" onClick={() => setEditing({ kind: 'extra' })}>Add a bonus or extra</Button>
-            <Button variant="link" icon="plus" onClick={() => setEditing({ kind: 'newAccount' })}>Add an account</Button>
+            <Button variant="link" icon="plus" onClick={() => setEditing({ kind: 'extra' })}>{t('Add a bonus or extra')}</Button>
+            <Button variant="link" icon="plus" onClick={() => setEditing({ kind: 'newAccount' })}>{t('Add an account')}</Button>
           </div>
         )}
       </div>
 
       {removingAccount && (
         <ConfirmDialog
-          message={`Remove ${removingAccount.name}’s account? Their pay leaves this month’s income; earlier months keep it. Their extras stay, as shared income.`}
-          confirmLabel="Remove"
+          message={t('Remove {name}’s account? Their pay leaves this month’s income; earlier months keep it. Their extras stay, as shared income.', { name: removingAccount.name })}
+          confirmLabel={t('Remove')}
           onConfirm={() => {
             remove(removingAccount);
             setRemovingAccount(null);
@@ -117,9 +120,9 @@ export function IncomePanel({ month, budget, actions }: { month: string; budget:
       )}
       {removingExtra && (
         <ConfirmDialog
-          message={`Remove “${extraName(removingExtra)}” (${formatMKD(removingExtra.amount)}) from this month’s income?`}
-          confirmLabel="Remove"
-          onConfirm={() => { actions.removeExtra(removingExtra.id).catch(fail('remove the extra income')); setRemovingExtra(null); }}
+          message={t('Remove “{name}” ({amount}) from this month’s income?', { name: extraName(removingExtra), amount: formatMKD(removingExtra.amount) })}
+          confirmLabel={t('Remove')}
+          onConfirm={() => { actions.removeExtra(removingExtra.id).catch(fail(t('Couldn’t remove the extra income'))); setRemovingExtra(null); }}
           onCancel={() => setRemovingExtra(null)}
         />
       )}
@@ -145,11 +148,11 @@ function ExtrasList({ extras, onRemove }: { extras: ExtraIncome[]; onRemove: (x:
         <li key={x.id} className="flex items-center justify-between gap-3 py-1">
           <span className="min-w-0 text-sm">
             <span className="block truncate text-fg">{extraName(x)}</span>
-            {x.addedBy && <span className="block text-xs text-fg-muted">Extra this month, added by {firstName(x.addedBy)}</span>}
+            {x.addedBy && <span className="block text-xs text-fg-muted">{t('Extra this month, added by {name}', { name: firstName(x.addedBy) ?? x.addedBy })}</span>}
           </span>
           <span className="flex items-center gap-1 whitespace-nowrap">
             <SignedAmount kind="income" amount={x.amount} original={x.original} className="text-sm" />
-            <IconButton icon="close" label={`Remove ${extraName(x)}`} onClick={() => onRemove(x)} className="size-7 hover:text-danger" />
+            <IconButton icon="close" label={t('Remove {name}', { name: extraName(x) })} onClick={() => onRemove(x)} className="size-7 hover:text-danger" />
           </span>
         </li>
       ))}
@@ -164,12 +167,12 @@ function IncomeForm({ initial, onSave, onCancel }: { initial: number; onSave: (v
     <form className={formBoxClass} onSubmit={(e) => {
       e.preventDefault();
       const v = parseDenars(value);
-      if (v === null) { setError('Enter the income in denars.'); return; }
+      if (v === null) { setError(t('Enter the income in denars.')); return; }
       onSave(v);
     }}>
-      <MoneyField label="Income this month" value={value} onChange={setValue} inline autoFocus />
+      <MoneyField label={t('Income this month')} value={value} onChange={setValue} inline autoFocus />
       {error && <p className="text-sm text-danger">{error}</p>}
-      <FormButtons saveLabel="Save" onCancel={onCancel} />
+      <FormButtons saveLabel={t('Save')} onCancel={onCancel} />
     </form>
   );
 }

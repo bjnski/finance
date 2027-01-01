@@ -1,3 +1,4 @@
+import { tx } from '@/i18n/t';
 // Colour tokens as CSS variables, for code that styles outside class names:
 // chart fills and strokes, inline styles. The values live in
 // src/styles/theme.css; nothing here repeats them.
@@ -19,8 +20,9 @@ export const color = (token: ColorToken) => `var(--color-${token})`;
 export const CATEGORY_COLOR_COUNT = 12;
 
 /** What each category colour slot looks like, for labels (matches theme.css). */
+/** Shown through t(). */
 export const CATEGORY_COLOR_NAMES = [
-  'Orange', 'Blue', 'Purple', 'Teal', 'Yellow', 'Pink', 'Indigo', 'Lime', 'Coral', 'Sky', 'Tan', 'Grey',
+  tx('Orange'), tx('Blue'), tx('Purple'), tx('Teal'), tx('Yellow'), tx('Pink'), tx('Indigo'), tx('Lime'), tx('Coral'), tx('Sky'), tx('Tan'), tx('Grey'),
 ] as const satisfies readonly string[] & { length: typeof CATEGORY_COLOR_COUNT };
 
 /** The category colour in slot `slot` (wraps around). */

@@ -6,6 +6,7 @@ import { useCategoryStyle } from '@/theme/useCategoryStyle';
 import { Panel } from '@/components/ui/Panel';
 import { BigAmount } from '@/components/ui/BigAmount';
 import { VsLastMonth } from './VsLastMonth';
+import { t } from '@/i18n/t';
 
 const SIZE = 176;
 const LEGEND_ROWS = 6;
@@ -33,12 +34,12 @@ export function SpendingDonut({ month, spending, previousTotal, categoryName, on
   const rest = slices.slice(LEGEND_ROWS);
 
   return (
-    <Panel title="Expenses" subtitle="This month" onOpen={onOpen} openLabel="Expenses: open Analysis">
+    <Panel title={t('Expenses')} subtitle={t('This month')} onOpen={onOpen} openLabel={t('Expenses: open Analysis')}>
       <BigAmount amount={total} />
       <VsLastMonth month={month} current={total} previous={previousTotal} />
       <div className="mt-5" />
       {total === 0 ? (
-        <p className="text-sm text-fg-muted">Nothing spent yet this month. New entries show up here by category.</p>
+        <p className="text-sm text-fg-muted">{t('Nothing spent yet this month. New entries show up here by category.')}</p>
       ) : (
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
           <div data-own-click className="relative shrink-0" style={{ width: SIZE, height: SIZE }}>
@@ -53,7 +54,7 @@ export function SpendingDonut({ month, spending, previousTotal, categoryName, on
             </PieChart>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
               <span className="fig text-xl font-bold">{formatNumber(total)}</span>
-              <span className="text-xs text-fg-muted">{CURRENCY} spent</span>
+              <span className="text-xs text-fg-muted">{t('{currency} spent', { currency: CURRENCY })}</span>
             </div>
           </div>
 
@@ -73,7 +74,7 @@ export function SpendingDonut({ month, spending, previousTotal, categoryName, on
             ))}
             {rest.length > 0 && (
               <li className="money px-2 pt-1 text-xs text-fg-muted">
-                and {rest.length} more, {formatMKD(sumAmounts(rest))}
+                {t('and {n} more, {amount}', { n: rest.length, amount: formatMKD(sumAmounts(rest)) })}
               </li>
             )}
           </ul>

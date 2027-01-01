@@ -5,6 +5,7 @@ import { monthProgress, projectMonthEnd } from '@/utils/analysis';
 import { formatMKD, formatMonthLabel, formatNumber } from '@/utils/format';
 import { useGlow } from '@/components/charts/useGlow';
 import { chart, color } from '@/theme';
+import { t } from '@/i18n/t';
 
 interface Point {
   day: number;
@@ -36,13 +37,17 @@ export function BudgetProgress({ month, spending, spendable }: { month: string; 
 
   const status = progress.isFuture ? null
     : progress.isCurrent
-      ? onTrack ? `On track, about ${formatMKD(spendable - projected)} left at month end` : `Over pace, about ${formatMKD(projected - spendable)} over by month end`
-      : spent <= spendable ? `Finished ${formatMKD(spendable - spent)} under budget` : `Finished ${formatMKD(spent - spendable)} over budget`;
+      ? onTrack
+        ? t('On track, about {amount} left at month end', { amount: formatMKD(spendable - projected) })
+        : t('Over pace, about {amount} over by month end', { amount: formatMKD(projected - spendable) })
+      : spent <= spendable
+        ? t('Finished {amount} under budget', { amount: formatMKD(spendable - spent) })
+        : t('Finished {amount} over budget', { amount: formatMKD(spent - spendable) });
 
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-medium text-fg-muted">Budget progress</h3>
+        <h3 className="text-sm font-medium text-fg-muted">{t('Budget progress')}</h3>
         {status && (
           <span className={`money inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs font-medium ${onTrack ? 'text-success' : 'text-danger'}`}>
             <span aria-hidden className={`size-1.5 rounded-full ${onTrack ? 'bg-success' : 'bg-danger'}`} />
@@ -62,7 +67,7 @@ export function BudgetProgress({ month, spending, spendable }: { month: string; 
           <Tooltip
             contentStyle={chart.tooltip} labelStyle={chart.tooltipLabel} itemStyle={chart.tooltipItem}
             labelFormatter={(d) => `${d} ${formatMonthLabel(month)}`}
-            formatter={(value: number, name: string) => [formatMKD(value), name === 'spent' ? 'Spent so far' : 'Even pace']}
+            formatter={(value: number, name: string) => [formatMKD(value), name === 'spent' ? t('Spent so far') : t('Even pace')]}
           />
           <Line type="linear" dataKey="even" stroke={color('fg-muted')} strokeDasharray="5 5" strokeWidth={1.5} dot={false} isAnimationActive={false} />
           <Line type="monotone" dataKey="spent" stroke={color(onTrack ? 'accent-strong' : 'danger')} filter={glow.filter} strokeWidth={2.5} dot={false} connectNulls={false} isAnimationActive={false} />
@@ -71,7 +76,7 @@ export function BudgetProgress({ month, spending, spendable }: { month: string; 
           )}
         </LineChart>
       </ResponsiveContainer>
-      <p className="sr-only">{formatNumber(spent)} spent of {formatNumber(spendable)}.</p>
+      <p className="sr-only">{t('{spent} spent of {spendable}.', { spent: formatNumber(spent), spendable: formatNumber(spendable) })}</p>
     </div>
   );
 }

@@ -19,6 +19,8 @@ import { formatDotDate as formatDate, formatMKD, formatShortDate, nextMonth, pre
 import type { Expense } from '@/db/types';
 import { accountOfMember, householdPeople } from '@/utils/accounts';
 import { useHouseholdData } from '@/context/householdDataContext';
+import { richText } from './ui/richText';
+import { t, tn, tx } from '@/i18n/t';
 
 interface BankImportProps {
   /** After an import: on to the entries. */
@@ -37,7 +39,7 @@ const choice = (picked: boolean, size: 'sm' | 'md' = 'md') =>
     picked ? 'bg-accent text-on-accent' : 'bg-raised text-fg hover:bg-line-strong'
   }`;
 const OWNER_KEY = 'finance.statementOwner';
-const KIND_LABEL = { atm: 'Cash withdrawal', transfer: 'Transfer', fee: 'Bank fee', purchase: 'Purchase' } as const;
+const KIND_LABEL = { atm: tx('Cash withdrawal'), transfer: tx('Transfer'), fee: tx('Bank fee'), purchase: tx('Purchase') } as const;
 
 const expensesCol = () => householdCol('expenses');
 
@@ -47,6 +49,12 @@ const STEP_MESSAGE: Record<ImportStep, string> = {
   read: 'read that PDF',
   load: 'load your entries to compare the statement with',
   match: 'match the statement against your entries',
+};
+/** The same, as the person is told. */
+const STEP_FAILED: Record<ImportStep, string> = {
+  read: tx('Couldn’t read that PDF.'),
+  load: tx('Couldn’t load your entries to compare the statement with.'),
+  match: tx('Couldn’t match the statement against your entries.'),
 };
 
 function monthsAround(rows: StatementRow[]): string[] {
@@ -92,7 +100,7 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
   const { expenses: loaded, accounts, profiles } = useHouseholdData();
   const people = useMemo(() => {
     const me = auth.currentUser;
-    return householdPeople(me ? { uid: me.uid, name: me.displayName ?? me.email ?? 'Me' } : null, loaded, profiles);
+    return householdPeople(me ? { uid: me.uid, name: me.displayName ?? me.email ?? t('Me') } : null, loaded, profiles);
   }, [loaded, profiles]);
   const [owner, setOwner] = useState<string>(() => localStorage.getItem(OWNER_KEY) ?? auth.currentUser?.uid ?? '');
   const chooseOwner = (uid: string) => { setOwner(uid); localStorage.setItem(OWNER_KEY, uid); };
@@ -107,8 +115,8 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
   const isPurchase = (r: RowResult) => rowsById.get(r.row.id)?.kind === 'purchase' && !graph.resolve(bankText(r.row))?.notSpending;
   const tagOf = (r: RowResult) => {
     const kind = rowsById.get(r.row.id)?.kind ?? 'purchase';
-    if (kind !== 'purchase') return KIND_LABEL[kind];
-    return graph.resolve(bankText(r.row))?.notSpending ? 'Not spending' : undefined;
+    if (kind !== 'purchase') return t(KIND_LABEL[kind]);
+    return graph.resolve(bankText(r.row))?.notSpending ? t('Not spending') : undefined;
   };
 
   const entered = results.filter((r) => r.status === 'matched' || r.status === 'linked');
@@ -121,6 +129,8 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
   const undecided = unsure.filter((r) => !decisions.has(r.row.id));
   const guessedCount = toAdd.filter((r) => guesses.get(r.row.id)?.basis === 'history' && categoryOf.get(r.row.id) === guesses.get(r.row.id)?.categoryId).length;
   const needsYou = undecided.length + needCategory.length;
+  const questionsLeft = tn(undecided.length, '{n} question', '{n} questions');
+  const categoriesLeft = tn(needCategory.length, '{n} category', '{n} categories');
   const newLinks = entered.filter((r) => r.status === 'matched').length + decidedLink.length;
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -137,8 +147,8 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
       const debits = parsed.filter((r) => r.direction === 'debit');
       if (debits.length === 0) {
         setError(parsed.length
-          ? 'This statement has no outgoing payments.'
-          : 'No transactions found in this PDF. This bank\'s statement layout may not be supported yet.');
+          ? t('This statement has no outgoing payments.')
+          : t("No transactions found in this PDF. This bank's statement layout may not be supported yet."));
         setPhase('pick');
         return;
       }
@@ -178,7 +188,8 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
       setPhase('review');
     } catch (err) {
       console.error(`Statement import failed while it tried to ${STEP_MESSAGE[step]}`, err);
-      setError(`Couldn’t ${STEP_MESSAGE[step]}. ${err instanceof Error && err.message ? `The error: ${err.message}` : 'Try again.'}`);
+      const detail = err instanceof Error && err.message ? t('The error: {message}', { message: err.message }) : t('Try again.');
+      setError(`${t(STEP_FAILED[step])} ${detail}`);
       setPhase('pick');
     }
   }
@@ -265,40 +276,36 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
 
     try {
       await commitInChunks(ops);
-      const parts = [
-        `Added ${toAdd.length} payment${toAdd.length === 1 ? '' : 's'}`,
-        `linked ${links.length} already in the app`,
-        ...(newShops ? [`learned ${newShops} new shop${newShops === 1 ? '' : 's'}`] : []),
-      ];
-      setSummary(`${parts.join(', ')}.`);
+      const added = tn(toAdd.length, 'Added {n} payment', 'Added {n} payments');
+      setSummary(newShops
+        ? t('{added}, linked {linked} already in the app, {learned}.', { added, linked: links.length, learned: tn(newShops, 'learned {n} new shop', 'learned {n} new shops') })
+        : t('{added}, linked {linked} already in the app.', { added, linked: links.length }));
       setPhase('done');
     } catch (err) {
       console.error('Saving the import failed', err);
-      setError('Saving failed. Nothing may have been added; try again.');
+      setError(t('Saving failed. Nothing may have been added; try again.'));
       setPhase('review');
     }
   }
 
   const dates = results.map((r) => r.row.date).sort();
-  const span = dates.length ? `${formatShortDate(dates[0])} to ${formatShortDate(dates[dates.length - 1])}` : '';
+  const span = dates.length ? t('{from} to {to}', { from: formatShortDate(dates[0]), to: formatShortDate(dates[dates.length - 1]) }) : '';
   const setCategory = (id: string, v: string) => setCategoryOf((m) => new Map(m).set(id, v));
 
   return (
     <>
-      <ToolPage title="Import bank statement" width="max-w-4xl">
+      <ToolPage title={t('Import bank statement')} width="max-w-4xl">
         <div className="px-5 sm:px-6 py-5 space-y-4">
           {(phase === 'pick' || phase === 'reading') && (
             <div className="space-y-4">
               <p className="text-body text-fg leading-relaxed">
-                Choose the statement PDF from e-banking. It’s read on this device and never uploaded. Payments you’ve already entered
-                are recognised and linked, the rest get a category from how you file your own entries, and you see everything on one
-                screen before anything is saved.
+                {t('Choose the statement PDF from e-banking. It’s read on this device and never uploaded. Payments you’ve already entered are recognised and linked, the rest get a category from how you file your own entries, and you see everything on one screen before anything is saved.')}
               </p>
               {people.size > 1 && (
                 <fieldset>
-                  <legend className="text-sm text-fg mb-2">Whose statement is it?</legend>
+                  <legend className="text-sm text-fg mb-2">{t('Whose statement is it?')}</legend>
                   <div className="flex flex-wrap gap-1.5">
-                    {[...people, ['', 'Joint account'] as const].map(([uid, name]) => (
+                    {[...people, ['', t('Joint account')] as const].map(([uid, name]) => (
                       <button
                         key={uid || 'joint'} type="button" aria-pressed={owner === uid} onClick={() => chooseOwner(uid)}
                         className={choice(owner === uid)}
@@ -308,7 +315,11 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
                     ))}
                   </div>
                   <p className="mt-1.5 text-xs text-fg-muted">
-                    {owner ? `Categories follow how ${people.get(owner) ?? 'they'} usually files, and new payments are added as theirs.` : 'Categories follow how the household files.'}
+                    {owner
+                      ? (people.has(owner)
+                        ? t('Categories follow how {name} usually files, and new payments are added as theirs.', { name: people.get(owner)! })
+                        : t('Categories follow how they usually file, and new payments are added as theirs.'))
+                      : t('Categories follow how the household files.')}
                   </p>
                 </fieldset>
               )}
@@ -318,7 +329,7 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
                 className="flex h-28 w-full flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-line-strong text-body font-medium text-accent transition-colors hover:bg-raised disabled:cursor-wait disabled:opacity-60"
               >
                 <Icon name="import" className="size-6" />
-                {phase === 'reading' ? 'Reading the statement…' : 'Choose statement PDF'}
+                {phase === 'reading' ? t('Reading the statement…') : t('Choose statement PDF')}
               </button>
               {error && <p className="text-sm text-danger">{error}</p>}
             </div>
@@ -327,40 +338,57 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
           {(phase === 'review' || phase === 'saving') && (
             <>
               <section className="rounded-card bg-raised p-4 sm:p-5">
-                <p className="text-sm text-fg-muted">{results.length} outgoing payments, {span}</p>
+                <p className="text-sm text-fg-muted">{tn(results.length, '{n} outgoing payment, {span}', '{n} outgoing payments, {span}', { span })}</p>
                 <ul className="mt-2 space-y-1.5 text-body text-fg">
-                  <SummaryLine mark="✓" tone="text-success"><b className="fig text-lg font-semibold">{entered.length + decidedLink.length}</b> already in the app{newLinks ? `, ${newLinks} linked now` : ''}</SummaryLine>
+                  <SummaryLine mark="✓" tone="text-success">
+                    {richText(newLinks ? t('{count} already in the app, {n} linked now', { n: newLinks }) : t('{count} already in the app'), {
+                      count: <b className="fig text-lg font-semibold">{entered.length + decidedLink.length}</b>,
+                    })}
+                  </SummaryLine>
                   <SummaryLine mark="+" tone="text-accent">
-                    <b className="fig text-lg font-semibold">{toAdd.length}</b> to add
-                    {guessedCount > 0 && <span className="text-fg-muted">, {guessedCount} with a category guessed from your entries</span>}
+                    {richText(guessedCount > 0 ? t('{count} to add, {guessed}') : t('{count} to add'), {
+                      count: <b className="fig text-lg font-semibold">{toAdd.length}</b>,
+                      guessed: <span className="text-fg-muted">{t('{n} with a category guessed from your entries', { n: guessedCount })}</span>,
+                    })}
                   </SummaryLine>
                   {needsYou > 0 && (
-                    <SummaryLine mark="?" tone="text-danger"><b className="fig text-lg font-semibold">{needsYou}</b> need{needsYou === 1 ? 's' : ''} you, below</SummaryLine>
+                    <SummaryLine mark="?" tone="text-danger">
+                      {richText(tn(needsYou, '{count} needs you, below', '{count} need you, below'), { count: <b className="fig text-lg font-semibold">{needsYou}</b> })}
+                    </SummaryLine>
                   )}
                 </ul>
                 {(incoming > 0 || otherMissing.length > 0) && (
                   <p className="mt-2 text-xs text-fg-muted">
-                    Not added: {[incoming > 0 && `${incoming} incoming`, otherMissing.length > 0 && `${otherMissing.length} transfer${otherMissing.length === 1 ? '' : 's'}, cash or fee${otherMissing.length === 1 ? '' : 's'} (tick to add)`].filter(Boolean).join(', ')}.
+                    {t('Not added: {items}.', {
+                      items: [
+                        incoming > 0 && t('{n} incoming', { n: incoming }),
+                        otherMissing.length > 0 && tn(otherMissing.length, '{n} transfer, cash or fee (tick to add)', '{n} transfers, cash or fees (tick to add)'),
+                      ].filter(Boolean).join(', '),
+                    })}
                   </p>
                 )}
               </section>
 
               {(undecided.length > 0 || unsure.length > 0) && (
-                <Section title="Already entered?" note={`${unsure.length - undecided.length} of ${unsure.length} answered`}>
-                  <p className="text-sm text-fg-muted">These could be entries you typed in, but another entry could be meant too.</p>
+                <Section title={t('Already entered?')} note={t('{answered} of {total} answered', { answered: unsure.length - undecided.length, total: unsure.length })}>
+                  <p className="text-sm text-fg-muted">{t('These could be entries you typed in, but another entry could be meant too.')}</p>
                   {unsure.map((r) => {
                     const d = decisions.get(r.row.id);
                     const e = r.match!.expense;
                     return (
                       <div key={r.row.id} className="border-b border-line py-3 last:border-b-0">
                         <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-sm">
-                          <span className="truncate text-fg">Bank: {bankText(r.row)}</span>
+                          <span className="truncate text-fg">{t('Bank: {text}', { text: bankText(r.row) })}</span>
                           <span className="fig text-fg text-right">{formatMKD(r.row.amount)} <span className="text-xs text-fg-muted">{formatShortDate(r.row.date)}</span></span>
-                          <span className="truncate text-fg-muted">App: {e.description || getCategoryById(e.categoryId)?.name}{e.createdByName ? `, by ${e.createdByName.split(' ')[0]}` : ''}</span>
+                          <span className="truncate text-fg-muted">
+                            {e.createdByName
+                              ? t('App: {what}, by {name}', { what: e.description || getCategoryById(e.categoryId)?.name || '', name: e.createdByName.split(' ')[0] })
+                              : t('App: {what}', { what: e.description || getCategoryById(e.categoryId)?.name || '' })}
+                          </span>
                           <span className="fig text-fg-muted text-right">{formatMKD(e.amount)} <span className="text-xs">{formatShortDate(e.date)}</span></span>
                         </div>
                         <div className="mt-1.5"><ReasonList reasons={r.match!.reasons} compact /></div>
-                        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Is this the same payment?">
+                        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={t('Is this the same payment?')}>
                           {(['link', 'add', 'skip'] as const).map((k) => (
                             <button
                               key={k}
@@ -368,7 +396,7 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
                               onClick={() => setDecisions((m) => new Map(m).set(r.row.id, k))}
                               className={choice(d === k, 'sm')}
                             >
-                              {k === 'link' ? 'Same payment' : k === 'add' ? 'Add as new' : 'Skip'}
+                              {k === 'link' ? t('Same payment') : k === 'add' ? t('Add as new') : t('Skip')}
                             </button>
                           ))}
                         </div>
@@ -383,8 +411,8 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
                 </Section>
               )}
 
-              <Section title="To add" note={`${toAdd.length - decidedAdd.length} of ${missing.length + otherMissing.length} ticked`}>
-                {missing.length === 0 && <p className="py-1 text-sm text-fg-muted">Every purchase on the statement is already in the app.</p>}
+              <Section title={t('To add')} note={t('{ticked} of {total} ticked', { ticked: toAdd.length - decidedAdd.length, total: missing.length + otherMissing.length })}>
+                {missing.length === 0 && <p className="py-1 text-sm text-fg-muted">{t('Every purchase on the statement is already in the app.')}</p>}
                 {[...missing].sort((a, b) => Number(!!categoryOf.get(a.row.id)) - Number(!!categoryOf.get(b.row.id))).map((r) => (
                   <AddRow
                     key={r.row.id} result={r} tag={tagOf(r)}
@@ -396,7 +424,7 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
               </Section>
 
               {otherMissing.length > 0 && (
-                <Section title="Transfers and cash" note="Not added" collapsed>
+                <Section title={t('Transfers and cash')} note={t('Not added')} collapsed>
                   {otherMissing.map((r) => (
                     <AddRow key={r.row.id} result={r} tag={tagOf(r)} checked={selected.has(r.row.id)} onCheck={() => setSelected((s) => toggle(s, r.row.id))}>
                       {selected.has(r.row.id) && (
@@ -407,7 +435,7 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
                 </Section>
               )}
 
-              <Section title="Already in the app" note={`${entered.length}`} collapsed>
+              <Section title={t('Already in the app')} note={`${entered.length}`} collapsed>
                 {entered.map((r) => {
                   const e = r.match!.expense;
                   const differs = Math.round(r.row.amount) !== e.amount;
@@ -415,13 +443,15 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
                     <div key={r.row.id} className="border-b border-line py-2 last:border-b-0">
                       <BankLine row={r.row} />
                       <p className="mt-0.5 text-xs text-fg-muted truncate">
-                        = {formatMKD(e.amount)} on {formatDate(e.date)}{e.description ? `, ${e.description}` : ''}
+                        {e.description
+                          ? t('= {amount} on {date}, {description}', { amount: formatMKD(e.amount), date: formatDate(e.date), description: e.description })
+                          : t('= {amount} on {date}', { amount: formatMKD(e.amount), date: formatDate(e.date) })}
                       </p>
                       <div className="mt-1"><ReasonList reasons={r.match!.reasons} compact /></div>
                       {differs && (
                         <label className="mt-1.5 flex items-center gap-1.5 text-xs text-fg">
                           <input type="checkbox" checked={useBankAmount.has(r.row.id)} onChange={() => setUseBankAmount((s) => toggle(s, r.row.id))} />
-                          Use the bank’s amount ({formatMKD(r.row.amount)})
+                          {t('Use the bank’s amount ({amount})', { amount: formatMKD(r.row.amount) })}
                         </label>
                       )}
                     </div>
@@ -430,7 +460,7 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
               </Section>
 
               {cashEntries.length > 0 && (
-                <Section title="Not on the statement" note="Probably cash" collapsed>
+                <Section title={t('Not on the statement')} note={t('Probably cash')} collapsed>
                   {cashEntries.map((e) => (
                     <div key={e.id} className="flex items-baseline gap-3 border-b border-line py-2 text-sm last:border-b-0">
                       <span className="fig text-fg-muted w-16 shrink-0">{formatShortDate(e.date)}</span>
@@ -443,22 +473,28 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
 
               <label className="flex items-start gap-2 text-sm text-fg">
                 <input type="checkbox" className="mt-1" checked={rememberShops} onChange={() => setRememberShops((v) => !v)} />
-                <span>Remember new shops for next time <span className="block text-xs text-fg-muted">Shops named on the statement are added to Shops &amp; rules with the category used here, so the next import knows them.</span></span>
+                <span>
+                  {richText(t('Remember new shops for next time {details}'), {
+                    details: <span className="block text-xs text-fg-muted">{t('Shops named on the statement are added to Shops & rules with the category used here, so the next import knows them.')}</span>,
+                  })}
+                </span>
               </label>
 
               {error && <p className="text-sm text-danger">{error}</p>}
               <div className="sticky bottom-0 -mx-5 sm:-mx-6 -mb-5 border-t border-line bg-surface/95 backdrop-blur-sm px-5 sm:px-6 py-3 flex flex-wrap items-center justify-end gap-3">
                 {needsYou > 0 && (
                   <span className="text-sm text-danger mr-auto">
-                    {undecided.length > 0 ? `Answer ${undecided.length} question${undecided.length === 1 ? '' : 's'}` : ''}
-                    {undecided.length > 0 && needCategory.length > 0 ? ' and ' : ''}
-                    {needCategory.length > 0 ? `${undecided.length > 0 ? 'pick' : 'Pick'} ${needCategory.length} categor${needCategory.length === 1 ? 'y' : 'ies'}` : ''} first.
+                    {undecided.length > 0 && needCategory.length > 0
+                      ? t('Answer {questions} and pick {categories} first.', { questions: questionsLeft, categories: categoriesLeft })
+                      : undecided.length > 0
+                        ? t('Answer {questions} first.', { questions: questionsLeft })
+                        : t('Pick {categories} first.', { categories: categoriesLeft })}
                   </span>
                 )}
                 {/* Cancelling throws away the parsed statement and your answers, so it asks first. */}
-                <Button variant="ghost" size="lg" onClick={() => setConfirmClose(true)} disabled={phase === 'saving'}>Cancel</Button>
+                <Button variant="ghost" size="lg" onClick={() => setConfirmClose(true)} disabled={phase === 'saving'}>{t('Cancel')}</Button>
                 <Button size="lg" onClick={save} disabled={phase === 'saving' || needsYou > 0}>
-                  {phase === 'saving' ? 'Importing…' : `Import: add ${toAdd.length}, link ${newLinks}`}
+                  {phase === 'saving' ? t('Importing…') : t('Import: add {added}, link {linked}', { added: toAdd.length, linked: newLinks })}
                 </Button>
               </div>
             </>
@@ -467,8 +503,8 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
           {phase === 'done' && (
             <div className="space-y-4">
               <p className="text-body text-fg">{summary}</p>
-              <p className="text-sm text-fg-muted">Anything off can be fixed in Transactions, or found with the Data check.</p>
-              <Button size="lg" onClick={onDone}>See the entries</Button>
+              <p className="text-sm text-fg-muted">{t('Anything off can be fixed in Transactions, or found with the Data check.')}</p>
+              <Button size="lg" onClick={onDone}>{t('See the entries')}</Button>
             </div>
           )}
         </div>
@@ -476,8 +512,8 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
 
       {confirmClose && (
         <ConfirmDialog
-          message="Cancel this import? Nothing has been added yet, and your answers for this statement will be lost."
-          confirmLabel="Cancel import" cancelLabel="Keep reviewing" variant="warning"
+          message={t('Cancel this import? Nothing has been added yet, and your answers for this statement will be lost.')}
+          confirmLabel={t('Cancel import')} cancelLabel={t('Keep reviewing')} variant="warning"
           onConfirm={() => { setConfirmClose(false); onCancel(); }}
           onCancel={() => setConfirmClose(false)}
         />
@@ -532,7 +568,7 @@ function AddRow({ result, tag, checked, onCheck, children }: {
   return (
     <div className={`border-b border-line py-2 last:border-b-0 ${checked ? '' : 'opacity-55'}`}>
       <div className="flex items-start gap-2.5">
-        <input type="checkbox" className="mt-1" checked={checked} onChange={onCheck} aria-label="Add this payment" />
+        <input type="checkbox" className="mt-1" checked={checked} onChange={onCheck} aria-label={t('Add this payment')} />
         <div className="flex-1 min-w-0">
           <BankLine row={result.row} tag={tag} />
           {children && <div className="mt-1.5 pl-17">{children}</div>}
@@ -564,16 +600,18 @@ function CategoryPick({ id, value, onChange, categories, guess, likely, required
         </button>
       ))}
       <select
-        value={value} onChange={(e) => onChange(id, e.target.value)} aria-label="Category"
+        value={value} onChange={(e) => onChange(id, e.target.value)} aria-label={t('Category')}
         className={`${select} ${required && !value ? 'border-danger text-danger' : ''}`}
       >
-        <option value="">Pick a category…</option>
+        <option value="">{t('Pick a category…')}</option>
         {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select>
       {showGuess && (
         <span className="text-xs text-fg-muted">
-          {guess.basis === 'shop' ? 'from the shop'
-            : `guessed from “${guess.words.slice(0, 2).join('”, “')}”${guess.reasons.length ? `, ${guess.reasons.join(', ')}` : ''}`}
+          {guess.basis === 'shop' ? t('from the shop')
+            : guess.reasons.length
+              ? t('guessed from “{words}”, {reasons}', { words: guess.words.slice(0, 2).join('”, “'), reasons: guess.reasons.join(', ') })
+              : t('guessed from “{words}”', { words: guess.words.slice(0, 2).join('”, “') })}
         </span>
       )}
     </div>

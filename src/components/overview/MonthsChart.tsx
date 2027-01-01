@@ -3,6 +3,7 @@ import type { MonthFlow } from '@/utils/cashflow';
 import { formatMKD, formatMonthLabel, formatMonthShort, formatNumber } from '@/utils/format';
 import { useGlow } from '@/components/charts/useGlow';
 import { chart, color, tint } from '@/theme';
+import { t } from '@/i18n/t';
 
 /** Short axis numbers: 1.5k rather than 1.500. */
 const compact = (v: number) => (v >= 1000 ? `${formatNumber(v / 1000)}k` : formatNumber(v));
@@ -24,8 +25,8 @@ function FlowTooltip({ active, payload }: { active?: boolean; payload?: { payloa
   return (
     <div style={chart.tooltip}>
       <p style={chart.tooltipLabel}>{formatMonthLabel(d.month)}</p>
-      <p className="flex justify-between gap-4"><span className="text-fg-muted">In</span><span className="fig font-semibold">{formatMKD(d.in)}</span></p>
-      <p className="flex justify-between gap-4"><span className="text-fg-muted">Spent</span><span className="fig font-semibold">{formatMKD(d.out)}</span></p>
+      <p className="flex justify-between gap-4"><span className="text-fg-muted">{t('In')}</span><span className="fig font-semibold">{formatMKD(d.in)}</span></p>
+      <p className="flex justify-between gap-4"><span className="text-fg-muted">{t('Spent')}</span><span className="fig font-semibold">{formatMKD(d.out)}</span></p>
     </div>
   );
 }
@@ -64,16 +65,16 @@ export function MonthsChart({ data, month, selected, onSelect }: {
             }}
           />
           <Tooltip content={<FlowTooltip />} cursor={{ fill: tint(color('fg'), 5), radius: 14 } as object} />
-          <Bar dataKey="in" name="In" fill={color('accent')} filter={glow.filter} radius={6} maxBarSize={14} minPointSize={3} isAnimationActive={false}>
+          <Bar dataKey="in" name={t('In')} fill={color('accent')} filter={glow.filter} radius={6} maxBarSize={14} minPointSize={3} isAnimationActive={false}>
             {data.map((d) => <Cell key={d.month} fillOpacity={dim(d.month)} />)}
           </Bar>
-          <Bar dataKey="out" name="Spent" fill={color('danger')} filter={glow.filter} radius={6} maxBarSize={14} minPointSize={3} isAnimationActive={false}>
+          <Bar dataKey="out" name={t('Spent')} fill={color('danger')} filter={glow.filter} radius={6} maxBarSize={14} minPointSize={3} isAnimationActive={false}>
             {data.map((d) => <Cell key={d.month} fillOpacity={dim(d.month)} />)}
           </Bar>
         </BarChart>
       </ResponsiveContainer>
       <p className="sr-only">
-        {data.map((d) => `${formatMonthShort(d.month)}: ${formatNumber(d.in)} in, ${formatNumber(d.out)} spent.`).join(' ')}
+        {data.map((d) => t('{month}: {in} in, {out} spent.', { month: formatMonthShort(d.month), in: formatNumber(d.in), out: formatNumber(d.out) })).join(' ')}
       </p>
     </div>
   );

@@ -9,6 +9,7 @@ import { IconButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Segmented } from '@/components/ui/Segmented';
 import { inputClass, selectClass } from '@/components/ui/field';
+import { t } from '@/i18n/t';
 
 const pill = `${selectClass} h-10 rounded-full bg-surface border-line`;
 
@@ -59,43 +60,43 @@ export function FilterBar({ filter, onChange, categories, incomeCategories, acco
           <input
             ref={search} type="search" value={filter.text} onChange={(e) => set('text', e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Escape' && filter.text) { e.stopPropagation(); set('text', ''); } }}
-            placeholder="Search a name or amount" aria-label="Search transactions by name, category or amount"
-            title="Find a name, a category or a note in either alphabet, an amount (1200) or a range (>5000, <500, 1000-2000). Press / to jump here."
+            placeholder={t('Search a name or amount')} aria-label={t('Search transactions by name, category or amount')}
+            title={t('Find a name, a category or a note in either alphabet, an amount (1200) or a range (>5000, <500, 1000-2000). Press / to jump here.')}
             className={`${inputClass} h-10 rounded-full border-line bg-surface pl-10`}
           />
         </div>
-        <select value={filter.sort} onChange={(e) => set('sort', e.target.value as SortOrder)} aria-label="Order" className={`${pill} shrink-0 lg:order-last`}>
-          {SORT_ORDERS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        <select value={filter.sort} onChange={(e) => set('sort', e.target.value as SortOrder)} aria-label={t('Order')} className={`${pill} shrink-0 lg:order-last`}>
+          {SORT_ORDERS.map((o) => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
         </select>
-        <Segmented<Flow> options={FLOWS} value={filter.flow} onChange={(flow) => onChange(withFlow(filter, flow))} label="Which way the money went" className="rounded-full [&>button]:rounded-full" />
+        <Segmented<Flow> options={FLOWS} value={filter.flow} onChange={(flow) => onChange(withFlow(filter, flow))} label={t('Which way the money went')} className="rounded-full [&>button]:rounded-full" />
         {filter.flow !== 'transfer' && (
-          <select value={categoryValue} onChange={(e) => pickCategory(e.target.value)} aria-label="Category" className={pill}>
-            <option value="">{filter.flow === 'in' ? 'All income' : filter.flow === 'out' ? 'All money out' : 'All categories'}</option>
+          <select value={categoryValue} onChange={(e) => pickCategory(e.target.value)} aria-label={t('Category')} className={pill}>
+            <option value="">{filter.flow === 'in' ? t('All income') : filter.flow === 'out' ? t('All money out') : t('All categories')}</option>
             {filter.flow === 'out' && (
               <>
-                <optgroup label="Kind">
-                  {OUT_KINDS.filter((k) => k.value).map((k) => <option key={k.value} value={`${KIND_PREFIX}${k.value}`}>{k.label}</option>)}
+                <optgroup label={t('Kind')}>
+                  {OUT_KINDS.filter((k) => k.value).map((k) => <option key={k.value} value={`${KIND_PREFIX}${k.value}`}>{t(k.label)}</option>)}
                 </optgroup>
-                <optgroup label="Categories">{spendingOptions}</optgroup>
+                <optgroup label={t('Categories')}>{spendingOptions}</optgroup>
               </>
             )}
             {filter.flow === 'in' && incomeOptions}
             {filter.flow === '' && (
               <>
-                <optgroup label="Spending">{spendingOptions}</optgroup>
-                <optgroup label="Income">{incomeOptions}</optgroup>
+                <optgroup label={t('Spending')}>{spendingOptions}</optgroup>
+                <optgroup label={t('Income')}>{incomeOptions}</optgroup>
               </>
             )}
           </select>
         )}
         {accounts.length > 0 && (
-          <select value={filter.accountId} onChange={(e) => set('accountId', e.target.value)} aria-label="Account" className={pill}>
-            <option value="">All accounts</option>
+          <select value={filter.accountId} onChange={(e) => set('accountId', e.target.value)} aria-label={t('Account')} className={pill}>
+            <option value="">{t('All accounts')}</option>
             {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         )}
         {isFiltered(filter) && (
-          <IconButton icon="close" label="Clear the search and filters" tone="raised" onClick={() => onChange({ ...NO_FILTER, sort: filter.sort })} />
+          <IconButton icon="close" label={t('Clear the search and filters')} tone="raised" onClick={() => onChange({ ...NO_FILTER, sort: filter.sort })} />
         )}
     </div>
   );

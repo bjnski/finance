@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
 import { formatDayHeading } from '@/utils/format';
 import { Icon } from './Icon';
+import { t } from '@/i18n/t';
 
 /** Opens the browser's date picker; desktop browsers don't on a plain click. */
 function openPicker(e: MouseEvent<HTMLInputElement>) {
@@ -14,7 +15,7 @@ function openPicker(e: MouseEvent<HTMLInputElement>) {
 // A date shown as "Today" / "Mon, 28 Dec" with a calendar icon. The real date
 // input lies over it, so a tap opens the phone's wheel and a click opens the
 // desktop picker.
-export function DateButton({ id, value, min, max, onChange, label = 'Date' }: {
+export function DateButton({ id, value, min, max, onChange, label = t('Date') }: {
   id?: string;
   value: string;
   min?: string;

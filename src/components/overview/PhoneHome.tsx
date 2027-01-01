@@ -10,6 +10,7 @@ import type { BudgetTarget } from '@/components/budgets/BudgetSheet';
 import { MonthsChart } from './MonthsChart';
 import { FlowHeading } from './FlowHeading';
 import { useCashFlow } from './useCashFlow';
+import { t } from '@/i18n/t';
 
 // The Overview on a phone: budgets as rings, the month's cash flow against
 // the months before, then every entry of the month by day.
@@ -30,12 +31,12 @@ export function PhoneHome({ month, budget, onNavigate, onOpenBudget }: {
 
       <section>
         <FlowHeading shown={flow.shown} selected={flow.selected} onClear={() => flow.select(null)} stacked />
-        <p className="mt-1 text-sm text-fg-muted">Cash flow, {formatMonthLabel(flow.selected ?? month)}</p>
+        <p className="mt-1 text-sm text-fg-muted">{t('Cash flow, {month}', { month: formatMonthLabel(flow.selected ?? month) })}</p>
         <div className="mt-4"><MonthsChart data={flow.data} month={month} selected={flow.selected} onSelect={flow.select} /></div>
       </section>
 
       {all.length === 0 ? (
-        <p className="rounded-card bg-surface px-4 py-8 text-center text-sm text-fg-muted">No entries in {formatMonthLabel(month)} yet. Tap + to add one.</p>
+        <p className="rounded-card bg-surface px-4 py-8 text-center text-sm text-fg-muted">{t('No entries in {month} yet. Tap + to add one.', { month: formatMonthLabel(month) })}</p>
       ) : (
         <EntriesByDay entries={all} onOpen={setOpen} />
       )}

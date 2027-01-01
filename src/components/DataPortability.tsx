@@ -8,7 +8,9 @@ import { householdCol } from '@/db/householdRef';
 import { commitInChunks } from '@/db/batch';
 import { BACKUP_COLLECTIONS, BACKUP_VERSION, readBackup, restoredCollections, reviveTimestamps } from '@/db/backupFormat';
 import type { ExportData } from '@/db/types';
-import { todayISO } from '@/utils/format';
+import { formatDotDate, toISODate, todayISO } from '@/utils/format';
+import { richText } from '@/components/ui/richText';
+import { t } from '@/i18n/t';
 
 interface DataPortabilityProps {
   /** After a restore: back to the app. */
@@ -83,7 +85,7 @@ export function DataPortability({ onRestored }: DataPortabilityProps) {
       setTimeout(() => { setImportSuccess(false); onRestored(); }, 1500);
     } catch (err) {
       console.error('Restore failed', err);
-      setImportError('The restore stopped partway. Check the connection and restore the same file again.');
+      setImportError(t('The restore stopped partway. Check the connection and restore the same file again.'));
     } finally {
       setBusy(false);
     }
@@ -91,18 +93,18 @@ export function DataPortability({ onRestored }: DataPortabilityProps) {
 
   return (
     <>
-      <ToolPage title="Backup & restore" width="max-w-xl">
+      <ToolPage title={t('Backup & restore')} width="max-w-xl">
         <div className="space-y-4 p-5 sm:p-5">
           <section className="space-y-2">
-            <h3 className="text-sm font-semibold text-fg">Export</h3>
-            <p className="text-xs text-fg-muted">Download all your data as a JSON file.</p>
-            <Button block icon="backup" onClick={handleExport}>Download backup</Button>
+            <h3 className="text-sm font-semibold text-fg">{t('Export')}</h3>
+            <p className="text-xs text-fg-muted">{t('Download all your data as a JSON file.')}</p>
+            <Button block icon="backup" onClick={handleExport}>{t('Download backup')}</Button>
           </section>
 
           <section className="space-y-2 border-t border-line pt-5">
-            <h3 className="text-sm font-semibold text-fg">Restore</h3>
+            <h3 className="text-sm font-semibold text-fg">{t('Restore')}</h3>
             <p className="text-xs text-fg-muted">
-              Restore from a backup file. <strong className="text-fg">Replaces all current data.</strong>
+              {richText(t('Restore from a backup file. {warning}'), { warning: <strong className="text-fg">{t('Replaces all current data.')}</strong> })}
             </p>
             <input ref={fileInputRef} type="file" accept=".json,application/json" onChange={handleFileChange} className="hidden" />
             <button
@@ -112,7 +114,7 @@ export function DataPortability({ onRestored }: DataPortabilityProps) {
               }`}
             >
               <Icon name={importSuccess ? 'check' : 'import'} className="size-4" />
-              {busy ? 'Restoring…' : importSuccess ? 'Restored successfully' : 'Choose backup file'}
+              {busy ? t('Restoring…') : importSuccess ? t('Restored successfully') : t('Choose backup file')}
             </button>
             {importError && <p className="text-xs text-danger">{importError}</p>}
           </section>
@@ -121,8 +123,8 @@ export function DataPortability({ onRestored }: DataPortabilityProps) {
 
       {pendingImport && (
         <ConfirmDialog
-          message={`This will replace all current data with the backup from ${new Date(pendingImport.exportedAt).toLocaleDateString()}. This cannot be undone.`}
-          confirmLabel="Restore" variant="warning"
+          message={t('This will replace all current data with the backup from {date}. This cannot be undone.', { date: formatDotDate(toISODate(new Date(pendingImport.exportedAt))) })}
+          confirmLabel={t('Restore')} variant="warning"
           onConfirm={confirmImport} onCancel={() => setPendingImport(null)} />
       )}
     </>

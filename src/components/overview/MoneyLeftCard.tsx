@@ -7,6 +7,7 @@ import { formatMKD } from '@/utils/format';
 import { Panel } from '@/components/ui/Panel';
 import { BigAmount } from '@/components/ui/BigAmount';
 import { LeftChart } from '@/components/accounts/LeftChart';
+import { t } from '@/i18n/t';
 
 // What's left of the month's money across the accounts, day by day.
 export function MoneyLeftCard({ month, budget, onOpen }: { month: string; budget: Budget; onOpen: () => void }) {
@@ -19,12 +20,14 @@ export function MoneyLeftCard({ month, budget, onOpen }: { month: string; budget
     [total.income, all, kindOf, progress.days, progress.isFuture, progress.day],
   );
   const out = total.spent + total.saved;
+  // The amount paid out is drawn in red, inside the sentence.
+  const [before, after] = t('{out} of {income} paid out', { income: formatMKD(total.income) }).split('{out}');
 
   return (
-    <Panel title="Money left" subtitle="This month" onOpen={onOpen} openLabel="Money left: open Accounts">
+    <Panel title={t('Money left')} subtitle={t('This month')} onOpen={onOpen} openLabel={t('Money left: open Accounts')}>
       <BigAmount amount={total.left} />
       <p className="money mt-2 text-sm text-fg-muted">
-        <span className="font-medium text-danger">↓ {formatMKD(out)}</span> of {formatMKD(total.income)} paid out
+        {before}<span className="font-medium text-danger">↓ {formatMKD(out)}</span>{after}
       </p>
       <div className="mt-4"><LeftChart month={month} points={points} /></div>
     </Panel>

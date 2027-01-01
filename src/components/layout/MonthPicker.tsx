@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { currentMonth, formatMonthShort, monthKey } from '@/utils/format';
+import { currentMonth, formatMonthLabel, formatMonthShort, monthKey } from '@/utils/format';
 import { Icon } from '@/components/ui/Icon';
+import { t } from '@/i18n/t';
 
 const MONTH_INDEXES = Array.from({ length: 12 }, (_, i) => i);
 
@@ -17,13 +18,13 @@ export function MonthPicker({ month, marked, onPick }: {
   const step = 'inline-flex size-8 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-line-strong hover:text-fg';
 
   return (
-    <div role="dialog" aria-label="Pick a month" className="w-72 rounded-card border border-line-strong bg-raised p-3 shadow-pop">
+    <div role="dialog" aria-label={t('Pick a month')} className="w-72 rounded-card border border-line-strong bg-raised p-3 shadow-pop">
       <div className="mb-2 flex items-center justify-between">
-        <button type="button" onClick={() => setYear((y) => y - 1)} aria-label="Previous year" className={step}>
+        <button type="button" onClick={() => setYear((y) => y - 1)} aria-label={t('Previous year')} className={step}>
           <Icon name="chevronLeft" className="size-4" />
         </button>
         <span className="fig text-sm font-semibold text-fg" aria-live="polite">{year}</span>
-        <button type="button" onClick={() => setYear((y) => y + 1)} aria-label="Next year" className={step}>
+        <button type="button" onClick={() => setYear((y) => y + 1)} aria-label={t('Next year')} className={step}>
           <Icon name="chevronRight" className="size-4" />
         </button>
       </div>
@@ -34,7 +35,7 @@ export function MonthPicker({ month, marked, onPick }: {
           return (
             <button
               key={key} type="button" onClick={() => onPick(key)} aria-pressed={selected}
-              aria-label={new Date(year, i, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+              aria-label={formatMonthLabel(key)}
               className={`relative flex h-11 flex-col items-center justify-center rounded-control text-sm transition-colors ${
                 selected ? 'bg-accent font-semibold text-on-accent' : `text-fg hover:bg-line-strong ${key === today ? 'ring-1 ring-accent ring-inset' : ''}`
               }`}
@@ -47,7 +48,7 @@ export function MonthPicker({ month, marked, onPick }: {
       </div>
       {month !== today && (
         <button type="button" onClick={() => onPick(today)} className="mt-3 w-full rounded-control py-2 text-sm font-medium text-accent transition-colors hover:bg-line-strong">
-          Back to this month
+          {t('Back to this month')}
         </button>
       )}
     </div>

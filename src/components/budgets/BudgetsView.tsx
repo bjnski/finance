@@ -12,6 +12,7 @@ import { BudgetDetails } from './BudgetDetails';
 import { CategoryBudgets } from './CategoryBudgets';
 import { IncomePanel } from './IncomePanel';
 import { SavingsPanel } from './SavingsPanel';
+import { t } from '@/i18n/t';
 
 export type BudgetActions = Omit<MonthBudget, 'budget'>;
 
@@ -35,7 +36,7 @@ export function BudgetsView({ month, budget, actions, onSelectCategory, onAddEnt
 
   return (
     <div className="space-y-4">
-      <Panel title="Total budget">
+      <Panel title={t('Total budget')}>
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <RemainingCircle
             remaining={spendable - spent} spendable={spendable} perDay={allowance?.perDay} daysLeft={allowance?.daysLeft}

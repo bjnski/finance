@@ -9,6 +9,7 @@ import { chart, color } from '@/theme';
 import { Panel } from './ui/Panel';
 import { Spinner } from './ui/Spinner';
 import { Stat } from './ui/Stat';
+import { t } from '@/i18n/t';
 
 const MONTHS_BACK = 6;
 
@@ -54,11 +55,11 @@ export function SavingsTracker({ month }: { month: string }) {
   };
 
   return (
-    <Panel title="Savings" aside={`Last ${MONTHS_BACK} months`}>
+    <Panel title={t('Savings')} aside={t('Last {n} months', { n: MONTHS_BACK })}>
       {expensesLoading && !hasData ? (
         <Spinner />
       ) : !hasData ? (
-        <p className="text-sm text-fg-muted py-8 text-center">Set an income and savings goal for a month to start tracking.</p>
+        <p className="text-sm text-fg-muted py-8 text-center">{t('Set an income and savings goal for a month to start tracking.')}</p>
       ) : (
         <>
           <ResponsiveContainer width="100%" height={190}>
@@ -72,7 +73,7 @@ export function SavingsTracker({ month }: { month: string }) {
                 contentStyle={chart.tooltip} labelStyle={chart.tooltipLabel} itemStyle={chart.tooltipItem}
                 formatter={(value: number, name: string, item: { payload?: SavingsPoint }) => [
                   formatMKD(value),
-                  name === 'saved' ? (item.payload?.complete ? 'Saved' : 'Saved so far') : 'Goal',
+                  name === 'saved' ? (item.payload?.complete ? t('Saved') : t('Saved so far')) : t('Goal'),
                 ]}
                 labelFormatter={(_label, payload) => (payload?.[0] ? formatMonthLabel(payload[0].payload.month) : '')}
               />
@@ -99,33 +100,35 @@ export function SavingsTracker({ month }: { month: string }) {
           </ResponsiveContainer>
 
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-xs bg-accent-strong" /> Met the goal</span>
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-xs bg-warning" /> Short of it</span>
-            <span className="flex items-center gap-1.5"><span className="w-4 border-t border-dashed border-fg-muted" /> The goal</span>
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-xs bg-accent-strong" /> {t('Met the goal')}</span>
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-xs bg-warning" /> {t('Short of it')}</span>
+            <span className="flex items-center gap-1.5"><span className="w-4 border-t border-dashed border-fg-muted" /> {t('The goal')}</span>
             {data.some((d) => !d.complete && d.saved !== null) && (
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-xs border border-dashed border-fg-muted" /> In progress</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-xs border border-dashed border-fg-muted" /> {t('In progress')}</span>
             )}
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4">
             {current && current.saved !== null && current.goal !== null ? (
               <Stat
-                label={current.complete ? `Saved in ${formatMonthShort(month)}` : `${formatMonthShort(month)} so far`}
+                label={current.complete ? t('Saved in {month}', { month: formatMonthShort(month) }) : t('{month} so far', { month: formatMonthShort(month) })}
                 value={formatMKD(current.saved)}
                 sub={
                   current.saved >= current.goal
-                    ? `${formatMKD(current.saved - current.goal)} ${current.complete ? 'over goal' : 'above goal for now'}`
-                    : `${formatMKD(current.goal - current.saved)} short of goal`
+                    ? current.complete
+                      ? t('{amount} over goal', { amount: formatMKD(current.saved - current.goal) })
+                      : t('{amount} above goal for now', { amount: formatMKD(current.saved - current.goal) })
+                    : t('{amount} short of goal', { amount: formatMKD(current.goal - current.saved) })
                 }
                 tone={current.saved >= current.goal ? 'success' : 'danger'}
               />
             ) : (
-              <Stat label={`Saved in ${formatMonthShort(month)}`} value="—" sub="no budget set" />
+              <Stat label={t('Saved in {month}', { month: formatMonthShort(month) })} value="—" sub={t('no budget set')} />
             )}
             <Stat
-              label={done.length ? `Saved over ${done.length} full months` : 'Saved over full months'}
+              label={done.length ? t('Saved over {n} full months', { n: done.length }) : t('Saved over full months')}
               value={done.length ? formatMKD(cumulative) : '—'}
-              sub={done.length ? 'cumulative actual' : 'none in this window yet'}
+              sub={done.length ? t('cumulative actual') : t('none in this window yet')}
               tone={done.length ? (cumulative >= 0 ? 'success' : 'danger') : undefined}
             />
           </div>

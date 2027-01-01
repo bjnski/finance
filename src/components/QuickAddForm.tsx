@@ -32,6 +32,7 @@ import { CurrencyRows } from '@/components/entries/CurrencyRows';
 import { AutofillList } from '@/components/entries/AutofillList';
 import { autofillFor, type Autofill } from '@/utils/autofill';
 import { DEFAULT_INCOME_CATEGORY, SAVINGS_CATEGORY } from '@/config/categories';
+import { t, tx } from '@/i18n/t';
 
 interface QuickAddFormProps {
   month: string;
@@ -53,18 +54,19 @@ interface QuickAddFormProps {
 type EntryMode = 'expense' | 'income' | 'savings' | 'transfer';
 
 const MODES: { value: EntryMode; label: string }[] = [
-  { value: 'expense', label: 'Expense' },
-  { value: 'income', label: 'Income' },
-  { value: 'savings', label: 'Savings' },
-  { value: 'transfer', label: 'Transfer' },
+  { value: 'expense', label: tx('Expense') },
+  { value: 'income', label: tx('Income') },
+  { value: 'savings', label: tx('Savings') },
+  { value: 'transfer', label: tx('Transfer') },
 ];
 
-const SUBMIT_LABEL: Record<EntryMode, string> = { expense: 'Add', income: 'Add income', savings: 'Save', transfer: 'Move money' };
+// In English; shown with t().
+const SUBMIT_LABEL: Record<EntryMode, string> = { expense: tx('Add'), income: tx('Add income'), savings: tx('Save'), transfer: tx('Move money') };
 const MEMO_HINT: Record<EntryMode, string> = {
-  expense: 'Describe it, e.g. Ramstore',
-  income: 'What is it? e.g. Bonus',
-  savings: 'What for? e.g. Holiday fund',
-  transfer: 'What for? e.g. Share of the rent',
+  expense: tx('Describe it, e.g. Ramstore'),
+  income: tx('What is it? e.g. Bonus'),
+  savings: tx('What for? e.g. Holiday fund'),
+  transfer: tx('What for? e.g. Share of the rent'),
 };
 
 /** Remembers the "Keep open" switch on this device. */
@@ -177,7 +179,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
     const spentInCat = sumAmounts(expenses.filter((e) => e.categoryId === categoryId));
     const projected = spentInCat + Math.round(denars);
     if (projected <= selectedLimit) return null;
-    return `This puts ${selectedCat.name} at ${formatMKD(projected)}, over its ${formatMKD(selectedLimit)} limit.`;
+    return t('This puts {category} at {amount}, over its {limit} limit.', { category: selectedCat.name, amount: formatMKD(projected), limit: formatMKD(selectedLimit) });
   })();
 
   // Anything changed from how the form opened (a category picked up front doesn't count).
@@ -208,25 +210,25 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
     finish();
     try {
       await onAddIncome(details);
-      notify(`Added ${shown(value, original)} to ${formatMonthLabel(month)}’s income`);
+      notify(t('Added {amount} to {month}’s income', { amount: shown(value, original), month: formatMonthLabel(month) }));
     } catch (err) {
       console.error('Failed to add income', err);
-      notify(`Couldn’t add ${shown(value, original)}. Please try again.`, 'danger');
+      notify(t('Couldn’t add {amount}. Please try again.', { amount: shown(value, original) }), 'danger');
     }
   }
 
   async function recordTransfer({ amount: value, original }: Converted) {
     if (!onAddTransfer) return;
     const details = { amount: value, original, fromAccountId: accountId, toAccountId, date, note: description.trim() };
-    const name = (id: string) => accounts.find((a) => a.id === id)?.name ?? 'Shared';
+    const name = (id: string) => accounts.find((a) => a.id === id)?.name ?? t('Shared');
     clearForm();
     finish();
     try {
       await onAddTransfer(details);
-      notify(`Moved ${shown(value, original)} from ${name(details.fromAccountId)} to ${name(details.toAccountId)}`);
+      notify(t('Moved {amount} from {from} to {to}', { amount: shown(value, original), from: name(details.fromAccountId), to: name(details.toAccountId) }));
     } catch (err) {
       console.error('Failed to add the transfer', err);
-      notify(`Couldn’t move ${shown(value, original)}. Please try again.`, 'danger');
+      notify(t('Couldn’t move {amount}. Please try again.', { amount: shown(value, original) }), 'danger');
     }
   }
 
@@ -235,22 +237,22 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
       setChosenId(await addCategory(SAVINGS_CATEGORY, 'savings'));
     } catch (err) {
       console.error('Failed to add the savings category', err);
-      setError('Couldn’t add the savings category.');
+      setError(t('Couldn’t add the savings category.'));
     }
   }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!amount || isNaN(typedAmount) || typedAmount <= 0) { setError('Enter a positive amount.'); return; }
+    if (!amount || isNaN(typedAmount) || typedAmount <= 0) { setError(t('Enter a positive amount.')); return; }
     const converted = convert(typedAmount, currency, rate);
-    if (converted.amount <= 0) { setError(`That’s less than 1 ${CURRENCY}.`); return; }
+    if (converted.amount <= 0) { setError(t('That’s less than 1 {currency}.', { currency: CURRENCY })); return; }
     if (mode === 'income') { recordIncome(converted); return; }
     if (mode === 'transfer') {
-      if (accountId === toAccountId) { setError('Pick two different accounts.'); return; }
+      if (accountId === toAccountId) { setError(t('Pick two different accounts.')); return; }
       recordTransfer(converted);
       return;
     }
-    if (!categoryId) { setError(mode === 'savings' ? 'Pick where the savings go.' : 'Select a category.'); return; }
+    if (!categoryId) { setError(mode === 'savings' ? t('Pick where the savings go.') : t('Select a category.')); return; }
     const entry: NewEntry = {
       ...converted, categoryId, description: description.trim(), date,
       ...(accountId ? { accountId } : {}),
@@ -267,7 +269,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
     const { match } = pendingDuplicate;
     setPendingDuplicate(null);
     clearForm();
-    setNote(`Not added: it's already recorded from the bank statement (${formatMKD(match.expense.amount)} on ${formatDotDate(match.expense.date)}).`);
+    setNote(t("Not added: it's already recorded from the bank statement ({amount} on {date}).", { amount: formatMKD(match.expense.amount), date: formatDotDate(match.expense.date) }));
   }
 
   async function record(entry: NewEntry) {
@@ -281,14 +283,14 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
     // which never happens while offline). So we confirm as soon as it's queued
     // and only surface an error if the write is actually rejected.
     clearForm();
-    notify(`Recorded ${shown(entry.amount, entry.original)} in ${getCategoryById(entry.categoryId)?.name ?? 'a category'}`);
+    notify(t('Recorded {amount} in {category}', { amount: shown(entry.amount, entry.original), category: getCategoryById(entry.categoryId)?.name ?? t('a category') }));
     finish();
 
     try {
       await addExpense(shopId ? { ...entry, shopId } : entry);
     } catch (err) {
       console.error('Failed to record expense', err);
-      notify(`Couldn’t save ${formatMKD(entry.amount)}. Please add it again.`, 'danger');
+      notify(t('Couldn’t save {amount}. Please add it again.', { amount: formatMKD(entry.amount) }), 'danger');
     }
   }
 
@@ -308,26 +310,26 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
   const accentName = mode === 'income' ? incomeCategoryName(incomeCategoryId) : hasCategory ? selectedCat?.name : undefined;
   const accent = accentName ? categoryStyle(accentName).color : undefined;
   useEffect(() => { onAccentChange?.(accent); }, [accent, onAccentChange]);
-  const accountOptions = [...accounts.map((a) => ({ value: a.id!, label: a.name })), { value: '', label: 'Shared' }];
+  const accountOptions = [...accounts.map((a) => ({ value: a.id!, label: a.name })), { value: '', label: t('Shared') }];
 
   return (
     <>
       <form onSubmit={handleSubmit} className="space-y-4 px-5 pb-6 sm:px-6">
         <Segmented
-          options={MODES} value={mode} label="What are you adding"
+          options={MODES} value={mode} label={t('What are you adding')}
           onChange={(m) => { setMode(m); setChosenId(''); setPickingCategory(true); setError(''); }}
         />
 
         <div className="divide-y divide-line rounded-card bg-raised/50 px-4">
           <div className="flex items-center gap-2 py-4">
-            <label htmlFor="entry-amount" className="sr-only">Amount in {currency}</label>
+            <label htmlFor="entry-amount" className="sr-only">{t('Amount in {currency}', { currency })}</label>
             <input
               id="entry-amount" type="text" inputMode="decimal" autoComplete="off"
               value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0"
               autoFocus className={`${amountInputClass} min-w-0 flex-1 text-entry`}
             />
             <RowSelect
-              label="Currency" value={currency} options={CURRENCIES.map((c) => ({ value: c.code, label: c.code }))}
+              label={t('Currency')} value={currency} options={CURRENCIES.map((c) => ({ value: c.code, label: c.code }))}
               onChange={(code) => { setCurrency(code); setTypedRate(null); }}
             />
           </div>
@@ -339,7 +341,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
             onFocus={() => setMemoActive(true)}
             onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setMemoActive(false); }}
           >
-            <label htmlFor="entry-memo" className="sr-only">{mode === 'income' ? 'What is it?' : mode === 'transfer' ? 'What for?' : 'What was it?'}</label>
+            <label htmlFor="entry-memo" className="sr-only">{mode === 'income' ? t('What is it?') : mode === 'transfer' ? t('What for?') : t('What was it?')}</label>
             <textarea
               id="entry-memo" ref={memoField} value={description} rows={1} maxLength={200}
               onChange={(e) => { setDescription(e.target.value); setMemoActive(true); }}
@@ -350,7 +352,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
                 }
                 if (e.key === 'Escape' && memoActive && fills.length > 0) { e.preventDefault(); setMemoActive(false); }
               }}
-              placeholder={MEMO_HINT[mode]}
+              placeholder={t(MEMO_HINT[mode])}
               aria-autocomplete="list"
               className={memoRowClass}
             />
@@ -374,12 +376,12 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
           </div>
 
           {hasCategory && (
-            <FieldRow label="Category">
+            <FieldRow label={t('Category')}>
               {categories.length === 0 && mode === 'savings' ? (
-                <Button variant="link" icon="plus" onClick={createSavingsCategory}>Add a “{SAVINGS_CATEGORY}” category</Button>
+                <Button variant="link" icon="plus" onClick={createSavingsCategory}>{t('Add a “{name}” category', { name: t(SAVINGS_CATEGORY) })}</Button>
               ) : (
                 <button type="button" onClick={() => setPickingCategory((v) => !v)} aria-expanded={pickingCategory} className="flex min-w-0 items-center gap-2 text-fg">
-                  {selectedCat ? <><CategoryIcon name={selectedCat.name} size="sm" /><span className="truncate">{selectedCat.name}</span></> : <span className="text-fg-muted">Select category</span>}
+                  {selectedCat ? <><CategoryIcon name={selectedCat.name} size="sm" /><span className="truncate">{selectedCat.name}</span></> : <span className="text-fg-muted">{t('Select category')}</span>}
                   <Icon name="chevronDown" className={`size-4 shrink-0 text-fg-muted transition-transform ${pickingCategory ? 'rotate-180' : ''}`} />
                 </button>
               )}
@@ -391,7 +393,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
             </div>
           )}
           {mode === 'income' && (
-            <FieldRow label="Category">
+            <FieldRow label={t('Category')}>
               <button type="button" onClick={() => setPickingCategory((v) => !v)} aria-expanded={pickingCategory} className="flex min-w-0 items-center gap-2 text-fg">
                 <CategoryIcon name={incomeCategoryName(incomeCategoryId)} size="sm" />
                 <span className="truncate">{incomeCategoryName(incomeCategoryId)}</span>
@@ -406,26 +408,26 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
           )}
 
           {accounts.length > 0 && mode !== 'transfer' && (
-            <FieldRow label={mode === 'income' ? 'Into' : 'From'}>
+            <FieldRow label={mode === 'income' ? t('Into') : t('From')}>
               <AccountChoice accounts={accounts} value={accountId} onChange={setAccountId} allowShared />
             </FieldRow>
           )}
           {mode === 'transfer' && accounts.length > 0 && (
             <div className="divide-y divide-line">
-              <FieldRow label="From account">
-                <RowSelect label="From account" value={accountId} options={accountOptions} onChange={setAccountId} />
+              <FieldRow label={t('From account')}>
+                <RowSelect label={t('From account')} value={accountId} options={accountOptions} onChange={setAccountId} />
               </FieldRow>
-              <FieldRow label="To account">
+              <FieldRow label={t('To account')}>
                 {/* The swap sits in the row, not over the line between them, so long account names never run under it. */}
                 <span className="flex min-w-0 items-center gap-2">
                   <button
-                    type="button" aria-label="Swap the accounts" title="Swap"
+                    type="button" aria-label={t('Swap the accounts')} title={t('Swap')}
                     onClick={() => { setAccountId(toAccountId); setToChoice(accountId); }}
                     className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-fg-muted transition-colors hover:text-fg"
                   >
                     <Icon name="swap" className="size-4" />
                   </button>
-                  <RowSelect label="To account" value={toAccountId} options={accountOptions} onChange={setToChoice} />
+                  <RowSelect label={t('To account')} value={toAccountId} options={accountOptions} onChange={setToChoice} />
                 </span>
               </FieldRow>
             </div>
@@ -433,19 +435,19 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
           {mode === 'transfer' && (accounts.length === 0 || !onAddTransfer) && (
             <p className="py-3.5 text-sm text-fg-muted">
               {accounts.length === 0
-                ? 'Add an account for each of you in Accounts first, then move money between them.'
-                : `Set up ${formatMonthLabel(month)}’s budget first, then move money between accounts.`}
+                ? t('Add an account for each of you in Accounts first, then move money between them.')
+                : t('Set up {month}’s budget first, then move money between accounts.', { month: formatMonthLabel(month) })}
             </p>
           )}
 
-          <FieldRow label="Date">
+          <FieldRow label={t('Date')}>
             <DateButton id="entry-date" value={date} min={dateBounds.min} max={dateBounds.max} onChange={setDate} />
           </FieldRow>
           {mode === 'income' && (
             <p className="py-3.5 text-sm text-fg-muted">
               {onAddIncome
-                ? `Added to ${formatMonthLabel(month)}’s income, raising what there is to spend.`
-                : `Set up ${formatMonthLabel(month)}’s budget first, then add income to it.`}
+                ? t('Added to {month}’s income, raising what there is to spend.', { month: formatMonthLabel(month) })
+                : t('Set up {month}’s budget first, then add income to it.', { month: formatMonthLabel(month) })}
             </p>
           )}
         </div>
@@ -456,32 +458,32 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
         {error && <p className="text-sm text-danger">{error}</p>}
 
         <div className="flex items-center gap-3 pt-1">
-          <Switch checked={keepOpen} onChange={(v) => { setKeepOpen(v); localStorage.setItem(KEEP_OPEN_KEY, v ? '1' : '0'); }} label="Keep open" />
-          {isDirty && <Button variant="ghost" onClick={clearForm} className="ml-auto">Clear</Button>}
+          <Switch checked={keepOpen} onChange={(v) => { setKeepOpen(v); localStorage.setItem(KEEP_OPEN_KEY, v ? '1' : '0'); }} label={t('Keep open')} />
+          {isDirty && <Button variant="ghost" onClick={clearForm} className="ml-auto">{t('Clear')}</Button>}
           <Button
             type="submit" size="lg" className={isDirty ? 'flex-1' : 'ml-auto flex-1'}
             disabled={(mode === 'income' && !onAddIncome) || (mode === 'transfer' && (!onAddTransfer || accounts.length === 0))}
           >
-            {SUBMIT_LABEL[mode]}
+            {t(SUBMIT_LABEL[mode])}
           </Button>
         </div>
       </form>
 
       {pendingDuplicate && (
         <DuplicateCheckDialog
-          question="Is this already recorded from the bank statement?"
+          question={t('Is this already recorded from the bank statement?')}
           reasons={pendingDuplicate.match.reasons}
-          left={{ label: "You're adding", ...pendingDuplicate.entry }}
+          left={{ label: t("You're adding"), ...pendingDuplicate.entry }}
           right={{
-            label: 'Imported from bank',
+            label: t('Imported from bank'),
             date: pendingDuplicate.match.expense.date,
             amount: pendingDuplicate.match.expense.amount,
             description: pendingDuplicate.match.expense.description,
-            note: pendingDuplicate.match.expense.createdByName ? `Imported by ${pendingDuplicate.match.expense.createdByName}` : undefined,
+            note: pendingDuplicate.match.expense.createdByName ? t('Imported by {name}', { name: pendingDuplicate.match.expense.createdByName }) : undefined,
           }}
           actions={[
-            { label: 'Add anyway', onClick: () => record(pendingDuplicate.entry) },
-            { label: "Same, don't add", onClick: skipDuplicate, primary: true },
+            { label: t('Add anyway'), onClick: () => record(pendingDuplicate.entry) },
+            { label: t("Same, don't add"), onClick: skipDuplicate, primary: true },
           ]}
           onDismiss={() => setPendingDuplicate(null)}
         />
@@ -513,21 +515,21 @@ function SuggestionHint({ pick, isSuggested, chosenId, likely, memo, shopWithout
 }) {
   if (pick && isSuggested) {
     const why = pick.basis === 'shop'
-      ? `as filed for ${pick.words[0]}`
-      : pick.reasons.length ? pick.reasons.join(', ') : `as you usually file “${pick.words[0]}”`;
+      ? t('as filed for {shop}', { shop: pick.words[0] })
+      : pick.reasons.length ? pick.reasons.join(', ') : t('as you usually file “{memo}”', { memo: pick.words[0] });
     return <p className="mt-2 text-xs text-fg-muted"><span className="text-accent">✓</span> {categoryName(pick.categoryId)}: {why}</p>;
   }
   if (pick && chosenId && chosenId !== pick.categoryId) {
     return (
       <p className="mt-1.5 text-xs text-fg-muted">
-        Usually {categoryName(pick.categoryId)} here.{' '}
-        <button type="button" onClick={() => onUse(pick.categoryId)} className="font-medium text-accent underline">Use {categoryName(pick.categoryId)}</button>
+        {t('Usually {category} here.', { category: categoryName(pick.categoryId) })}{' '}
+        <button type="button" onClick={() => onUse(pick.categoryId)} className="font-medium text-accent underline">{t('Use {category}', { category: categoryName(pick.categoryId) })}</button>
       </p>
     );
   }
   if (!pick && !chosenId && likely.length >= 2 && memo) {
-    return <p className="mt-1.5 text-xs text-fg-muted">“{memo}” has gone under {likely[0].name} and {likely[1].name}. Pick one.</p>;
+    return <p className="mt-1.5 text-xs text-fg-muted">{t('“{memo}” has gone under {first} and {second}. Pick one.', { memo, first: likely[0].name, second: likely[1].name })}</p>;
   }
-  if (shopWithoutCategory) return <p className="mt-1.5 text-xs text-fg-muted">{shopWithoutCategory} has no category yet in Shops &amp; rules.</p>;
+  if (shopWithoutCategory) return <p className="mt-1.5 text-xs text-fg-muted">{t('{shop} has no category yet in Shops & rules.', { shop: shopWithoutCategory })}</p>;
   return null;
 }

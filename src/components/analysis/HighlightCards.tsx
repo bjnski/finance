@@ -1,6 +1,7 @@
 import type { Expense } from '@/db/types';
 import { formatMKD, formatShortDate } from '@/utils/format';
 import { maxEntry, sumAmounts, totalsBy } from '@/utils/aggregate';
+import { t } from '@/i18n/t';
 
 // Four quick facts about the month's spending.
 export function HighlightCards({ expenses, categoryName }: { expenses: Expense[]; categoryName: (id: string) => string }) {
@@ -12,11 +13,11 @@ export function HighlightCards({ expenses, categoryName }: { expenses: Expense[]
 
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Card label="Biggest expense" value={formatMKD(biggest.amount)} mono
+      <Card label={t('Biggest expense')} value={formatMKD(biggest.amount)} mono
         sub={`${biggest.description || categoryName(biggest.categoryId)}, ${formatShortDate(biggest.date)}`} />
-      <Card label="Top category" value={categoryName(topCatId)} moneySub sub={`${formatMKD(topCatAmt)}, ${topCatPct}% of spending`} />
-      <Card label="Transactions" value={String(expenses.length)} mono moneySub sub={`${formatMKD(Math.round(total / expenses.length))} average each`} />
-      <Card label="Busiest day" value={busyDay ? formatShortDate(busyDay) : '—'} mono moneySub sub={formatMKD(busyAmt)} />
+      <Card label={t('Top category')} value={categoryName(topCatId)} moneySub sub={t('{amount}, {pct}% of spending', { amount: formatMKD(topCatAmt), pct: topCatPct })} />
+      <Card label={t('Transactions')} value={String(expenses.length)} mono moneySub sub={t('{amount} average each', { amount: formatMKD(Math.round(total / expenses.length)) })} />
+      <Card label={t('Busiest day')} value={busyDay ? formatShortDate(busyDay) : '—'} mono moneySub sub={formatMKD(busyAmt)} />
     </div>
   );
 }

@@ -1,7 +1,9 @@
+import { Fragment, type ReactNode } from 'react';
 import type { Budget } from '@/db/types';
 import { spendableOf, totalIncome } from '@/utils/budget';
 import { formatMKD } from '@/utils/format';
 import { monthProgress, projectMonthEnd } from '@/utils/analysis';
+import { t } from '@/i18n/t';
 
 // The month's budget line by line: income, goal, what there is to spend, what's
 // spent and what's left, and where the month is heading. Income is edited in
@@ -24,29 +26,39 @@ export function BudgetDetails({ budget, totalSpent, notSpendingTotal, month }: {
 
   return (
     <dl className="-my-1">
-      <Row label="Income" value={formatMKD(income)} />
-      <Row label="Savings goal" value={`− ${formatMKD(budget.savingsGoal)}`} />
-      <Row label="To spend" value={formatMKD(spendable)} strong />
-      <Row label="Spent" value={`− ${formatMKD(totalSpent)}`} />
-      {notSpendingTotal > 0 && <Row label="Invested, not counted" value={formatMKD(notSpendingTotal)} soft />}
-      <Row label={over ? 'Over budget' : 'Left'} value={formatMKD(Math.abs(remaining))} strong tone={over ? 'text-danger' : 'text-success'} />
+      <Row label={t('Income')} value={formatMKD(income)} />
+      <Row label={t('Savings goal')} value={`− ${formatMKD(budget.savingsGoal)}`} />
+      <Row label={t('To spend')} value={formatMKD(spendable)} strong />
+      <Row label={t('Spent')} value={`− ${formatMKD(totalSpent)}`} />
+      {notSpendingTotal > 0 && <Row label={t('Invested, not counted')} value={formatMKD(notSpendingTotal)} soft />}
+      <Row label={over ? t('Over budget') : t('Left')} value={formatMKD(Math.abs(remaining))} strong tone={over ? 'text-danger' : 'text-success'} />
       {showProjection && (
         <p className="pt-3 text-sm text-fg-muted">
-          At this pace the month ends at <span className="fig text-fg">{formatMKD(projected)}</span>,{' '}
           {projected > spendable
-            ? <span className="money text-danger">{formatMKD(projected - spendable)} over.</span>
-            : <span className="money">{formatMKD(spendable - projected)} under.</span>}
+            ? withNodes(t('At this pace the month ends at {amount}, {difference} over.'), {
+              amount: <span className="fig text-fg">{formatMKD(projected)}</span>,
+              difference: <span className="money text-danger">{formatMKD(projected - spendable)}</span>,
+            })
+            : withNodes(t('At this pace the month ends at {amount}, {difference} under.'), {
+              amount: <span className="fig text-fg">{formatMKD(projected)}</span>,
+              difference: <span className="money">{formatMKD(spendable - projected)}</span>,
+            })}
         </p>
       )}
       {over && (
         <p className="money pt-2 text-sm text-danger">
           {actualSaved >= 0
-            ? `You’ll save ${formatMKD(actualSaved)} of the ${formatMKD(budget.savingsGoal)} goal.`
-            : `Spending is ${formatMKD(-actualSaved)} more than the income.`}
+            ? t('You’ll save {saved} of the {goal} goal.', { saved: formatMKD(actualSaved), goal: formatMKD(budget.savingsGoal) })
+            : t('Spending is {amount} more than the income.', { amount: formatMKD(-actualSaved) })}
         </p>
       )}
     </dl>
   );
+}
+
+/** A translated sentence with nodes put where its {braces} stand. */
+function withNodes(text: string, nodes: Record<string, ReactNode>): ReactNode[] {
+  return text.split(/\{(\w+)\}/).map((part, i) => (i % 2 ? <Fragment key={i}>{nodes[part]}</Fragment> : part));
 }
 
 function Row({ label, value, strong, soft, tone }: { label: string; value: string; strong?: boolean; soft?: boolean; tone?: string }) {

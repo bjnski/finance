@@ -1,6 +1,7 @@
 import type { Expense } from '@/db/types';
 import type { GraphIndex } from './graph';
 import { merchantKey, sharedWords, significantWords } from './merchant';
+import { t, tn } from '@/i18n/t';
 
 // One spending line read from a bank statement.
 export interface BankRow {
@@ -71,29 +72,29 @@ export function textScore(
   const sameCategory = !!bankHit?.categoryId && bankHit.categoryId === expense.categoryId;
 
   if (bankHit && expenseShop) {
-    if (bankHit.shop.id === expenseShop.id) return { score: 1, reason: `Same shop: ${bankHit.shop.label}` };
+    if (bankHit.shop.id === expenseShop.id) return { score: 1, reason: t('Same shop: {shop}', { shop: bankHit.shop.label }) };
     const expenseChain = graph.chainOf(expenseShop.id);
     if (bankHit.chain && expenseChain && bankHit.chain.id === expenseChain.id) {
-      return { score: 0.9, reason: `Same chain: ${bankHit.chain.label}` };
+      return { score: 0.9, reason: t('Same chain: {chain}', { chain: bankHit.chain.label }) };
     }
-    return { score: -0.6, reason: `Different shops: ${bankHit.shop.label} vs ${expenseShop.label}` };
+    return { score: -0.6, reason: t('Different shops: {shop} vs {other}', { shop: bankHit.shop.label, other: expenseShop.label }) };
   }
 
   const a = significantWords(bank.text);
   const b = significantWords(expense.description);
   if (b.length === 0) {
     return sameCategory
-      ? { score: 0.6, reason: 'No description, but the category matches the shop' }
-      : { score: 0, reason: 'No description to compare' };
+      ? { score: 0.6, reason: t('No description, but the category matches the shop') }
+      : { score: 0, reason: t('No description to compare') };
   }
   const shared = sharedWords(a, b);
   if (shared.length > 0) {
     const overlap = shared.length / Math.min(a.length, b.length);
-    return { score: Math.min(1, overlap + (sameCategory ? 0.25 : 0)), reason: `Words in common: ${shared.join(', ')}` };
+    return { score: Math.min(1, overlap + (sameCategory ? 0.25 : 0)), reason: t('Words in common: {words}', { words: shared.join(', ') }) };
   }
   return sameCategory
-    ? { score: 0.25, reason: 'Descriptions differ, but the category matches the shop' }
-    : { score: 0, reason: "Descriptions don't match" };
+    ? { score: 0.25, reason: t('Descriptions differ, but the category matches the shop') }
+    : { score: 0, reason: t("Descriptions don't match") };
 }
 
 export type Verdict = 'yes' | 'partly' | 'no';
@@ -126,10 +127,12 @@ export function scorePair(
 
   const days = dayDiff(bank.date, expense.date);
   const reasons: Reason[] = [
-    amount === 1 ? { label: 'Same amount', verdict: 'yes' }
-      : { label: `Amount ${fmt(bank.amount)} vs ${fmt(expense.amount)}${amount >= 0.75 ? ' (rounded)' : ''}`, verdict: amount >= 0.75 ? 'partly' : 'no' },
-    days === 0 ? { label: 'Same day', verdict: 'yes' }
-      : { label: `${days} day${days === 1 ? '' : 's'} apart`, verdict: days <= 2 ? 'partly' : 'no' },
+    amount === 1 ? { label: t('Same amount'), verdict: 'yes' }
+      : amount >= 0.75
+        ? { label: t('Amount {bank} vs {entry} (rounded)', { bank: fmt(bank.amount), entry: fmt(expense.amount) }), verdict: 'partly' }
+        : { label: t('Amount {bank} vs {entry}', { bank: fmt(bank.amount), entry: fmt(expense.amount) }), verdict: 'no' },
+    days === 0 ? { label: t('Same day'), verdict: 'yes' }
+      : { label: tn(days, '{n} day apart', '{n} days apart'), verdict: days <= 2 ? 'partly' : 'no' },
     { label: text.reason, verdict: text.score >= 0.5 ? 'yes' : text.score > 0 ? 'partly' : 'no' },
   ];
   return { expense, score, amount, date, text: text.score, reasons };
@@ -174,7 +177,7 @@ export function reconcile(rows: BankRow[], expenses: Expense[], graph: GraphInde
       used.add(linked.id!);
       results.set(row.id, {
         row, ref, status: 'linked',
-        match: { expense: linked, score: 1, amount: amountScore(row.amount, linked.amount), date: 1, text: 1, reasons: [{ label: 'Imported or confirmed before', verdict: 'yes' }] },
+        match: { expense: linked, score: 1, amount: amountScore(row.amount, linked.amount), date: 1, text: 1, reasons: [{ label: t('Imported or confirmed before'), verdict: 'yes' }] },
       });
     } else {
       open.push({ row, ref });
@@ -221,7 +224,7 @@ export function reconcile(rows: BankRow[], expenses: Expense[], graph: GraphInde
     if (match && isConfident(match)) status = 'matched';
     else if (match && onlyOption(row.id, match)) {
       status = 'matched';
-      match = { ...match, reasons: [...match.reasons, { label: 'The only entry like this around that date', verdict: 'yes' }] };
+      match = { ...match, reasons: [...match.reasons, { label: t('The only entry like this around that date'), verdict: 'yes' }] };
     } else if (match) status = 'unsure';
     results.set(row.id, { row, ref, status, match });
   }
