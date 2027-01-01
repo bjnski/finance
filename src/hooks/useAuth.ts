@@ -29,14 +29,18 @@ export function useAuth() {
         .then((result) => {
           localStorage.removeItem(PENDING_KEY);
           setPendingRedirect(false);
-          if (!result) {
-            // Redirect result lost — typical on iOS Safari
-            setAuthError(
-              t('Sign-in could not complete after the redirect. Try again, or open this page in Safari or Chrome.'),
-            );
-            setUser(null);
+          // The sign-in change was heard while the redirect was still pending,
+          // and ignored then; it won't come again, so take the user from here.
+          const signedIn = result?.user ?? auth.currentUser;
+          if (signedIn) {
+            setUser(signedIn);
+            return;
           }
-          // If result is present, onAuthStateChanged will fire with the user
+          // Redirect result lost — typical on iOS Safari
+          setAuthError(
+            t('Sign-in could not complete after the redirect. Try again, or open this page in Safari or Chrome.'),
+          );
+          setUser(null);
         })
         .catch((err: Error) => {
           localStorage.removeItem(PENDING_KEY);
