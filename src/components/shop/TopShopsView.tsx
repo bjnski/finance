@@ -116,7 +116,7 @@ export function TopShopsView({ month, onOpenShop, onNavigate }: {
             <li key={r.key}>
               <button
                 type="button" onClick={() => onOpenShop(r.key, r.label)}
-                className="group grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-control px-3 py-3 text-left transition-colors hover:bg-raised sm:grid-cols-[minmax(0,1fr)_9rem_auto_auto]"
+                className="group grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-control px-3 py-3 text-left transition-colors hover:bg-hover sm:grid-cols-[minmax(0,1fr)_9rem_auto_auto]"
               >
                 <span className="min-w-0">
                   <span className="block truncate font-medium text-fg">{r.label}</span>

@@ -53,7 +53,7 @@ export function BudgetRings({ month, budget, spending, onOpen, onOpenBudgets }: 
         className="-mx-4 -mt-2 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pt-4 pb-1 scrollbar-none fade-edges"
       >
         <Ring
-          label={t('All expenses')} note={t('{amount} left', { amount: formatNumber(Math.max(0, spendable - spent)) })}
+          label={t('Total')} note={t('{amount} left', { amount: formatNumber(Math.max(0, spendable - spent)) })}
           used={spendable > 0 ? spent / spendable : 0} tone={tone(spent, spendable, pace)} onClick={() => onOpen({ kind: 'all' })}
         >
           {top.length > 0 ? <TopIcons names={top} /> : <span className="fig text-sm font-semibold text-fg-muted">0%</span>}
@@ -67,8 +67,8 @@ export function BudgetRings({ month, budget, spending, onOpen, onOpenBudgets }: 
           </Ring>
         ))}
         <li className="snap-start">
-          <button type="button" onClick={onOpenBudgets} className="flex w-20 flex-col items-center gap-1.5 text-center">
-            <span className="inline-flex size-20 items-center justify-center rounded-full bg-raised text-fg"><Icon name="plus" className="size-7" /></span>
+          <button type="button" onClick={onOpenBudgets} className="group flex w-22 flex-col items-center gap-1.5 text-center">
+            <span className="inline-flex size-20 items-center justify-center rounded-full bg-raised text-fg transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105 light:bg-surface motion-reduce:transform-none"><Icon name="plus" className="size-7" /></span>
             <span className="text-xs text-fg-muted">{t('Set a limit')}</span>
           </button>
         </li>
@@ -115,8 +115,10 @@ function Ring({ label, note, used, tone: t, onClick, children }: {
 }) {
   return (
     <li className="snap-start">
-      <button type="button" onClick={onClick} aria-label={`${label}: ${note}`} className="flex w-20 flex-col items-center gap-1.5 text-center">
-        <BudgetGauge used={used} color={color(t)}>{children}</BudgetGauge>
+      <button type="button" onClick={onClick} aria-label={`${label}: ${note}`} className="group flex w-22 flex-col items-center gap-1.5 text-center">
+        <span className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105 motion-reduce:transform-none">
+          <BudgetGauge used={used} color={color(t)}>{children}</BudgetGauge>
+        </span>
         <span className="w-full truncate text-xs text-fg">{label}</span>
         <span className={`fig -mt-1 w-full truncate text-2xs ${t === 'danger' ? 'text-danger' : 'text-fg-muted'}`}>{note}</span>
       </button>

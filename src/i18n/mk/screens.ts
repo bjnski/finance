@@ -17,7 +17,6 @@ export const MK_SCREENS: Readonly<Record<string, string>> = {
   'Categories': 'Категории',
   'Data check': 'Проверка на податоци',
   'Household': 'Домаќинство',
-  'Appearance': 'Изглед',
   'Backup & restore': 'Резервна копија и враќање',
   'Cash flow': 'Паричен тек',
   'Match past entries': 'Поврзи минати трансакции',
@@ -641,4 +640,7 @@ export const MK_SCREENS: Readonly<Record<string, string>> = {
   'Couldn’t read the file. Make sure it’s a backup saved from this app.': 'Не успеав да ја прочитам датотеката. Провери дали е резервна копија зачувана од оваа апликација.',
   'This isn’t a backup from this app, or it’s from a newer version.': 'Ова не е резервна копија од оваа апликација или е од понова верзија.',
   'The backup is missing budgets, entries or categories.': 'На резервната копија ѝ недостасуваат буџети, трансакции или категории.',
+  // MerchantGraph.tsx: adding an alias
+  '“{text}” is already covered by “{alias}”: aliases ignore capitals, punctuation, and Cyrillic or Latin letters.': '„{text}“ веќе е опфатено со „{alias}“: псевдонимите не прават разлика меѓу големи и мали букви, интерпункција и кирилица или латиница.',
+  '“{text}” was an alias of {shop}; it now means {here}.': '„{text}“ беше псевдоним на {shop}; сега значи {here}.',
 };

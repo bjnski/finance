@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { householdCol, householdDoc } from '@/db/householdRef';
-import type { Account, Budget, Category, Expense, HouseholdInfo, KgEdge, KgNode, MemberProfile } from '@/db/types';
+import type { Account, Budget, Category, Expense, HouseholdInfo, KgEdge, KgNode, MemberProfile, SavingsAccount } from '@/db/types';
 import { nextMonth, recentMonths } from '@/utils/format';
 import { Ctx, HISTORY_MONTHS } from './householdDataContext';
 import { makeHouseholdData } from './makeHouseholdData';
@@ -27,6 +27,10 @@ export function HouseholdDataProvider({ month, children }: { month: string; chil
   const accounts = useSnapshotList<Account>((set) =>
     onSnapshot(query(col('accounts'), orderBy('createdAt')), (snap) =>
       set(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Account)))), []);
+
+  const savingsAccounts = useSnapshotList<SavingsAccount>((set) =>
+    onSnapshot(query(col('savingsAccounts'), orderBy('createdAt')), (snap) =>
+      set(snap.docs.map((d) => ({ id: d.id, ...d.data() } as SavingsAccount)))), []);
 
   const nodes = useSnapshotList<KgNode>((set) =>
     onSnapshot(col('kgNodes'), (snap) => set(snap.docs.map((d) => ({ id: d.id, ...d.data() } as KgNode)))), []);
@@ -57,9 +61,9 @@ export function HouseholdDataProvider({ month, children }: { month: string; chil
   }, [windowKey]);
 
   const value = useMemo(() => makeHouseholdData({
-    categories, accounts, nodes, edges, budgets: budgetList, profiles, householdName: info.name,
+    categories, accounts, savingsAccounts, nodes, edges, budgets: budgetList, profiles, householdName: info.name,
     months: loaded?.months, expenses: loaded?.expenses, expensesLoading: loaded?.key !== windowKey,
-  }), [categories, accounts, nodes, edges, budgetList, profiles, info.name, loaded, windowKey]);
+  }), [categories, accounts, savingsAccounts, nodes, edges, budgetList, profiles, info.name, loaded, windowKey]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

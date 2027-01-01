@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { dailyFlow, flowLines, inflowsOf, monthlyFlow, runningFlow } from './cashflow';
+import { dailyFlow, flowLines, inflowsOf, runningFlow, weeklyFlow } from './cashflow';
 
-describe('monthly flow', () => {
-  it('lists the months up to this one, oldest first, across a year boundary', () => {
-    const flow = monthlyFlow('2027-02', 4, (m) => (m === '2027-01' ? 100 : 50), (m) => m.length);
-    expect(flow.map((f) => f.month)).toEqual(['2026-11', '2026-12', '2027-01', '2027-02']);
-    expect(flow[2]).toEqual({ month: '2027-01', in: 100, out: 7 });
+describe('weekly flow', () => {
+  it('splits the month into weeks from the 1st, the last one short', () => {
+    const weeks = weeklyFlow('2026-12', [{ amount: 60000, date: '2026-12-01' }, { amount: 500, date: '2026-12-31' }], [
+      { amount: 100, date: '2026-12-07' }, { amount: 200, date: '2026-12-08' }, { amount: 50, date: '2026-11-30' },
+    ]);
+    expect(weeks.map((w) => [w.month, w.from, w.to])).toEqual([
+      ['2026-12-01', 1, 7], ['2026-12-08', 8, 14], ['2026-12-15', 15, 21], ['2026-12-22', 22, 28], ['2026-12-29', 29, 31],
+    ]);
+    expect(weeks[0]).toMatchObject({ in: 60000, out: 100 });
+    expect(weeks[1]).toMatchObject({ in: 0, out: 200 });
+    expect(weeks[4]).toMatchObject({ in: 500, out: 0 });
+  });
+
+  it('has four whole weeks in a February of 28 days', () => {
+    expect(weeklyFlow('2027-02', [], [])).toHaveLength(4);
   });
 });
 

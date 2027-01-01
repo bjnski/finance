@@ -44,6 +44,11 @@ export function currentMonth(): string {
 }
 
 /** "December 2026", "Декември 2026". */
+/** A card's month: "This month" for the current one, else its name ("November 2026"). */
+export function formatMonthHeading(month: string): string {
+  return isCurrentMonth(month) ? t('This month') : formatMonthLabel(month);
+}
+
 export function formatMonthLabel(month: string): string {
   const [year, m] = month.split('-').map(Number);
   const date = new Date(year, m - 1, 1);

@@ -72,6 +72,15 @@
 }
 
 /* A card or screen section heading. */
+/* A box of rows (a day's entries, a list) set into the page: grey on the dark
+   canvas; white like the cards in light, except inside a sheet, which is
+   white already. */
+@utility inset-box {
+  background-color: color-mix(in srgb, var(--color-raised) 50%, transparent);
+  :root[data-theme='light'] & { background-color: var(--color-surface); }
+  :root[data-theme='light'] [role='dialog'] & { background-color: color-mix(in srgb, var(--color-raised) 50%, transparent); }
+}
+
 @utility section-title {
   @apply text-body font-semibold leading-tight tracking-[-0.01em] text-fg;
 }

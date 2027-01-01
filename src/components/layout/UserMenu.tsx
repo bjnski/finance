@@ -87,7 +87,7 @@ export function UserMenu({ user, view, onNavigate, onSignOut, amountsHidden, onT
       <div className="flex items-center gap-1">
         <button
           ref={trigger} type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}
-          className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-2 py-1.5 text-left transition-colors hover:bg-raised ${open ? 'bg-raised' : ''}`}
+          className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-2 py-1.5 text-left transition-colors hover:bg-hover ${open ? 'bg-raised' : ''}`}
         >
           <Avatar name={name} photoURL={user.photoURL} size="sm" />
           <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-tight font-medium break-words text-fg">{name}</span>
@@ -109,7 +109,7 @@ function MenuItem({ icon, label, active = false, danger = false, onClick }: {
     <button
       type="button" role="menuitem" onClick={onClick} aria-current={active ? 'page' : undefined}
       className={`flex h-9 w-full items-center gap-3 rounded-control px-2.5 text-left text-sm font-medium transition-colors focus-visible:bg-raised focus-visible:outline-hidden ${
-        danger ? 'text-danger hover:bg-danger/10' : active ? 'bg-raised text-fg' : 'text-fg-muted hover:bg-raised hover:text-fg'}`}
+        danger ? 'text-danger hover:bg-danger/10' : active ? 'bg-raised text-fg' : 'text-fg-muted hover:bg-hover hover:text-fg'}`}
     >
       <Icon name={icon} className={`size-4.5 ${active ? 'text-accent' : ''}`} />
       <span className="flex-1 truncate">{label}</span>
@@ -124,7 +124,7 @@ export function DarkModeSwitch({ menuItem = false, size = 'md' }: { menuItem?: b
     <button
       type="button" role={menuItem ? 'menuitemcheckbox' : 'switch'} aria-checked={dark}
       onClick={() => setAppearance(withDark(appearance, !dark))}
-      className={`flex w-full items-center gap-3 rounded-control px-2.5 text-left font-medium text-fg-muted transition-colors hover:bg-raised hover:text-fg focus-visible:bg-raised focus-visible:outline-hidden ${
+      className={`flex w-full items-center gap-3 rounded-control px-2.5 text-left font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg focus-visible:bg-raised focus-visible:outline-hidden ${
         size === 'lg' ? 'h-12 px-3 text-body' : 'h-9 text-sm'}`}
     >
       <span aria-hidden className="size-4.5 shrink-0" />

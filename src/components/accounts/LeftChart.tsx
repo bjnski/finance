@@ -9,11 +9,13 @@ import { t } from '@/i18n/t';
 const ticksFor = (days: number) => [1, 8, 15, 22, days].filter((d, i, all) => d <= days && (i === all.length - 1 || days - d >= 4));
 
 // What's left of the month's money, day by day: a smooth, glowing line that
-// falls with the payments, filled down to zero.
+// falls with the payments, filled down to zero. A dot marks today, so the
+// first day of a month, a line of one point, still shows where it stands.
 export function LeftChart({ month, points }: { month: string; points: { day: number; left: number | null }[] }) {
   const gradient = useId();
   const glow = useGlow();
-  const latest = [...points].reverse().find((p) => p.left !== null)?.left ?? 0;
+  const today = points.reduce((last, p, i) => (p.left !== null ? i : last), -1);
+  const latest = today >= 0 ? points[today].left! : 0;
   const stroke = color(latest < 0 ? 'danger' : 'accent');
   const shortMonth = formatMonthLabel(month).slice(0, 3);
 
@@ -35,7 +37,11 @@ export function LeftChart({ month, points }: { month: string; points: { day: num
           contentStyle={chart.tooltip} labelStyle={chart.tooltipLabel} itemStyle={chart.tooltipItem} cursor={{ stroke: color('line-strong') }}
           labelFormatter={(day) => `${day} ${shortMonth}`} formatter={(v) => [formatMKD(Number(v)), t('Left')]}
         />
-        <Area type="monotone" dataKey="left" stroke={stroke} filter={glow.filter} strokeWidth={2.5} fill={`url(#${gradient})`} connectNulls={false} isAnimationActive={false} />
+        <Area type="monotone" dataKey="left" stroke={stroke} filter={glow.filter} strokeWidth={2.5} fill={`url(#${gradient})`} connectNulls={false} isAnimationActive={false}
+          dot={(d: { index: number; cx?: number; cy?: number }) => d.index === today && d.cx !== undefined && d.cy !== undefined
+            ? <circle key={d.index} cx={d.cx} cy={d.cy} r={5} fill={stroke} stroke={color('surface')} strokeWidth={2} />
+            : <g key={d.index} />}
+        />
       </AreaChart>
     </ResponsiveContainer>
   );

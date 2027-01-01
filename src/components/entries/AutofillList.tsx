@@ -34,7 +34,7 @@ export function AutofillList({ fills, categoryName, onPick, onLeave }: {
               type="button" onClick={() => onPick(fill)} onKeyDown={(e) => move(e, i)}
               // Keep the memo focused until the click lands, so the list stays open.
               onMouseDown={(e) => e.preventDefault()}
-              className="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-raised focus-visible:bg-raised focus-visible:outline-hidden"
+              className="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-hover focus-visible:bg-raised focus-visible:outline-hidden"
             >
               <CategoryIcon name={category} size="sm" />
               <span className="min-w-0 flex-1">

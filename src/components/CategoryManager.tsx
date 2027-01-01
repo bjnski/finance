@@ -135,7 +135,7 @@ export function CategoryManager({ month }: { month: string }) {
           <ul className="-mx-2">
             {shown.length === 0 && <li className="px-2 py-3 text-sm text-fg-muted">{t('None yet.')}</li>}
             {shown.map((cat) => (
-              <li key={cat.id} className="rounded-control px-2 py-2 hover:bg-raised/60">
+              <li key={cat.id} className="rounded-control px-2 py-2 hover:bg-hover">
                 {editingId === cat.id ? (
                   <div className="space-y-2">
                     <input

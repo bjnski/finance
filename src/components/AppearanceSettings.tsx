@@ -46,7 +46,7 @@ export function AppearanceSettings() {
   const updateCustom = (custom: CustomTheme) => update({ ...appearance, custom });
 
   return (
-    <ToolPage title={t('Appearance')} width="max-w-xl">
+    <ToolPage title={t('Settings')} width="max-w-xl">
       <div className="space-y-5 p-5">
         <LanguagePicker />
         <section className="space-y-2">
@@ -59,7 +59,7 @@ export function AppearanceSettings() {
                   key={mode} type="button" role="radio" aria-checked={on}
                   onClick={() => update({ ...appearance, mode })}
                   className={`flex flex-col items-start gap-2 rounded-control border p-3 text-left transition-colors ${
-                    on ? 'border-accent bg-accent/10' : 'border-line hover:bg-raised'}`}
+                    on ? 'border-accent bg-accent/10' : 'border-line hover:bg-hover'}`}
                 >
                   <Icon name={icon} className={`size-5 ${on ? 'text-accent' : 'text-fg-muted'}`} />
                   <span>
@@ -203,7 +203,7 @@ function LanguagePicker() {
           return (
             <button
               key={value} type="button" role="radio" aria-checked={on} onClick={() => pick(value)}
-              className={`rounded-control border p-3 text-left transition-colors ${on ? 'border-accent bg-accent/10' : 'border-line hover:bg-raised'}`}
+              className={`rounded-control border p-3 text-left transition-colors ${on ? 'border-accent bg-accent/10' : 'border-line hover:bg-hover'}`}
             >
               <span className="block text-sm font-medium text-fg">{value === 'system' ? t(label) : label}</span>
               <span className="block text-xs text-fg-muted">{t(detail)}</span>

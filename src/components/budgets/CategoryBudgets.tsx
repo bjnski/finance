@@ -4,7 +4,7 @@ import { useHouseholdData } from '@/context/householdDataContext';
 import { sumAmounts, totalsBy } from '@/utils/aggregate';
 import { categoryLimit, leftToAssign, limitSetting } from '@/utils/budget';
 import { monthProgress, pacePct } from '@/utils/analysis';
-import { formatMKD, formatNumber, UNCATEGORISED } from '@/utils/format';
+import { formatMKD, formatMonthLabel, formatNumber, isCurrentMonth, UNCATEGORISED } from '@/utils/format';
 import { limitTone, toneText, type Tone } from '@/theme';
 import { Panel } from '@/components/ui/Panel';
 import { ProgressBar } from '@/components/ui/ProgressBar';
@@ -102,7 +102,7 @@ export function CategoryBudgets({ month, spendable, spending, onSelectCategory }
         )}
 
         <div className="mt-4 flex items-baseline justify-between border-t border-line pt-3">
-          <span className="font-medium text-fg">{t('Spent this month')}</span>
+          <span className="font-medium text-fg">{isCurrentMonth(month) ? t('Spent this month') : t('Spent in {month}', { month: formatMonthLabel(month) })}</span>
           <span className="fig whitespace-nowrap text-lg font-bold">{formatMKD(total)}</span>
         </div>
         {pace !== undefined && limited.length > 0 && (
@@ -139,7 +139,7 @@ function BudgetRow({ row: r, days, pace, onSelect, onEdit }: {
     : null;
 
   return (
-    <li className="rounded-control px-2 py-2 transition-colors hover:bg-raised/60">
+    <li className="rounded-control px-2 py-2 transition-colors hover:bg-hover">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_6rem_5rem_8rem]">
         <button type="button" onClick={() => onSelect(r.id)} className="flex min-w-0 items-center gap-3 text-left">
           <CategoryIcon name={r.name} />

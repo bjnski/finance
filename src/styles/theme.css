@@ -21,7 +21,9 @@
   /* Surfaces, from back to front. */
   --color-canvas: #0e0f11; /* the page behind everything */
   --color-surface: #1a1b1f; /* cards, sheets, the sidebar */
-  --color-raised: #25262b; /* controls, chips, bar tracks, hovered rows */
+  --color-raised: #25262b; /* controls, chips, bar tracks */
+  /* A hovered row: a tint of the text colour, so it shows on any background (a hovered card too), in either theme. */
+  --color-hover: color-mix(in srgb, var(--color-fg) 8%, transparent);
   --color-overlay: #000000; /* dimmer behind dialogs, used with an opacity */
 
   /* Text. */

@@ -15,7 +15,7 @@ export function NavRow({ icon, label, active = false, onClick, size = 'md' }: {
       aria-current={active ? 'page' : undefined}
       className={`flex w-full items-center gap-3 rounded-control px-3 text-left transition-colors ${
         size === 'lg' ? 'h-12 text-body' : 'h-9 text-sm'
-      } ${active ? 'bg-raised font-semibold text-fg' : 'font-medium text-fg-muted hover:bg-raised hover:text-fg'}`}
+      } ${active ? 'bg-raised font-semibold text-fg' : 'font-medium text-fg-muted hover:bg-hover hover:text-fg'}`}
     >
       <Icon name={icon} className={`size-4.5 ${active ? 'text-accent' : ''}`} />
       <span className="flex-1 truncate">{label}</span>

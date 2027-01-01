@@ -41,5 +41,7 @@ export const LOCKED_INCOME_CATEGORIES: readonly string[] = [PAY_INCOME_CATEGORY,
  * A category's name in the app's language: the names the app gave are saved
  * in English and translated when shown; names someone typed are their own.
  */
-const GIVEN_NAMES = new Set<string>([...STARTER_CATEGORIES, SAVINGS_CATEGORY, ...DEFAULT_INCOME_CATEGORIES.map((c) => c.name)]);
+/** Common names people give their own categories, translated when shown too. */
+const COMMON_NAMES = [tx('Bills'), tx('Work'), tx('Credit'), tx('Investing'), tx('Unplanned'), tx('Vacation')];
+const GIVEN_NAMES = new Set<string>([...STARTER_CATEGORIES, SAVINGS_CATEGORY, ...DEFAULT_INCOME_CATEGORIES.map((c) => c.name), ...COMMON_NAMES]);
 export const isGivenCategoryName = (name: string) => GIVEN_NAMES.has(name);

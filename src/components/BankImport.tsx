@@ -326,7 +326,7 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
               <input ref={fileInput} type="file" accept="application/pdf,.pdf" onChange={handleFile} className="hidden" />
               <button
                 onClick={() => fileInput.current?.click()} disabled={phase === 'reading'}
-                className="flex h-28 w-full flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-line-strong text-body font-medium text-accent transition-colors hover:bg-raised disabled:cursor-wait disabled:opacity-60"
+                className="flex h-28 w-full flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-line-strong text-body font-medium text-accent transition-colors hover:bg-hover disabled:cursor-wait disabled:opacity-60"
               >
                 <Icon name="import" className="size-6" />
                 {phase === 'reading' ? t('Reading the statement…') : t('Choose statement PDF')}

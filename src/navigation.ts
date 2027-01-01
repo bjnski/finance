@@ -8,7 +8,7 @@ import { tx } from '@/i18n/t';
 export type View =
   | 'overview' | 'cashflow' | 'transactions' | 'accounts' | 'budgets' | 'scheduled' | 'analysis'
   | 'import' | 'shops' | 'matchPast' | 'categories' | 'dataCheck'
-  | 'household' | 'appearance' | 'backup' | 'topShops' | 'shop';
+  | 'household' | 'appearance' | 'backup' | 'topShops' | 'shop' | 'year';
 
 export interface ScreenItem {
   view: View;
@@ -44,7 +44,7 @@ export const TOOLS: ScreenItem[] = [
 /** Household settings, at the foot of the sidebar and the "More" sheet. */
 export const SETTINGS: ScreenItem[] = [
   { view: 'household', label: tx('Household'), icon: 'household', usesMonth: false },
-  { view: 'appearance', label: tx('Appearance'), icon: 'palette', usesMonth: false },
+  { view: 'appearance', label: tx('Settings'), icon: 'settings', usesMonth: false },
   { view: 'backup', label: tx('Backup & restore'), icon: 'backup', usesMonth: false },
 ];
 
@@ -53,6 +53,8 @@ const SUB_SCREENS: ScreenItem[] = [
   { view: 'cashflow', label: tx('Cash flow'), icon: 'barChart', usesMonth: true, parent: 'overview' },
   { view: 'matchPast', label: tx('Match past entries'), icon: 'shops', usesMonth: false, parent: 'shops' },
   { view: 'topShops', label: tx('Top shops'), icon: 'shops', usesMonth: true, parent: 'analysis' },
+  /** A whole year, by month and quarter; it has its own year switcher. */
+  { view: 'year', label: tx('The year'), icon: 'barChart', usesMonth: false, parent: 'analysis' },
   /** One shop's page, from Top shops; the header shows the shop's name. */
   { view: 'shop', label: tx('Shop'), icon: 'shops', usesMonth: true, parent: 'analysis' },
 ];

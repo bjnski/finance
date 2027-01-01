@@ -7,7 +7,7 @@ import { Icon } from './ui/Icon';
 import { inputClass, inputSmClass, labelClass, selectSmClass } from './ui/field';
 import { useCategories } from '@/hooks/useCategories';
 import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
-import { isGraphFile, toGraphFile } from '@/utils/graph';
+import { aliasId, isGraphFile, toGraphFile } from '@/utils/graph';
 import { merchantKey } from '@/utils/merchant';
 import type { Category, KgNode } from '@/db/types';
 import { richText } from './ui/richText';
@@ -267,6 +267,7 @@ function ShopRow({ shop, expanded, onToggle, categories, kg, onCategory, onMerge
 }) {
   const { graph } = kg;
   const [alias, setAlias] = useState('');
+  const [aliasNote, setAliasNote] = useState('');
   const aliases = graph.aliasesOf(shop.id);
   const chain = graph.chainOf(shop.id);
   const inherited = chain ? graph.ownCategory(chain.id) : undefined;
@@ -274,11 +275,26 @@ function ShopRow({ shop, expanded, onToggle, categories, kg, onCategory, onMerge
 
   async function addAlias(e: React.FormEvent) {
     e.preventDefault();
-    if (await kg.addAlias(shop.id, alias)) setAlias('');
+    const text = alias.trim();
+    const key = merchantKey(text);
+    if (!key) return;
+    // Aliases compare without capitals, punctuation or Cyrillic vs Latin, so
+    // "ЧЕЛИК" and "челик" are one alias: say so rather than swap one for the other.
+    const same = graph.nodes.get(aliasId(key));
+    const owner = same ? graph.shopOfAlias(same.id) : undefined;
+    if (same && owner?.id === shop.id) {
+      setAliasNote(t('“{text}” is already covered by “{alias}”: aliases ignore capitals, punctuation, and Cyrillic or Latin letters.', { text, alias: same.label }));
+      setAlias('');
+      return;
+    }
+    if (await kg.addAlias(shop.id, text)) {
+      setAlias('');
+      setAliasNote(owner ? t('“{text}” was an alias of {shop}; it now means {here}.', { text, shop: owner.label, here: shop.label }) : '');
+    }
   }
 
   return (
-    <li className="py-2">
+    <li className="-mx-2 rounded-control px-2 py-2 transition-colors hover:bg-hover">
       <div className="flex items-center gap-2">
         <button onClick={onToggle} className="flex-1 min-w-0 text-left flex items-baseline gap-2" aria-expanded={expanded}>
           <span className="text-xs text-fg-muted w-3">{expanded ? '▾' : '▸'}</span>
@@ -311,6 +327,7 @@ function ShopRow({ shop, expanded, onToggle, categories, kg, onCategory, onMerge
             />
             <Button type="submit" size="sm" variant="secondary">{t('Add')}</Button>
           </form>
+          {aliasNote && <p role="status" className="text-xs text-fg-muted">{aliasNote}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <span className="eyebrow">{t('Chain')}</span>
             <select value={chain?.id ?? ''} onChange={(e) => kg.setChain(shop.id, e.target.value || null)} className={select}>

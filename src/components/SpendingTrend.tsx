@@ -2,7 +2,9 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, Cell, ResponsiveContainer } from 
 import { useHouseholdData } from '@/context/householdDataContext';
 import { formatMKD, formatMonthShort, formatMonthLabel, recentMonths } from '@/utils/format';
 import { sumAmounts } from '@/utils/aggregate';
-import { isComplete, monthProgress, projectMonthEnd } from '@/utils/analysis';
+import { forecastMonthEnd, isComplete, isWholeMonth, monthProgress } from '@/utils/analysis';
+import { useUsualPace } from '@/hooks/useUsualPace';
+import { currentMonth } from '@/utils/format';
 import { useGlow } from '@/components/charts/useGlow';
 import { chart, color } from '@/theme';
 import { Panel } from './ui/Panel';
@@ -29,6 +31,7 @@ export function SpendingTrend({ month }: { month: string }) {
   const glow = useGlow();
   const { forMonth, expensesLoading } = useHouseholdData();
   const months = recentMonths(MONTHS_BACK, month);
+  const usual = useUsualPace(currentMonth());
 
   const data: TrendPoint[] = months.map((m) => {
     const value = sumAmounts(forMonth(m).spending);
@@ -37,13 +40,14 @@ export function SpendingTrend({ month }: { month: string }) {
       month: m,
       label: formatMonthShort(m),
       value,
-      rest: progress.isCurrent ? Math.max(0, projectMonthEnd(value, progress) - value) : null,
+      rest: progress.isCurrent ? Math.max(0, forecastMonthEnd(value, progress, usual) - value) : null,
       selected: m === month,
       inProgress: progress.isCurrent,
     };
   });
 
-  const complete = data.filter((d) => isComplete(d.month) && d.value > 0);
+  // The average leaves out the month under way and a first month that started partway.
+  const complete = data.filter((d) => isComplete(d.month) && d.value > 0 && isWholeMonth(d.month, (m) => forMonth(m).all));
   const avg = complete.length ? Math.round(sumAmounts(complete.map((d) => ({ amount: d.value }))) / complete.length) : 0;
   const peak = complete.reduce<TrendPoint | null>((m, d) => (!m || d.value > m.value ? d : m), null);
   const hasData = data.some((d) => d.value > 0);

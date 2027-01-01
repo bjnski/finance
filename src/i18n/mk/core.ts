@@ -52,7 +52,7 @@ export const MK_CORE: Readonly<Record<string, string>> = {
   'Grey': 'Сива',
 
   // components/AppearanceSettings.tsx
-  'Appearance': 'Изглед',
+  'Settings': 'Поставки',
   'Language': 'Јазик',
   'English': 'англиски',
   'Macedonian': 'македонски',
@@ -87,4 +87,24 @@ export const MK_CORE: Readonly<Record<string, string>> = {
   'Vero market · today': 'Веро маркет · денес',
   'Add entry': 'Додај трансакција',
   'Cancel': 'Откажи',
+  // arrange/: moving and hiding cards
+  'Arrange cards': 'Подреди картички',
+  'Arrange cards ({n} hidden)': 'Подреди картички ({n} скриени)',
+  'Drag the cards into the order you like, and switch off the ones you don’t need. It’s saved to your account, on every device.': 'Повлечи ги картичките во редот што ти одговара и исклучи ги оние што не ти требаат. Се зачувува на твојата сметка, на секој уред.',
+  'To move a card, press Space, move it with the arrow keys, then press Space again to put it down, or Escape to leave it.': 'За да преместиш картичка, притисни Space, помести ја со стрелките, па притисни Space повторно за да ја спуштиш, или Escape за да ја оставиш.',
+  'Picked up {card}.': 'Подигната: {card}.',
+  '{card} is at place {n} of {total}.': '{card} е на место {n} од {total}.',
+  '{card} put at place {n} of {total}.': '{card} е ставена на место {n} од {total}.',
+  '{card} left where it was.': '{card} остана каде што беше.',
+  'Back to the original order': 'Врати го првичниот ред',
+  'On a wide screen the cards take turns in two columns: the first on the left, the second on the right, and so on.': 'На широк екран картичките се редат наизменично во две колони: првата лево, втората десно, и така натаму.',
+  'Done': 'Готово',
+  'Move {card}': 'Премести: {card}',
+  'Move {card} up': 'Помести нагоре: {card}',
+  'Move {card} down': 'Помести надолу: {card}',
+  'More about the month': 'Повеќе за месецот',
+  'To spend a day': 'За трошење дневно',
+  'Entries': 'Трансакции',
+  'Calendar': 'Календар',
+  'Spent there': 'Потрошено таму',
 };

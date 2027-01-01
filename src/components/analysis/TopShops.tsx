@@ -39,7 +39,7 @@ export function TopShops({ rows, shopCount, unlinked, unlinkedCount, total, onOp
               <li key={r.key} className="border-b border-line/60 last:border-b-0">
                 <button
                   type="button" onClick={() => onOpen(r.key, r.label)} aria-label={t('{shop}: open its page', { shop: r.label })}
-                  className={`group w-full rounded-control px-4 py-2 text-left text-sm transition-colors hover:bg-raised ${COLUMNS}`}
+                  className={`group w-full rounded-control px-4 py-2 text-left text-sm transition-colors hover:bg-hover ${COLUMNS}`}
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-fg">{r.label}</span>

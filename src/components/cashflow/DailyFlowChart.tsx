@@ -3,6 +3,7 @@ import type { DayFlow } from '@/utils/cashflow';
 import { runningFlow } from '@/utils/cashflow';
 import { formatMKD, formatNumber, formatShortDate, todayISO } from '@/utils/format';
 import { useGlow } from '@/components/charts/useGlow';
+import { useFade } from '@/components/charts/useFade';
 import { chart, color, tint } from '@/theme';
 import { t } from '@/i18n/t';
 
@@ -33,6 +34,7 @@ function DayTooltip({ active, payload, running }: { active?: boolean; payload?: 
 // running totals that climb through the month.
 export function DailyFlowChart({ days, mode }: { days: readonly DayFlow[]; mode: FlowChartMode }) {
   const glow = useGlow();
+  const fade = useFade({ in: color('accent'), out: color('danger') });
   const today = todayISO();
   // A label a week apart, and today's; a weekly one too close to today gives way to it.
   const hasToday = days.some((d) => d.date === today);
@@ -62,12 +64,13 @@ export function DailyFlowChart({ days, mode }: { days: readonly DayFlow[]; mode:
     <div>
       <ResponsiveContainer width="100%" height={HEIGHT}>
         {mode === 'bars' ? (
-          <BarChart data={data} barGap={2} margin={margin}>
+          <BarChart data={data} barGap={1} margin={margin}>
             {glow.defs}
+            {fade.defs}
             <CartesianGrid vertical={false} {...chart.grid} />
             {yAxis}{xAxis}{tooltip}
-            <Bar dataKey="in" name={t('Inflow')} fill={color('accent')} filter={glow.filter} radius={4} maxBarSize={8} minPointSize={2} isAnimationActive={false} />
-            <Bar dataKey="out" name={t('Outflow')} fill={color('danger')} filter={glow.filter} radius={4} maxBarSize={8} minPointSize={2} isAnimationActive={false} />
+            <Bar dataKey="in" name={t('Inflow')} fill={fade.url('in')} filter={glow.filter} radius={3} maxBarSize={6} minPointSize={2} isAnimationActive={false} />
+            <Bar dataKey="out" name={t('Outflow')} fill={fade.url('out')} filter={glow.filter} radius={3} maxBarSize={6} minPointSize={2} isAnimationActive={false} />
           </BarChart>
         ) : (
           <LineChart data={data} margin={margin}>

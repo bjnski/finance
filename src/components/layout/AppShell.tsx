@@ -20,6 +20,8 @@ interface AppShellProps {
   month: string;
   onMonthChange: (month: string) => void;
   onAddEntry: () => void;
+  /** What the main add button adds on this screen; "Add entry" when not given. */
+  addLabel?: string;
   /** Buttons for the current screen, beside "Add entry" in the top bar. */
   actions?: ReactNode;
   /** The screen's own name in the top bar, e.g. a shop's, in place of its usual one. */
@@ -36,7 +38,7 @@ interface AppShellProps {
 
 // The frame around every screen: sidebar and top bar on desktop; top bar,
 // floating tab bar and add button on phones.
-export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, actions, title, onBack, unseenCount, onOpenNew, user, onSignOut, children }: AppShellProps) {
+export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, addLabel, actions, title, onBack, unseenCount, onOpenNew, user, onSignOut, children }: AppShellProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [amountsHidden, toggleAmounts] = useHiddenAmounts();
   // On phones the tab bar steps aside while scrolling down, and the add button drops into its place.
@@ -81,7 +83,7 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
             {actions && <div className="hidden items-center gap-2 lg:flex">{actions}</div>}
             <div className="hidden lg:block">
               <Button onClick={addEntry} icon="plus">
-                {t('Add entry')}
+                {addLabel ?? t('Add entry')}
                 <kbd className="ml-1 rounded-md bg-on-accent/20 px-1.5 text-xs font-semibold">{ADD_ENTRY_KEY.toUpperCase()}</kbd>
               </Button>
             </div>
@@ -96,7 +98,7 @@ export function AppShell({ view, onNavigate, month, onMonthChange, onAddEntry, a
       <button
         type="button"
         onClick={addEntry}
-        aria-label={t('Add entry')}
+        aria-label={addLabel ?? t('Add entry')}
         className={`fixed right-4 bottom-[calc(var(--spacing-dock)+max(0.25rem,env(safe-area-inset-bottom)))] z-40 inline-flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-pop transition-[translate,background-color] duration-300 ease-out hover:bg-accent-strong motion-reduce:transition-none lg:hidden ${
           dockHidden ? 'translate-y-[calc(var(--spacing-dock)-0.75rem)]' : ''
         }`}

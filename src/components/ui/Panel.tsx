@@ -9,7 +9,7 @@ import { t } from '@/i18n/t';
 const OPENABLE = [
   'group/card cursor-pointer ring-1 ring-transparent',
   'transition-[translate,box-shadow,background-color] duration-200 ease-out',
-  'hover:-translate-y-1 hover:bg-raised/60 hover:shadow-pop hover:ring-line-strong',
+  'hover:-translate-y-1 hover:bg-raised/60 light:hover:bg-surface hover:shadow-pop hover:ring-line-strong',
   'motion-reduce:hover:translate-y-0',
 ].join(' ');
 
@@ -40,13 +40,13 @@ export function Panel({ title, subtitle, aside, children, className = '', bare =
     </button>
   );
   const header = (title || aside || more) && (
-    <div className={`flex items-baseline justify-between gap-3 ${bare ? 'px-1 mb-2' : 'mb-3'}`}>
+    <div className={`flex items-center justify-between gap-3 ${bare ? 'px-1 mb-2' : 'mb-3'}`}>
       <div className="flex min-w-0 items-baseline gap-2">
         {title && <h2 className="section-title">{title}</h2>}
         {subtitle && <span className="truncate text-sm text-fg-muted">{subtitle}</span>}
       </div>
       {(aside || more) && (
-        <div className="flex shrink-0 items-baseline gap-3 text-right text-caption text-fg-muted">{aside}{more}</div>
+        <div className="flex shrink-0 items-center gap-3 text-right text-caption text-fg-muted">{aside}{more}</div>
       )}
     </div>
   );

@@ -2,7 +2,8 @@ import { Fragment, type ReactNode } from 'react';
 import type { Budget } from '@/db/types';
 import { spendableOf, totalIncome } from '@/utils/budget';
 import { formatMKD } from '@/utils/format';
-import { monthProgress, projectMonthEnd } from '@/utils/analysis';
+import { forecastMonthEnd, monthProgress } from '@/utils/analysis';
+import { useUsualPace } from '@/hooks/useUsualPace';
 import { t } from '@/i18n/t';
 
 // The month's budget line by line: income, goal, what there is to spend, what's
@@ -21,7 +22,9 @@ export function BudgetDetails({ budget, totalSpent, notSpendingTotal, month }: {
   // What ends up saved = income − spending, so overspending eats into the goal.
   const actualSaved = income - totalSpent;
   const progress = monthProgress(month);
-  const projected = projectMonthEnd(totalSpent, progress);
+  // Where the month is heading: as spending usually goes from here (earlier whole months), else at the pace so far.
+  const usual = useUsualPace(month);
+  const projected = forecastMonthEnd(totalSpent, progress, usual);
   const showProjection = progress.isCurrent && totalSpent > 0;
 
   return (
@@ -35,11 +38,11 @@ export function BudgetDetails({ budget, totalSpent, notSpendingTotal, month }: {
       {showProjection && (
         <p className="pt-3 text-sm text-fg-muted">
           {projected > spendable
-            ? withNodes(t('At this pace the month ends at {amount}, {difference} over.'), {
+            ? withNodes(usual ? t('As you usually spend, the month ends at {amount}, {difference} over.') : t('At this pace the month ends at {amount}, {difference} over.'), {
               amount: <span className="fig text-fg">{formatMKD(projected)}</span>,
               difference: <span className="money text-danger">{formatMKD(projected - spendable)}</span>,
             })
-            : withNodes(t('At this pace the month ends at {amount}, {difference} under.'), {
+            : withNodes(usual ? t('As you usually spend, the month ends at {amount}, {difference} under.') : t('At this pace the month ends at {amount}, {difference} under.'), {
               amount: <span className="fig text-fg">{formatMKD(projected)}</span>,
               difference: <span className="money">{formatMKD(spendable - projected)}</span>,
             })}

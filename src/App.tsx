@@ -16,6 +16,9 @@ import type { EntryKind } from '@/utils/spending';
 import { LoginScreen } from '@/components/LoginScreen';
 import { HouseholdSetup, HouseholdUnavailable } from '@/components/HouseholdSetup';
 import { HouseholdDataProvider } from '@/context/HouseholdData';
+import { LayoutProvider } from '@/components/arrange/LayoutProvider';
+import { YearView } from '@/components/analysis/YearView';
+import { startingYear } from '@/utils/year';
 import { useScreenHistory } from '@/hooks/useScreenHistory';
 import { useMonthBudget } from '@/hooks/useMonthBudget';
 import { useRecentExpenses } from '@/hooks/useRecentExpenses';
@@ -137,6 +140,9 @@ function AppContent({
   }, [recent, unseenCount, user.uid, markAllSeen, navigate]);
 
   const addEntry = useCallback((categoryId?: string) => setAdding({ categoryId }), []);
+  // On Scheduled, the main add button adds a recurring payment.
+  const [creatingSchedule, setCreatingSchedule] = useState(false);
+  const addHere = useCallback(() => (view === 'scheduled' ? setCreatingSchedule(true) : addEntry()), [view, addEntry]);
   const openShop = useCallback((key: string, label: string) => go({ view: 'shop', shop: { key, label }, kind: '' }), [go]);
   const showInvested = useCallback(() => go({ view: 'transactions', shop: null, kind: 'invested' }), [go]);
   const showIncome = useCallback(() => go({ view: 'transactions', shop: null, kind: 'income' }), [go]);
@@ -161,7 +167,9 @@ function AppContent({
           <BudgetsView month={month} budget={b} actions={budgetActions} onSelectCategory={setSelectedCategoryId} onAddEntry={addEntry} />
         ));
       case 'analysis':
-        return needsBudget((b) => <Analysis month={month} budget={b} onOpenShop={openShop} onOpenShops={() => navigate('topShops')} />);
+        return needsBudget((b) => <Analysis month={month} budget={b} onOpenShop={openShop} onOpenShops={() => navigate('topShops')} onOpenYear={() => navigate('year')} />);
+      case 'year':
+        return <YearView initialYear={startingYear(month)} />;
       case 'topShops':
         return <TopShopsView month={month} onOpenShop={openShop} onNavigate={navigate} />;
       case 'shop':
@@ -173,7 +181,7 @@ function AppContent({
       case 'transactions':
         return <TransactionsView key={transactionsKind} month={month} budget={budget} initialKind={transactionsKind} onAddEntry={() => addEntry()} onNavigate={navigate} />;
       case 'scheduled':
-        return <ScheduledView month={month} onAddIncome={onAddIncome} />;
+        return <ScheduledView month={month} onAddIncome={onAddIncome} creating={creatingSchedule} onCreatingDone={() => setCreatingSchedule(false)} />;
       case 'import':
         return <BankImport key={importRun} onDone={() => navigate('transactions')} onCancel={() => setImportRun((n) => n + 1)} />;
       case 'shops':
@@ -195,12 +203,14 @@ function AppContent({
 
   return (
     <HouseholdDataProvider month={month}>
+      <LayoutProvider uid={user.uid}>
       <AppShell
         view={view}
         onNavigate={navigate}
         month={month}
         onMonthChange={setMonth}
-        onAddEntry={addEntry}
+        onAddEntry={addHere}
+        addLabel={view === 'scheduled' ? t('Add a recurring payment') : undefined}
         actions={view === 'transactions' && <Button variant="secondary" icon="import" onClick={() => navigate('import')}>{t('Import')}</Button>}
         title={view === 'shop' ? shop?.label : undefined}
         onBack={() => (canGoBack ? back() : navigate(screenOf(view).parent ?? DEFAULT_VIEW))}
@@ -226,6 +236,7 @@ function AppContent({
           onClose={() => setAdding(null)}
         />
       )}
+      </LayoutProvider>
     </HouseholdDataProvider>
   );
 }

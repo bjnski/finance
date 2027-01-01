@@ -1,4 +1,5 @@
 import {
+  deleteField,
   arrayUnion, collection, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { firestore } from '@/db/firebase';
@@ -6,6 +7,7 @@ import { householdDoc } from '@/db/householdRef';
 import { STARTER_CATEGORIES } from '@/config/categories';
 import { MAX_NAME_LENGTH } from '@/config/household';
 import { cleanName, fullName, splitName, type PersonName } from '@/utils/personName';
+import type { CardLayout } from '@/utils/cardOrder';
 
 // Households: starting and joining one, and the names of the open household
 // and its members. Names live under the household, where only members can
@@ -59,6 +61,11 @@ function profileFields(name: PersonName) {
 export async function saveMemberName(uid: string, name: PersonName) {
   if (!fullName(cleanName(name))) return;
   await setDoc(profileDoc(uid), { ...profileFields(name), updatedAt: serverTimestamp() }, { merge: true });
+}
+
+/** The signed-in member's arrangement of one screen's cards; null puts it back as it came. */
+export async function saveCardLayout(uid: string, screen: string, layout: CardLayout | null) {
+  await setDoc(profileDoc(uid), { layout: { [screen]: layout ?? deleteField() }, updatedAt: serverTimestamp() }, { merge: true });
 }
 
 export async function renameHousehold(name: string) {

@@ -87,6 +87,8 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
   // A transfer's other end: by default the first account that isn't the one it comes from.
   const [toChoice, setToChoice] = useState<string | null>(null);
   const toAccountId = toChoice ?? accounts.find((a) => a.id !== accountId)?.id ?? '';
+  // Savings: the savings account it goes into; asked each time ('' until picked, NO_ACCOUNT for none).
+  const [savingsAccountId, setSavingsAccountId] = useState('');
   const [incomeCategoryId, setIncomeCategoryId] = useState(DEFAULT_INCOME_CATEGORY);
   // The currency the amount is typed in, and the rate it's counted at (today's, unless typed over).
   const { rates, date: ratesDate } = useExchangeRates();
@@ -102,7 +104,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
     [allCategories, mode],
   );
   const { graph } = useKnowledgeGraph();
-  const { forMonth, expenses: allLoaded, limitFor, incomeCategories, incomeCategoryOf, incomeCategoryName } = useHouseholdData();
+  const { forMonth, expenses: allLoaded, limitFor, incomeCategories, incomeCategoryOf, incomeCategoryName, savingsAccounts } = useHouseholdData();
   const categoryStyle = useCategoryStyle();
   const notify = useToast();
   const expenses = forMonth(month).all;
@@ -193,6 +195,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
     setPickingCategory(!initialCategoryId);
     setDescription('');
     setDate(defaultDateForMonth(month));
+    setSavingsAccountId('');
     setError('');
     setNote('');
   }
@@ -253,9 +256,12 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
       return;
     }
     if (!categoryId) { setError(mode === 'savings' ? t('Pick where the savings go.') : t('Select a category.')); return; }
+    const putInto = mode === 'savings' && savingsAccounts.length > 0 ? savingsAccountId : NO_ACCOUNT;
+    if (!putInto) { setError(t('Choose which savings account it goes into.')); return; }
     const entry: NewEntry = {
       ...converted, categoryId, description: description.trim(), date,
       ...(accountId ? { accountId } : {}),
+      ...(putInto !== NO_ACCOUNT ? { savingsAccountId: putInto } : {}),
     };
 
     // Already on the list from an imported bank statement? Ask before adding it twice.
@@ -407,9 +413,26 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
             </div>
           )}
 
-          {accounts.length > 0 && mode !== 'transfer' && (
+          {accounts.length > 0 && mode !== 'transfer' && mode !== 'savings' && (
             <FieldRow label={mode === 'income' ? t('Into') : t('From')}>
               <AccountChoice accounts={accounts} value={accountId} onChange={setAccountId} allowShared />
+            </FieldRow>
+          )}
+          {mode === 'savings' && accounts.length > 0 && (
+            <FieldRow label={t('From account')}>
+              <RowSelect label={t('From account')} value={accountId} options={accountOptions} onChange={setAccountId} />
+            </FieldRow>
+          )}
+          {mode === 'savings' && savingsAccounts.length > 0 && (
+            <FieldRow label={t('Into account')}>
+              <RowSelect
+                label={t('Savings account')} value={savingsAccountId} onChange={(id) => { setSavingsAccountId(id); setError(''); }}
+                options={[
+                  ...(savingsAccountId ? [] : [{ value: '', label: t('Choose an account') }]),
+                  ...savingsAccounts.map((a) => ({ value: a.id!, label: a.name })),
+                  { value: NO_ACCOUNT, label: t('Not in a savings account') },
+                ]}
+              />
             </FieldRow>
           )}
           {mode === 'transfer' && accounts.length > 0 && (
@@ -493,7 +516,10 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
 }
 
 // A labelled row in the form's card: the label left, the control right.
-type NewEntry = Pick<Expense, 'amount' | 'categoryId' | 'description' | 'date'> & Pick<Partial<Expense>, 'accountId' | 'original'>;
+type NewEntry = Pick<Expense, 'amount' | 'categoryId' | 'description' | 'date'> & Pick<Partial<Expense>, 'accountId' | 'original' | 'savingsAccountId'>;
+
+/** The savings account choice for "none of them". */
+const NO_ACCOUNT = '-';
 
 /** An amount ready to save: in denars, with what was typed when it was another currency. */
 type Converted = { amount: number; original?: ForeignAmount };

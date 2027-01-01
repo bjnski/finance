@@ -1,3 +1,4 @@
+import { CardBoard } from '@/components/arrange/CardBoard';
 import { useMemo, useState } from 'react';
 import type { Account, Budget } from '@/db/types';
 import type { MonthBudget } from '@/hooks/useMonthBudget';
@@ -17,6 +18,7 @@ import { useAccountActions } from './useAccountActions';
 import { LeftChart } from './LeftChart';
 import { WhoPaidSheet } from './WhoPaidSheet';
 import { TransfersList } from './TransfersList';
+import { SavingsAccounts } from './SavingsAccounts';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useToast } from '@/components/ui/toastContext';
 import { t, tn } from '@/i18n/t';
@@ -63,7 +65,10 @@ export function AccountsView({ month, budget, actions }: {
   const [beforeName, afterName] = t('{name}, left of {month}’s money', { month: monthName }).split('{name}');
 
   return (
-    <div className="space-y-4">
+    <>
+    <CardBoard screen="accounts" cards={[
+      {
+        id: 'left', label: t('Money left'), node: (
       <Panel>
         <p className="text-sm text-fg-muted">{beforeName}<span className="font-medium text-fg">{selected.name}</span>{afterName}</p>
         <BigAmount amount={selected.left} className="mt-1" />
@@ -76,7 +81,10 @@ export function AccountsView({ month, budget, actions }: {
         </div>
         <div className="mt-5"><LeftChart month={month} points={points} /></div>
       </Panel>
-
+        ),
+      },
+      {
+        id: 'accounts', label: t('Accounts'), node: (
       <section>
         <div className={`mb-2 flex items-end justify-between px-4 text-xs font-medium text-fg-muted ${COLUMNS}`}>
           <h2 className="text-lg font-semibold text-fg">{t('Accounts')}</h2>
@@ -140,11 +148,18 @@ export function AccountsView({ month, budget, actions }: {
           )}
         </div>
       </section>
-
+        ),
+      },
+      { id: 'savings', label: t('Savings accounts'), node: <SavingsAccounts /> },
+      {
+        id: 'transfers', label: t('Transfers'), node: (budget.transfers ?? []).length > 0 && (
       <TransfersList
         transfers={budget.transfers ?? []} accounts={accounts}
         onRemove={(id) => actions.removeTransfer(id).then(() => notify(t('Transfer deleted'))).catch(fail(t('Couldn’t delete the transfer')))}
       />
+        ),
+      },
+    ]} />
 
       {whoPaid && <WhoPaidSheet month={month} entries={sharedEntries} accounts={accounts} onClose={() => setWhoPaid(false)} />}
       {removing && (
@@ -155,7 +170,7 @@ export function AccountsView({ month, budget, actions }: {
           onCancel={() => setRemoving(null)}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -187,7 +202,7 @@ function BalanceRow({ row, household = false, selected, onSelect, isMine = false
       ? `${tn(row.entries, '{n} entry', '{n} entries')}${isMine ? `, ${t('yours')}` : ''}${moved(row)}`
       : t('Extras and entries not paid from one account');
   return (
-    <div className={`relative flex items-center gap-3 px-4 py-3.5 ${COLUMNS}`}>
+    <div className={`relative flex items-center gap-3 rounded-card px-4 py-3.5 transition-colors hover:bg-hover ${COLUMNS}`}>
       <span className="flex min-w-0 flex-1 items-center gap-3">
         {household ? (
           <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent"><Icon name="wallet" className="size-5" /></span>

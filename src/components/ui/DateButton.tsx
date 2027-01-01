@@ -24,7 +24,7 @@ export function DateButton({ id, value, min, max, onChange, label = t('Date') }:
   label?: string;
 }) {
   return (
-    <label className="relative inline-flex cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-fg transition-colors hover:bg-raised focus-within:ring-2 focus-within:ring-accent">
+    <label className="relative inline-flex cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-fg transition-colors hover:bg-hover focus-within:ring-2 focus-within:ring-accent">
       <Icon name="calendar" className="size-4 text-fg-muted" />
       <span aria-hidden>{formatDayHeading(value)}</span>
       <Icon name="chevronDown" className="size-4 text-fg-muted" />

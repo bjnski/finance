@@ -31,7 +31,7 @@ const scheduleOf = (items: ScheduledItem[] | undefined, e: Expense) =>
 // who paid, date, whether it repeats monthly, and the note. Each change is
 // saved as it's made.
 export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () => void }) {
-  const { categories, categoryName, graph, kindOf, accounts } = useHouseholdData();
+  const { categories, categoryName, graph, kindOf, accounts, savingsAccounts } = useHouseholdData();
   const categoryStyle = useCategoryStyle();
   const { items: schedule, addItem, updateItem } = useScheduled();
   const notify = useToast();
@@ -68,6 +68,11 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
     const before = current;
     setCurrent({ ...current, accountId: accountId || undefined });
     setPaidFrom([{ id: entry.id!, accountId: accountId || null }]).then(() => notify(t('Saved'))).catch((err) => { setCurrent(before); fail(err); });
+  }
+  function saveSavingsAccount(id: string) {
+    const before = current;
+    setCurrent({ ...current, savingsAccountId: id || undefined });
+    updateExpense(entry.id!, { savingsAccountId: id || null }).then(() => notify(t('Saved'))).catch((err) => { setCurrent(before); fail(err); });
   }
   function saveRepeat(choice: Repeat) {
     if (choice === 'monthly' && !repeating) {
@@ -118,7 +123,7 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
             )}
 
             <FieldRow label={t('Category')}>
-              <button type="button" onClick={() => setPickingCategory((v) => !v)} aria-expanded={pickingCategory} className="flex min-w-0 items-center gap-2 rounded-control px-2 py-1 text-fg hover:bg-raised">
+              <button type="button" onClick={() => setPickingCategory((v) => !v)} aria-expanded={pickingCategory} className="flex min-w-0 items-center gap-2 rounded-control px-2 py-1 text-fg hover:bg-hover">
                 <CategoryIcon name={category} size="sm" />
                 <span className="truncate">{category}</span>
                 <Icon name="chevronDown" className={`size-4 shrink-0 text-fg-muted transition-transform ${pickingCategory ? 'rotate-180' : ''}`} />
@@ -139,6 +144,17 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
                   label={t('Paid from')} value={current.accountId && accounts.some((a) => a.id === current.accountId) ? current.accountId : SHARED}
                   options={[...accounts.map((a) => ({ value: a.id!, label: a.name })), { value: SHARED, label: t('Shared') }]}
                   onChange={savePaidFrom}
+                />
+              </FieldRow>
+            )}
+
+            {(kind === 'saved' || kind === 'invested') && savingsAccounts.length > 0 && (
+              <FieldRow label={t('Saved into')}>
+                <RowSelect
+                  label={t('Saved into')}
+                  value={current.savingsAccountId && savingsAccounts.some((a) => a.id === current.savingsAccountId) ? current.savingsAccountId : ''}
+                  options={[...savingsAccounts.map((a) => ({ value: a.id!, label: a.name })), { value: '', label: t('Not in a savings account') }]}
+                  onChange={saveSavingsAccount}
                 />
               </FieldRow>
             )}

@@ -39,6 +39,20 @@ export interface ExtraIncome {
   original?: ForeignAmount; // when it came in another currency; `amount` is in denars
 }
 
+/**
+ * Where savings are kept: a savings account, a broker, cash at home. Its
+ * balance is `startBalance` on the day `since`, in its own currency, plus
+ * every savings entry put into it from that day on.
+ */
+export interface SavingsAccount {
+  id?: string;
+  name: string;
+  currency: string; // ISO 4217, e.g. MKD, EUR, USD
+  startBalance: number; // in `currency`
+  since: string; // "YYYY-MM-DD"
+  createdAt?: unknown;
+}
+
 /** A household member's account: where their pay comes in. */
 export interface Account {
   id?: string;
@@ -85,6 +99,7 @@ export interface Expense {
   shopId?: string; // Knowledge-graph shop it was bought at, when known
   bankRef?: string; // Fingerprint of the bank-statement row it was matched to
   accountId?: string; // the account it was paid from (or saved from)
+  savingsAccountId?: string; // savings: the savings account it was put into
   original?: ForeignAmount; // when paid in another currency; `amount` is in denars
 }
 
@@ -133,6 +148,8 @@ export interface MemberProfile {
   name: string; // first name and surname together, as shown
   firstName?: string;
   lastName?: string; // surname
+  /** How this member arranged each screen's cards (see utils/cardOrder). */
+  layout?: unknown;
   updatedAt?: unknown;
 }
 
@@ -151,6 +168,7 @@ export interface ExportData {
   kgEdges?: KgEdge[]; // version 2+
   accounts?: Account[]; // version 3+
   scheduled?: ScheduledItem[]; // version 3+
+  savingsAccounts?: SavingsAccount[];
 }
 
 /**

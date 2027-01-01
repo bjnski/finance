@@ -8,6 +8,8 @@ import { MoneyLeftCard } from './overview/MoneyLeftCard';
 import { SpendingDonut } from './overview/SpendingDonut';
 import { Latest } from './overview/Latest';
 import { PhoneHome } from './overview/PhoneHome';
+import { CardBoard } from './arrange/CardBoard';
+import { t } from '@/i18n/t';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { sumAmounts } from '@/utils/aggregate';
 import { prevMonth } from '@/utils/format';
@@ -37,19 +39,26 @@ export function Dashboard({ month, budget, onSelectCategory, onNavigate, onShowI
       <div className="lg:hidden">
         <PhoneHome month={month} budget={budget} onNavigate={onNavigate} onOpenBudget={setOpenBudget} />
       </div>
-      <div className="hidden space-y-4 lg:block">
-        <BudgetRings month={month} budget={budget} spending={spending} onOpen={setOpenBudget} onOpenBudgets={() => onNavigate('budgets')} />
-        <div className="grid grid-cols-2 gap-4">
-          <MoneyLeftCard month={month} budget={budget} onOpen={() => onNavigate('accounts')} />
-          <CashFlow month={month} invested={sumAmounts(notSpending)} onOpen={() => onNavigate('cashflow')} onShowInvested={onShowInvested} />
-          <SpendingDonut
-            month={month} spending={spending} previousTotal={sumAmounts(forMonth(prevMonth(month)).spending)}
-            categoryName={categoryName} onSelectCategory={onSelectCategory} onOpen={() => onNavigate('analysis')}
-          />
-          <IncomeCard month={month} budget={budget} onOpen={() => onNavigate('budgets')} />
-          <AllowanceNote month={month} budget={budget} spending={spending} onOpen={() => onNavigate('budgets')} />
-          <Latest month={month} expenses={all} budget={budget} onShowAll={() => onNavigate('transactions')} />
+      <div className="hidden lg:block">
+        {/* The budget rings always lead; only the cards under them move. */}
+        <div className="mb-4">
+          <BudgetRings month={month} budget={budget} spending={spending} onOpen={setOpenBudget} onOpenBudgets={() => onNavigate('budgets')} />
         </div>
+        <CardBoard screen="overview" layout="grid" cards={[
+          { id: 'left', label: t('Money left'), node: <MoneyLeftCard month={month} budget={budget} onOpen={() => onNavigate('accounts')} /> },
+          { id: 'cashflow', label: t('Cash flow'), node: <CashFlow month={month} invested={sumAmounts(notSpending)} onOpen={() => onNavigate('cashflow')} onShowInvested={onShowInvested} /> },
+          {
+            id: 'expenses', label: t('Expenses'), node: (
+              <SpendingDonut
+                month={month} spending={spending} previousTotal={sumAmounts(forMonth(prevMonth(month)).spending)}
+                categoryName={categoryName} onSelectCategory={onSelectCategory} onOpen={() => onNavigate('analysis')}
+              />
+            ),
+          },
+          { id: 'income', label: t('Income'), node: <IncomeCard month={month} budget={budget} onOpen={() => onNavigate('budgets')} /> },
+          { id: 'allowance', label: t('To spend a day'), node: <AllowanceNote month={month} budget={budget} spending={spending} onOpen={() => onNavigate('budgets')} /> },
+          { id: 'latest', label: t('Latest'), node: <Latest month={month} expenses={all} budget={budget} onShowAll={() => onNavigate('transactions')} /> },
+        ]} />
       </div>
       {openBudget && (
         <BudgetSheet

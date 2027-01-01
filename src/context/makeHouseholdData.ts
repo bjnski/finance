@@ -1,4 +1,4 @@
-import type { Account, Budget, Category, Expense, KgEdge, KgNode, MemberProfile } from '@/db/types';
+import type { Account, Budget, Category, Expense, KgEdge, KgNode, MemberProfile, SavingsAccount } from '@/db/types';
 import { DEFAULT_HOUSEHOLD_NAME } from '@/config/household';
 import { buildGraphIndex } from '@/utils/graph';
 import { groupBy } from '@/utils/aggregate';
@@ -25,6 +25,7 @@ const savedName = (c: Category) => c.storedName ?? c.name;
 export function makeHouseholdData(raw: {
   categories?: Category[];
   accounts?: Account[];
+  savingsAccounts?: SavingsAccount[];
   nodes?: KgNode[];
   edges?: KgEdge[];
   budgets?: Budget[];
@@ -92,6 +93,7 @@ export function makeHouseholdData(raw: {
     savingsCategories,
     kindOf: (e) => entryKind(e, graph, savingsCategories),
     accounts: raw.accounts ?? [],
+    savingsAccounts: raw.savingsAccounts ?? [],
     profiles: raw.profiles ?? [],
     householdName: raw.householdName?.trim() || t(DEFAULT_HOUSEHOLD_NAME),
     accountsLoading: raw.accounts === undefined,

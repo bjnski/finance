@@ -1,3 +1,4 @@
+import { CardBoard } from '@/components/arrange/CardBoard';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { Expense } from '@/db/types';
 import type { View } from '@/navigation';
@@ -76,8 +77,10 @@ export function ShopView({ shopKey, month, onNavigate }: { shopKey: string; mont
   };
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
-      <div className="flex flex-col gap-4 sm:gap-6">
+    <div>
+      <CardBoard screen="shop" layout="columns" cards={[
+        {
+          id: 'summary', label: t('Spent there'), node: (
         <Panel>
           <div className="flex items-center gap-3">
             <CategoryIcon name={categoryLabel} size="lg" />
@@ -102,19 +105,10 @@ export function ShopView({ shopKey, month, onNavigate }: { shopKey: string; mont
           <div className="-mx-1 mt-4"><PeriodBars bars={summary.bars} fill={fill} /></div>
           <Segmented options={PERIODS} value={period} onChange={setPeriod} label={t('Period')} className="mx-auto mt-3 max-w-xs" />
         </Panel>
-
-        <section>
-          <div className="mb-3 flex items-baseline justify-between px-1">
-            <h2 className="section-title">{t('Visits')}</h2>
-            <span className="text-sm text-fg-muted">{t('{n} in {period}', { n: listed.length, period: summary.label })}</span>
-          </div>
-          {listed.length === 0
-            ? <p className="rounded-card bg-surface px-4 py-8 text-center text-sm text-fg-muted">{t('No visits to {shop} in this period.', { shop: node.label })}</p>
-            : <EntriesByDay entries={listed} onOpen={setOpen} row={visitRow} />}
-        </section>
-      </div>
-
-      <div className="flex flex-col gap-4 sm:gap-6">
+          ),
+        },
+        {
+          id: 'glance', label: t('At a glance'), node: (
         <Panel title={t('At a glance')}>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
             <Fact label={t('Average visit')}>{facts.visits ? formatMKD(facts.average) : '—'}</Fact>
@@ -125,22 +119,36 @@ export function ShopView({ shopKey, month, onNavigate }: { shopKey: string; mont
             <Fact label={t('First on record')}>{ever.first ? formatShortDate(ever.first) : '—'}</Fact>
           </dl>
         </Panel>
+          ),
+        },
+        {
+          id: 'visits', label: t('Visits'), node: (
+        <section>
+          <div className="mb-3 flex items-baseline justify-between px-1">
+            <h2 className="section-title">{t('Visits')}</h2>
+            <span className="text-sm text-fg-muted">{t('{n} in {period}', { n: listed.length, period: summary.label })}</span>
+          </div>
+          {listed.length === 0
+            ? <p className="rounded-card bg-surface px-4 py-8 text-center text-sm text-fg-muted">{t('No visits to {shop} in this period.', { shop: node.label })}</p>
+            : <EntriesByDay entries={listed} onOpen={setOpen} row={visitRow} />}
+        </section>
+          ),
+        },
+        { id: 'where', label: t('Where'), node: branches.length > 1 && <ShareList title={t('Where')} rows={branches} nameOf={(id) => graph.nodes.get(id)?.label ?? node.label} barColor={fill} /> },
+        {
+          id: 'onWhat', label: t('On what'), node: categories.length > 0 && (
+            <ShareList
+              title={t('On what')} rows={categories} nameOf={categoryName} barColor={fill}
+              icon={(id) => <CategoryIcon name={categoryName(id)} size="sm" />}
+            />
+          ),
+        },
+        { id: 'who', label: accounts.length > 0 ? t('Paid from') : t('Who'), node: people.length > 0 && <ShareList title={accounts.length > 0 ? t('Paid from') : t('Who')} rows={people} nameOf={(k) => k} barColor={color('accent')} /> },
+      ]} />
 
-        {branches.length > 1 && (
-          <ShareList title={t('Where')} rows={branches} nameOf={(id) => graph.nodes.get(id)?.label ?? node.label} barColor={fill} />
-        )}
-        {categories.length > 0 && (
-          <ShareList
-            title={t('On what')} rows={categories} nameOf={categoryName} barColor={fill}
-            icon={(id) => <CategoryIcon name={categoryName(id)} size="sm" />}
-          />
-        )}
-        {people.length > 0 && <ShareList title={accounts.length > 0 ? t('Paid from') : t('Who')} rows={people} nameOf={(k) => k} barColor={color('accent')} />}
-
-        <Button variant="link" icon="shops" className="self-start" onClick={() => onNavigate('shops')}>
-          {t('Edit {shop} in Shops & rules', { shop: node.label })}
-        </Button>
-      </div>
+      <Button variant="link" icon="shops" className="mt-2" onClick={() => onNavigate('shops')}>
+        {t('Edit {shop} in Shops & rules', { shop: node.label })}
+      </Button>
 
       {open && <EntryDetails entry={open} onClose={() => setOpen(null)} />}
     </div>

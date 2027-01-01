@@ -19,7 +19,7 @@ export function SidebarAccounts({ month, onOpen }: { month: string; onOpen: () =
 
   const item = (r: AccountBalance) => (
     <li key={r.key}>
-      <button type="button" onClick={onOpen} className="flex w-full items-center gap-2.5 rounded-control px-3 py-1.5 text-left hover:bg-raised">
+      <button type="button" onClick={onOpen} className="flex w-full items-center gap-2.5 rounded-control px-3 py-1.5 text-left hover:bg-hover">
         {r.key === total.key ? <Icon name="wallet" className="size-5 text-accent" />
           : r.account ? <Avatar name={r.name} size="xs" /> : <Icon name="household" className="size-5 text-fg-muted" />}
         <span className={`flex-1 truncate text-sm text-fg ${r.key === total.key ? 'font-semibold' : ''}`}>{r.name}</span>
@@ -33,7 +33,7 @@ export function SidebarAccounts({ month, onOpen }: { month: string; onOpen: () =
       <ul className="mt-0.5 space-y-0.5">
         {[total, ...rows, ...(shared ? [shared] : [])].map(item)}
         <li>
-          <button type="button" onClick={onOpen} className="flex w-full items-center gap-2.5 rounded-control px-3 py-1.5 text-left text-sm text-fg-muted hover:bg-raised hover:text-fg">
+          <button type="button" onClick={onOpen} className="flex w-full items-center gap-2.5 rounded-control px-3 py-1.5 text-left text-sm text-fg-muted hover:bg-hover hover:text-fg">
             <Icon name="plus" className="size-5" />
             {accounts.length === 0 ? t('Add your accounts') : t('Add an account')}
           </button>

@@ -30,7 +30,7 @@ export function OccurrenceList({ occurrences, onRecord, onOpen }: {
         const income = o.item.kind === 'income';
         const recorded = o.status.state === 'recorded';
         return (
-          <li key={`${o.item.id}-${o.date}`} className="flex items-center gap-2 rounded-control pr-2 transition-colors hover:bg-raised">
+          <li key={`${o.item.id}-${o.date}`} className="flex items-center gap-2 rounded-control pr-2 transition-colors hover:bg-hover">
             <button type="button" onClick={() => onOpen(o)} className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2 text-left">
               <OccurrenceIcon item={o.item} />
               <span className="min-w-0 flex-1">

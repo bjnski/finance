@@ -7,17 +7,19 @@ import { t } from '@/i18n/t';
 
 // The cash flow figures: what's left of the money in, and in and spent. When
 // a month is picked on the chart, its name and a × to let it go sit beside.
-export function FlowHeading({ shown, selected, onClear, stacked = false }: {
-  shown: MonthFlow;
+export function FlowHeading({ shown, selected, onClear, stacked = false, labelOf = formatMonthLabel }: {
+  shown: Pick<MonthFlow, 'in' | 'out'>;
   selected: string | null;
+  /** The name of what's picked: a month, or a week. */
+  labelOf?: (key: string) => string;
   onClear: () => void;
   /** In and spent in a column on the right (phones), rather than underneath. */
   stacked?: boolean;
 }) {
   const pick = selected && (
-    <button type="button" onClick={onClear} aria-label={t('Back to this month (showing {month})', { month: formatMonthLabel(selected) })}
+    <button type="button" onClick={onClear} aria-label={t('Back to this month (showing {month})', { month: labelOf(selected) })}
       className="inline-flex items-center gap-1 rounded-full bg-raised px-2.5 py-1 text-sm font-medium text-fg hover:bg-line">
-      {formatMonthLabel(selected)} <Icon name="close" className="size-3.5" />
+      {labelOf(selected)} <Icon name="close" className="size-3.5" />
     </button>
   );
   const chips = (

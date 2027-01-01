@@ -3,7 +3,7 @@ import type { Budget, Expense } from '@/db/types';
 import type { Activity } from '@/utils/activity';
 import { createdAtToDate } from '@/hooks/useRecentExpenses';
 import { monthActivity } from '@/utils/activity';
-import { formatShortDate, firstName } from '@/utils/format';
+import { firstName, formatMonthLabel, formatShortDate, isCurrentMonth } from '@/utils/format';
 import { Panel } from '@/components/ui/Panel';
 import { EntryRow } from '@/components/entries/EntryRow';
 import { ActivityDetails } from '@/components/entries/MoneyDetails';
@@ -37,7 +37,7 @@ export function Latest({ month, expenses, budget, onShowAll }: {
   ].filter(Boolean).join(', ');
 
   return (
-    <Panel title={t('Latest')} subtitle={t('{n} this month', { n: activity.length })} onOpen={onShowAll} openLabel={t('Latest: open Transactions')}>
+    <Panel title={t('Latest')} subtitle={isCurrentMonth(month) ? t('{n} this month', { n: activity.length }) : t('{n} in {month}', { n: activity.length, month: formatMonthLabel(month) })} onOpen={onShowAll} openLabel={t('Latest: open Transactions')}>
       {rows.length === 0 ? (
         <p className="text-sm text-fg-muted">{t('Nothing this month yet.')}</p>
       ) : (

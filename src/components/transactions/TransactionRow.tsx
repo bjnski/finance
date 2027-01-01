@@ -63,7 +63,7 @@ function Row({ icon, title, detail, phoneTitle = title, phoneDetail = detail, sh
   );
   const layout = `flex w-full items-center gap-3 rounded-control px-2 py-2 text-left ${compact ? '' : `${TRANSACTION_COLUMNS} lg:items-center`}`;
   return onOpen
-    ? <button type="button" onClick={onOpen} className={`${layout} transition-colors hover:bg-raised`}>{cells}</button>
+    ? <button type="button" onClick={onOpen} className={`${layout} transition-colors hover:bg-hover`}>{cells}</button>
     : <div className={layout}>{cells}</div>;
 }
 

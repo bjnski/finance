@@ -117,7 +117,7 @@ function IncomeDetails({ extra, month, date, onClose }: { extra: ExtraIncome; mo
         <Amount original={current.original} amount={current.amount} sign="+" className="text-success" invalid={invalid} onSave={(amount, original) => change({ amount, original })} />
 
         <FieldRow label={t('Category')}>
-          <button type="button" onClick={() => setPickingCategory((v) => !v)} aria-expanded={pickingCategory} className="flex min-w-0 items-center gap-2 rounded-control px-2 py-1 text-fg hover:bg-raised">
+          <button type="button" onClick={() => setPickingCategory((v) => !v)} aria-expanded={pickingCategory} className="flex min-w-0 items-center gap-2 rounded-control px-2 py-1 text-fg hover:bg-hover">
             <CategoryIcon name={category} size="sm" />
             <span className="truncate">{category}</span>
             <Icon name="chevronDown" className={`size-4 shrink-0 text-fg-muted transition-transform ${pickingCategory ? 'rotate-180' : ''}`} />

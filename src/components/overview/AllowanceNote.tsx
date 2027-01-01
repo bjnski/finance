@@ -1,9 +1,9 @@
 import { spendableOf, totalIncome } from '@/utils/budget';
 import { useState, type ReactNode } from 'react';
 import type { Budget, Expense } from '@/db/types';
-import { CURRENCY, formatMKD, formatMonthLabel, formatNumber as n, formatShortDate } from '@/utils/format';
+import { CURRENCY, formatMKD, formatMonthLabel, formatNumber as n, formatShortDate, todayISO } from '@/utils/format';
 import { sumAmounts, totalsBy } from '@/utils/aggregate';
-import { dailyAllowance, monthProgress } from '@/utils/analysis';
+import { DAY_TONE_TEXT, dailyAllowance, dayTone, monthProgress } from '@/utils/analysis';
 import { Panel } from '@/components/ui/Panel';
 import { t } from '@/i18n/t';
 
@@ -22,24 +22,39 @@ export function AllowanceNote({ month, budget, spending, onOpen }: { month: stri
   const spendable = spendableOf(budget);
   const spent = sumAmounts(spending);
   const remaining = spendable - spent;
-  const allowance = dailyAllowance(remaining, progress);
+  const spentToday = sumAmounts(spending.filter((e) => e.date === todayISO()));
+  const allowance = dailyAllowance(remaining, progress, spentToday);
   const name = MONTH_NAME(month);
 
   let label: string;
   let figure: number;
   let line: ReactNode;
   let over = remaining < 0;
+  // Red when over, orange when close to today's share, green well under it.
+  let tone = over ? 'text-danger' : 'text-fg';
   if (progress.isFuture) {
     label = t('To spend in {month}', { month: name });
     figure = spendable;
     line = withBold(t('Nothing spent yet. That’s about {bold} a day.'), `${n(spendable / progress.days)} ден`);
     over = false;
+  } else if (progress.isCurrent && !over && allowance && allowance.leftToday < 0) {
+    // Today's share is spent: how far over, and what that leaves each day after.
+    tone = 'text-danger';
+    label = t('Over today’s share by');
+    figure = -allowance.leftToday;
+    line = allowance.fromTomorrow === null
+      ? withBold(t('You spent {bold} today, more than today’s {share}. It’s the last day of {month}.', { share: n(allowance.perDay), month: name }), `${n(spentToday)} ден`)
+      : withBold(t('You spent {spent} today, more than today’s {share}. From tomorrow you can spend {bold} a day.', { share: n(allowance.perDay), spent: n(spentToday) }), `${n(allowance.fromTomorrow)} ден`);
   } else if (progress.isCurrent && !over && allowance) {
     label = t('You can spend today');
-    figure = allowance.perDay;
-    line = allowance.daysLeft === 1
+    figure = allowance.leftToday;
+    tone = DAY_TONE_TEXT[dayTone(spentToday, allowance.perDay)];
+    const rest = allowance.daysLeft === 1
       ? withBold(t('{bold} left for today, the last day of {month}, of {spendable} to spend.', { month: name, spendable: n(spendable) }), `${n(remaining)} ден`)
       : withBold(t('{bold} left for the last {n} days of {month}, of {spendable} to spend.', { n: allowance.daysLeft, month: name, spendable: n(spendable) }), `${n(remaining)} ден`);
+    line = spentToday > 0
+      ? <>{rest} {t('You’ve spent {spent} of today’s {share}.', { spent: n(spentToday), share: n(allowance.perDay) })}</>
+      : rest;
   } else if (over) {
     label = progress.isCurrent ? t('Over budget by') : t('Overspent in {month}', { month: name });
     figure = -remaining;
@@ -52,11 +67,11 @@ export function AllowanceNote({ month, budget, spending, onOpen }: { month: stri
 
   return (
     <Panel title={label} onOpen={onOpen} openLabel={t('{label}: open Budgets', { label })}>
-      <p className={`fig -mt-1 text-4xl sm:text-display leading-none font-bold tracking-[-0.03em] ${over ? 'text-danger' : 'text-fg'}`}>
+      <p className={`fig -mt-1 text-4xl sm:text-display leading-none font-bold tracking-[-0.03em] ${tone}`}>
         {n(figure)}<span className="ml-1.5 text-base font-semibold tracking-normal text-fg-muted">{CURRENCY}</span>
       </p>
       <p className="money mt-3 max-w-[40ch] text-fg-muted [&_b]:font-semibold [&_b]:text-fg">{line}</p>
-      <MonthStrip month={month} spending={spending} spendable={spendable} ahead={allowance?.perDay} />
+      <MonthStrip month={month} spending={spending} spendable={spendable} ahead={allowance?.fromTomorrow ?? undefined} />
     </Panel>
   );
 }

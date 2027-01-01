@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  categoryVsAverage, compareWithPrevious, dailyAllowance, findRecurring, isComplete,
-  monthProgress, pacePct, projectMonthEnd, recurringStatus, stillDue, throughDay, topShops, withSkipped,
-} from './analysis';
+  categoryVsAverage, compareWithPrevious, dailyAllowance, dayTone, findRecurring, isComplete,
+  monthProgress, pacePct, projectMonthEnd, recurringStatus, stillDue, throughDay, topShops, withSkipped, forecastMonthEnd, isWholeMonth, usualPace } from './analysis';
 import { expense, testGraph } from '@/test/fixtures';
 import type { Expense } from '@/db/types';
 
@@ -27,8 +26,25 @@ describe('pace', () => {
     expect(projectMonthEnd(12000, monthProgress('2026-11', dec12))).toBe(12000);
   });
   it('splits what is left over the remaining days, today included', () => {
-    expect(dailyAllowance(20000, p)).toEqual({ perDay: 1000, daysLeft: 20 });
-    expect(dailyAllowance(-500, p)).toEqual({ perDay: 0, daysLeft: 20 });
+    expect(dailyAllowance(20000, p)).toEqual({ perDay: 1000, leftToday: 1000, daysLeft: 20, fromTomorrow: 1052 });
+    expect(dailyAllowance(-500, p)).toEqual({ perDay: 0, leftToday: 0, daysLeft: 20, fromTomorrow: 0 });
+  });
+  it('says how today is going against today’s share', () => {
+    expect(dayTone(0, 1000)).toBe('fine');
+    expect(dayTone(799, 1000)).toBe('fine');
+    expect(dayTone(800, 1000)).toBe('close');
+    expect(dayTone(1000, 1000)).toBe('close');
+    expect(dayTone(1001, 1000)).toBe('over');
+    expect(dayTone(1, 0)).toBe('over');
+  });
+  it('takes what is spent today off today’s share, not off the whole month', () => {
+    const p = monthProgress('2026-12', dec12);
+    // 23.000 was left this morning: 1.150 a day. 3.000 spent today leaves
+    // today 1.850 over, and 20.000 over the 19 days after it.
+    expect(dailyAllowance(20000, p, 3000)).toEqual({ perDay: 1150, leftToday: -1850, daysLeft: 20, fromTomorrow: 1052 });
+    expect(dailyAllowance(22500, p, 500)).toMatchObject({ perDay: 1150, leftToday: 650 });
+    const lastDay = monthProgress('2026-12', new Date(2026, 11, 31, 9, 0));
+    expect(dailyAllowance(400, lastDay, 100)).toEqual({ perDay: 500, leftToday: 400, daysLeft: 1, fromTomorrow: null });
     expect(dailyAllowance(20000, monthProgress('2026-11', dec12))).toBeNull();
   });
   it('places the pace marker', () => {
@@ -158,5 +174,41 @@ describe('findRecurring', () => {
     const found = findRecurring(list, graph, '2026-12');
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({ key: 'shop:fuel', label: 'Makpetrol', monthsSeen: 4 });
+  });
+});
+
+describe('the usual pace and the forecast from it', () => {
+  const e = (date: string, amount: number) => ({ date, amount });
+  const byMonth: Record<string, { date: string; amount: number }[]> = {
+    // First month, started late: left out.
+    '2026-07': [e('2026-07-20', 5000)],
+    '2026-08': [e('2026-08-01', 1000), e('2026-08-10', 2000), e('2026-08-25', 7000)],
+    '2026-09': [e('2026-09-02', 3000), e('2026-09-10', 1000), e('2026-09-28', 6000)],
+    '2026-10': [],
+    '2026-11': [e('2026-11-03', 2000)],
+  };
+  const spendingIn = (m: string) => byMonth[m] ?? [];
+  const loaded = Object.keys(byMonth);
+
+  it('leaves out a first month that started late, and months without spending', () => {
+    expect(isWholeMonth('2026-07', spendingIn)).toBe(false);
+    expect(isWholeMonth('2026-08', spendingIn)).toBe(true);
+    expect(isWholeMonth('2026-10', spendingIn)).toBe(false);
+    expect(usualPace('2026-10', spendingIn, loaded)?.months).toEqual(['2026-09', '2026-08']);
+  });
+
+  it('averages what was spent by each day', () => {
+    const usual = usualPace('2026-10', spendingIn, loaded)!;
+    expect(usual.total).toBe(10000);
+    expect(usual.byDay[9]).toBe(3500); // by the 10th: (3000 + 4000) / 2
+    expect(usual.byDay[30]).toBe(10000); // October's 31st takes the 30-day month's end
+  });
+
+  it('forecasts the month end from what usually still comes', () => {
+    const usual = usualPace('2026-10', spendingIn, loaded);
+    const progress = { isCurrent: true, isFuture: false, day: 10, days: 31 };
+    expect(forecastMonthEnd(4000, progress, usual)).toBe(4000 + 6500);
+    expect(forecastMonthEnd(4000, progress, null)).toBe(12400); // the pace so far
+    expect(forecastMonthEnd(4000, { ...progress, isCurrent: false }, usual)).toBe(4000);
   });
 });

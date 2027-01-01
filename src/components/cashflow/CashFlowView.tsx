@@ -1,3 +1,4 @@
+import { CardBoard } from '@/components/arrange/CardBoard';
 import { useState } from 'react';
 import type { Budget, Expense } from '@/db/types';
 import type { View } from '@/navigation';
@@ -62,6 +63,9 @@ export function CashFlowView({ month, budget, onSelectCategory, onNavigate, onSh
         onChange={(out, inn) => { setHiddenOut(out); setHiddenIn(inn); }}
       />
 
+      <CardBoard screen="cashflow" cards={[
+        {
+          id: 'chart', label: t('Cash flow'), node: (
       <Panel>
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -85,10 +89,12 @@ export function CashFlowView({ month, budget, onSelectCategory, onNavigate, onSh
         </div>
         <div className="mt-5"><DailyFlowChart days={days} mode={mode} /></div>
       </Panel>
-
-      <FlowTable title={t('Inflow')} lines={inLines} nameOf={incomeCategoryName} direction="in" onOpen={setOpenIncome} onOpenAll={onShowIncome} />
-      <FlowTable title={t('Outflow')} lines={outLines} nameOf={categoryName} direction="out" onOpen={onSelectCategory} onOpenAll={() => onNavigate('transactions')} />
-
+          ),
+        },
+        { id: 'inflow', label: t('Inflow'), node: <FlowTable title={t('Inflow')} lines={inLines} nameOf={incomeCategoryName} direction="in" onOpen={setOpenIncome} onOpenAll={onShowIncome} /> },
+        { id: 'outflow', label: t('Outflow'), node: <FlowTable title={t('Outflow')} lines={outLines} nameOf={categoryName} direction="out" onOpen={onSelectCategory} onOpenAll={() => onNavigate('transactions')} /> },
+        {
+          id: 'entries', label: t('Transactions'), node: (
       <section>
         <h2 className="mb-2 px-1 text-lg font-semibold text-fg">{t('Transactions')}</h2>
         {outflows.length === 0 ? (
@@ -97,6 +103,9 @@ export function CashFlowView({ month, budget, onSelectCategory, onNavigate, onSh
           <EntriesByDay entries={outflows} onOpen={setOpen} row={(e) => <TransactionRow entry={e} showDate={false} onOpen={setOpen} />} />
         )}
       </section>
+          ),
+        },
+      ]} />
 
       {open && <EntryDetails entry={open} onClose={() => setOpen(null)} />}
       {openIncome && <IncomeCategoryDetails categoryId={openIncome} month={month} onClose={() => setOpenIncome(null)} />}

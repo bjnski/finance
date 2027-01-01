@@ -182,7 +182,7 @@ function MatchedRow({ group, chainLabel, catName, movable, included, onInclude, 
   const from = countBy(movable.map((e) => catName(e.categoryId) ?? t('deleted category')));
 
   return (
-    <li className={`py-2 ${included ? '' : 'opacity-50'}`}>
+    <li className={`-mx-2 rounded-control px-2 py-2 transition-colors hover:bg-hover ${included ? '' : 'opacity-50'}`}>
       <div className="flex items-start gap-2">
         <input type="checkbox" checked={included} onChange={onInclude} className="mt-1" aria-label={t('Link {shop}', { shop: group.shop.label })} />
         <button onClick={onExpand} className="flex-1 min-w-0 text-left" aria-expanded={expanded}>

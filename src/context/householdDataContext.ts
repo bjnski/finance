@@ -1,6 +1,6 @@
 import type { CategoryStyle } from '@/theme/categoryStyle';
 import { createContext, useContext } from 'react';
-import type { Account, Budget, Category, Expense, ExtraIncome, MemberProfile } from '@/db/types';
+import type { Account, Budget, Category, Expense, ExtraIncome, MemberProfile, SavingsAccount } from '@/db/types';
 import type { EntryKind } from '@/utils/spending';
 import type { GraphIndex } from '@/utils/graph';
 
@@ -41,6 +41,8 @@ export interface HouseholdData {
   kindOf: (entry: Expense) => EntryKind;
   /** The household members' accounts, in the order they were added. */
   accounts: Account[];
+  /** Where savings are kept, in the order they were added. */
+  savingsAccounts: SavingsAccount[];
   accountsLoading: boolean;
   /** How each member is named, by UID (written by each member as they open the app). */
   profiles: MemberProfile[];

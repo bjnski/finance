@@ -1,18 +1,11 @@
 import { DEFAULT_INCOME_CATEGORY, PAY_INCOME_CATEGORY } from '@/config/categories';
 import type { IncomeParts } from './budget';
-import { daysInMonth, prevMonth } from './format';
+import { daysInMonth } from './format';
 
 export interface MonthFlow {
   month: string;
   in: number;
   out: number;
-}
-
-/** The `count` months up to and including `month`, oldest first, each with its money in and out. */
-export function monthlyFlow(month: string, count: number, incomeOf: (month: string) => number, spentIn: (month: string) => number): MonthFlow[] {
-  const months = [month];
-  while (months.length < count) months.unshift(prevMonth(months[0]));
-  return months.map((m) => ({ month: m, in: incomeOf(m), out: spentIn(m) }));
 }
 
 // ---- One month's cash flow, by category and by day ----
@@ -95,4 +88,29 @@ export function runningFlow(days: readonly DayFlow[]): DayFlow[] {
   let inSoFar = 0;
   let outSoFar = 0;
   return days.map((d) => ({ date: d.date, in: (inSoFar += d.in), out: (outSoFar += d.out) }));
+}
+
+/** A week of the month, counted from the 1st, with what came in and went out in it. */
+export interface WeekFlow {
+  /** The week's first day, e.g. 2026-12-08. */
+  month: string;
+  from: number;
+  to: number;
+  in: number;
+  out: number;
+}
+
+/** The month in weeks from the 1st: days 1–7, 8–14, 15–21, 22–28, and what's left. */
+export function weeklyFlow(month: string, inflows: readonly { amount: number; date: string }[], outflows: readonly { amount: number; date: string }[]): WeekFlow[] {
+  const days = dailyFlow(month, inflows, outflows);
+  const weeks: WeekFlow[] = [];
+  for (let from = 1; from <= days.length; from += 7) {
+    const part = days.slice(from - 1, from + 6);
+    weeks.push({
+      month: part[0].date, from, to: from + part.length - 1,
+      in: part.reduce((s, d) => s + d.in, 0),
+      out: part.reduce((s, d) => s + d.out, 0),
+    });
+  }
+  return weeks;
 }

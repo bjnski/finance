@@ -22,7 +22,7 @@ export function IconButton({ icon, label, className = '', tone = 'ghost', ...res
   label: string;
   tone?: 'ghost' | 'raised';
 }) {
-  const look = tone === 'raised' ? 'bg-raised text-fg hover:bg-line-strong' : 'text-fg-muted hover:text-fg hover:bg-raised';
+  const look = tone === 'raised' ? 'bg-raised text-fg hover:bg-line-strong' : 'text-fg-muted hover:text-fg hover:bg-hover';
   return (
     <button type="button" aria-label={label} title={label} className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${look} ${className}`} {...rest}>
       <Icon name={icon} />

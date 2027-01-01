@@ -45,7 +45,7 @@ export function ScheduleCalendar({ month, occurrences, today, selected, onSelect
                   <button
                     type="button" aria-pressed={isSelected} aria-label={label}
                     onClick={() => onSelect(isSelected ? null : date)}
-                    className={`flex h-12 w-full flex-col items-center justify-center gap-1 rounded-control transition-colors sm:h-14 ${isSelected ? 'bg-raised' : 'hover:bg-raised/60'}`}
+                    className={`flex h-12 w-full flex-col items-center justify-center gap-1 rounded-control transition-colors sm:h-14 ${isSelected ? 'bg-raised' : 'hover:bg-hover'}`}
                   >
                     <span className={`fig inline-flex size-7 items-center justify-center rounded-full text-sm ${date === today ? 'font-semibold text-fg ring-2 ring-accent' : 'text-fg'}`}>
                       {Number(date.slice(8))}

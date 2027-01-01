@@ -48,12 +48,36 @@ service cloud.firestore {
         allow write: if isHouseholdMember() && collection != 'profiles';
       }
 
-      // Each member's name (first name, surname, and the two together), which
-      // only that member can change.
+      // One screen's card arrangement: the cards' order and the ones put away.
+      function cardLayoutOk(layout, screen) {
+        return !(screen in layout) || (
+          layout[screen] is map
+          && layout[screen].keys().hasOnly(['order', 'hidden'])
+          && layout[screen].order is list && layout[screen].order.size() <= 40
+          && layout[screen].hidden is list && layout[screen].hidden.size() <= 40
+        );
+      }
+
+      // How a member arranged the cards on each screen (src/utils/cardOrder.ts).
+      function layoutOk(data) {
+        return !('layout' in data) || (
+          data.layout is map
+          && data.layout.keys().hasOnly(['overview', 'home', 'analysis', 'budgets', 'accounts', 'scheduled', 'cashflow', 'transactions', 'shop', 'year'])
+          && cardLayoutOk(data.layout, 'overview') && cardLayoutOk(data.layout, 'home')
+          && cardLayoutOk(data.layout, 'analysis') && cardLayoutOk(data.layout, 'budgets')
+          && cardLayoutOk(data.layout, 'accounts') && cardLayoutOk(data.layout, 'scheduled')
+          && cardLayoutOk(data.layout, 'cashflow') && cardLayoutOk(data.layout, 'transactions')
+          && cardLayoutOk(data.layout, 'shop') && cardLayoutOk(data.layout, 'year')
+        );
+      }
+
+      // Each member's name (first name, surname, and the two together) and
+      // their card arrangement, which only that member can change.
       match /profiles/{memberId} {
         allow create, update: if isHouseholdMember()
           && request.auth.uid == memberId
-          && request.resource.data.keys().hasOnly(['name', 'firstName', 'lastName', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['name', 'firstName', 'lastName', 'layout', 'updatedAt'])
+          && layoutOk(request.resource.data)
           && request.resource.data.name is string && request.resource.data.name.size() <= 130
           && (!('firstName' in request.resource.data) || (request.resource.data.firstName is string && request.resource.data.firstName.size() <= 60))
           && (!('lastName' in request.resource.data) || (request.resource.data.lastName is string && request.resource.data.lastName.size() <= 60));

@@ -37,11 +37,41 @@ export function throughDay<T extends Pick<Expense, 'date'>>(expenses: readonly T
   return expenses.filter((e) => Number(e.date.slice(8, 10)) <= day);
 }
 
-// How much can still be spent per day for the rest of the month (today included).
-export function dailyAllowance(remaining: number, progress: MonthProgress): { perDay: number; daysLeft: number } | null {
+export interface Allowance {
+  /** Today's share: what was left this morning, split evenly over the days left. */
+  perDay: number;
+  /** Today's share less what was spent today; below zero once today's share is used up. */
+  leftToday: number;
+  /** Days left, today included. */
+  daysLeft: number;
+  /** What is left a day from tomorrow on; null on the month's last day. */
+  fromTomorrow: number | null;
+}
+
+/** From this share of today's amount on, today is close to its limit. */
+export const CLOSE_TO_LIMIT = 0.8;
+
+/** How today is going: well under today's share, close to it, or over it. */
+export type DayTone = 'fine' | 'close' | 'over';
+export function dayTone(spentToday: number, perDay: number): DayTone {
+  if (spentToday > perDay) return 'over';
+  return spentToday >= perDay * CLOSE_TO_LIMIT ? 'close' : 'fine';
+}
+export const DAY_TONE_TEXT: Record<DayTone, string> = { fine: 'text-success', close: 'text-warning', over: 'text-danger' };
+
+// What can be spent today and on each day after it. Today's share is fixed
+// when the day starts, so what's spent today comes off today's share rather
+// than being spread over the whole rest of the month.
+export function dailyAllowance(remaining: number, progress: MonthProgress, spentToday = 0): Allowance | null {
   if (!progress.isCurrent) return null;
   const daysLeft = progress.days - progress.day + 1;
-  return { perDay: Math.floor(Math.max(0, remaining) / daysLeft), daysLeft };
+  const perDay = Math.floor(Math.max(0, remaining + spentToday) / daysLeft);
+  return {
+    perDay,
+    leftToday: perDay - spentToday,
+    daysLeft,
+    fromTomorrow: daysLeft > 1 ? Math.floor(Math.max(0, remaining) / (daysLeft - 1)) : null,
+  };
 }
 
 // Where spending "should" be today on a straight line to the limit, in percent.
@@ -98,7 +128,8 @@ export function categoryVsAverage(
   progress: MonthProgress,
   lookback = 6,
 ): { rows: CategoryBaseline[]; monthsCounted: number } {
-  const past = recentMonths(lookback, prevMonth(month)).filter((m) => spendingIn(m).length > 0);
+  // Whole months only: a first month that started partway would make "usual" too low.
+  const past = recentMonths(lookback, prevMonth(month)).filter((m) => isWholeMonth(m, spendingIn));
   const cut = (list: Expense[]) => (progress.isCurrent ? throughDay(list, progress.day) : list);
 
   const current = totalsBy(cut(spendingIn(month)), (e) => e.categoryId);
@@ -254,4 +285,74 @@ export function findRecurring(
 // Months before the current one are complete; the current one is in progress.
 export function isComplete(month: string, today: Date = new Date()): boolean {
   return month < toISODate(today).slice(0, 7);
+}
+
+// ---------------------------------------------------------------------------
+// The month's forecast from earlier months
+
+/**
+ * Whether a month holds a whole month of entries. The first month someone
+ * used the app (nothing the month before, and nothing in its first days) is
+ * only part of one, so it would make "usual" look too low.
+ */
+export function isWholeMonth(month: string, entriesIn: (m: string) => readonly Pick<Expense, 'date'>[]): boolean {
+  const entries = entriesIn(month);
+  if (entries.length === 0) return false;
+  if (entriesIn(prevMonth(month)).length > 0) return true;
+  const first = Math.min(...entries.map((e) => Number(e.date.slice(8, 10))));
+  return first <= FIRST_WEEK_DAY;
+}
+const FIRST_WEEK_DAY = 5;
+
+/** How spending usually goes through a month, from earlier whole months. */
+export interface UsualPace {
+  /** The months it's drawn from, newest first. */
+  months: string[];
+  /** Spent by the end of each day (index 0 is day 1), averaged over those months. */
+  byDay: number[];
+  /** A whole month, on average. */
+  total: number;
+}
+
+/**
+ * The usual pace for `month`: the up to `count` whole months before it that
+ * have spending (the one under way and a partial first month are left out).
+ * Null when there are none to go by.
+ */
+export function usualPace(
+  month: string,
+  spendingIn: (m: string) => readonly Pick<Expense, 'date' | 'amount'>[],
+  loaded: readonly string[],
+  count = 6,
+  /** Every entry of a month, to tell whether it's whole; its spending when not given. */
+  entriesIn: (m: string) => readonly Pick<Expense, 'date'>[] = spendingIn,
+): UsualPace | null {
+  const days = daysInMonth(month);
+  const months = [...loaded].filter((m) => m < month).sort().reverse()
+    .filter((m) => isWholeMonth(m, entriesIn)).slice(0, count);
+  if (months.length === 0) return null;
+  const byDay = Array.from({ length: days }, () => 0);
+  let total = 0;
+  for (const m of months) {
+    const own = daysInMonth(m);
+    const daily = Array.from({ length: own }, () => 0);
+    for (const e of spendingIn(m)) daily[Number(e.date.slice(8, 10)) - 1] += e.amount;
+    let running = 0;
+    const cumulative = daily.map((v) => (running += v));
+    // A longer or shorter month is read day for day; its last day counts as this month's last.
+    for (let d = 0; d < days; d++) byDay[d] += d === days - 1 ? running : cumulative[Math.min(d, own - 1)];
+    total += running;
+  }
+  return { months, byDay: byDay.map((v) => Math.round(v / months.length)), total: Math.round(total / months.length) };
+}
+
+/**
+ * Where the month is heading: what's spent so far plus what usually still
+ * comes after this day. Without earlier months to go by, the pace so far.
+ */
+export function forecastMonthEnd(spent: number, progress: MonthProgress, usual: UsualPace | null): number {
+  if (!progress.isCurrent) return spent;
+  if (!usual) return projectMonthEnd(spent, progress);
+  const usuallyLeft = Math.max(0, usual.total - (usual.byDay[progress.day - 1] ?? usual.total));
+  return Math.round(spent + usuallyLeft);
 }

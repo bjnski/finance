@@ -6,7 +6,7 @@ import type { MonthBudget } from '@/hooks/useMonthBudget';
 import { useAccountActions } from '@/components/accounts/useAccountActions';
 import { ExtraForm, FormButtons, NewAccountForm, PayForm } from '@/components/accounts/AccountForms';
 import { incomeByAccount, totalIncome } from '@/utils/budget';
-import { firstName, formatMKD, formatMonthLabel, parseDenars } from '@/utils/format';
+import { firstName, formatMKD, formatMonthLabel, isCurrentMonth, parseDenars } from '@/utils/format';
 import { Panel } from '@/components/ui/Panel';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button, IconButton } from '@/components/ui/Button';
@@ -48,7 +48,7 @@ export function IncomePanel({ month, budget, actions }: { month: string; budget:
           {editing?.kind === 'income' ? (
             <IncomeForm initial={budget.income} onCancel={close} onSave={(v) => { actions.saveIncome(v).catch(fail(t('Couldn’t save the income'))); close(); }} />
           ) : (
-            <Row title={t('Income this month')} amount={budget.income} action={<Button variant="link" icon="pencil" onClick={() => setEditing({ kind: 'income' })}>{t('Edit')}</Button>} />
+            <Row title={isCurrentMonth(month) ? t('Income this month') : t('Income in {month}', { month: formatMonthLabel(month) })} amount={budget.income} action={<Button variant="link" icon="pencil" onClick={() => setEditing({ kind: 'income' })}>{t('Edit')}</Button>} />
           )}
         </div>
       )}

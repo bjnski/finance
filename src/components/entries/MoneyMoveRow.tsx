@@ -8,7 +8,7 @@ import { SignedAmount } from './SignedAmount';
 import { t } from '@/i18n/t';
 
 /** The same footprint as an entry row, for lists that mix them; each opens its details. */
-const ROW = 'flex w-full items-center gap-3 rounded-control px-2 py-2 text-left transition-colors hover:bg-raised';
+const ROW = 'flex w-full items-center gap-3 rounded-control px-2 py-2 text-left transition-colors hover:bg-hover';
 
 /** Income added on top of pay: its category as the title, then the date, what it was and where it went; the amount in green. */
 export function IncomeRow({ extra, accounts, onOpen }: { extra: ExtraIncome; accounts: readonly Account[]; onOpen: () => void }) {

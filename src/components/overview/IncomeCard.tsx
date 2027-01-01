@@ -1,7 +1,7 @@
 import type { Budget } from '@/db/types';
 import { useHouseholdData } from '@/context/householdDataContext';
 import { incomeByAccount, regularIncome, totalIncome } from '@/utils/budget';
-import { formatNumber, prevMonth } from '@/utils/format';
+import { formatNumber, prevMonth, formatMonthHeading } from '@/utils/format';
 import { sumAmounts } from '@/utils/aggregate';
 import { Panel } from '@/components/ui/Panel';
 import { BigAmount } from '@/components/ui/BigAmount';
@@ -31,7 +31,7 @@ export function IncomeCard({ month, budget, onOpen }: { month: string; budget: B
   }
 
   return (
-    <Panel title={t('Income')} subtitle={t('This month')} onOpen={onOpen} openLabel={t('Income: open Budgets')}>
+    <Panel title={t('Income')} subtitle={formatMonthHeading(month)} onOpen={onOpen} openLabel={t('Income: open Budgets')}>
       <BigAmount amount={income} />
       <VsLastMonth month={month} current={income} previous={before ? totalIncome(before) : 0} upIsGood />
       <ul className="mt-5 space-y-3.5">

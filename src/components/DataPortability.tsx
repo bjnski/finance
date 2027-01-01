@@ -110,7 +110,7 @@ export function DataPortability({ onRestored }: DataPortabilityProps) {
             <button
               type="button" disabled={busy} onClick={() => fileInputRef.current?.click()}
               className={`flex h-11 w-full items-center justify-center gap-2 rounded-control border-2 border-dashed text-sm font-medium transition-colors ${
-                importSuccess ? 'border-success bg-success/10 text-success' : 'border-line-strong text-fg-muted hover:bg-raised hover:text-fg'
+                importSuccess ? 'border-success bg-success/10 text-success' : 'border-line-strong text-fg-muted hover:bg-hover hover:text-fg'
               }`}
             >
               <Icon name={importSuccess ? 'check' : 'import'} className="size-4" />

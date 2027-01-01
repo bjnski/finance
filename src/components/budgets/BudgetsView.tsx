@@ -1,3 +1,4 @@
+import { CardBoard } from '@/components/arrange/CardBoard';
 import type { Budget } from '@/db/types';
 import type { MonthBudget } from '@/hooks/useMonthBudget';
 import { useHouseholdData } from '@/context/householdDataContext';
@@ -32,16 +33,19 @@ export function BudgetsView({ month, budget, actions, onSelectCategory, onAddEnt
   const spendable = spendableOf(budget);
   const spent = sumAmounts(spending);
   const progress = monthProgress(month);
-  const allowance = dailyAllowance(spendable - spent, progress);
+  const spentToday = sumAmounts(spending.filter((e) => e.date === todayISO()));
+  const allowance = dailyAllowance(spendable - spent, progress, spentToday);
 
   return (
-    <div className="space-y-4">
+    <CardBoard screen="budgets" layout="grid" cards={[
+      {
+        id: 'total', label: t('Total budget'), wide: true, node: (
       <Panel title={t('Total budget')}>
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <RemainingCircle
             remaining={spendable - spent} spendable={spendable} perDay={allowance?.perDay} daysLeft={allowance?.daysLeft}
             pace={progress.isCurrent ? 1 - progress.day / progress.days : undefined}
-            spentToday={sumAmounts(spending.filter((e) => e.date === todayISO()))}
+            spentToday={spentToday}
           />
           <BudgetProgress month={month} spending={spending} spendable={spendable} />
         </div>
@@ -49,13 +53,11 @@ export function BudgetsView({ month, budget, actions, onSelectCategory, onAddEnt
           <BudgetDetails budget={budget} totalSpent={spent} notSpendingTotal={sumAmounts(notSpending)} month={month} />
         </div>
       </Panel>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <IncomePanel month={month} budget={budget} actions={actions} />
-        <SavingsPanel month={month} budget={budget} actions={actions} onRecordSavings={onAddEntry} />
-      </div>
-
-      <CategoryBudgets month={month} spendable={spendable} spending={spending} onSelectCategory={onSelectCategory} />
-    </div>
+        ),
+      },
+      { id: 'income', label: t('Income'), node: <IncomePanel month={month} budget={budget} actions={actions} /> },
+      { id: 'savings', label: t('Savings'), node: <SavingsPanel month={month} budget={budget} actions={actions} onRecordSavings={onAddEntry} /> },
+      { id: 'categories', label: t('Category budgets'), wide: true, node: <CategoryBudgets month={month} spendable={spendable} spending={spending} onSelectCategory={onSelectCategory} /> },
+    ]} />
   );
 }

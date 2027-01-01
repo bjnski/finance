@@ -1,3 +1,4 @@
+import { DAY_TONE_TEXT, dayTone } from '@/utils/analysis';
 import { useId, useState } from 'react';
 import { color, tint } from '@/theme';
 import { CURRENCY, formatMKD, formatNumber } from '@/utils/format';
@@ -84,7 +85,7 @@ export function RemainingCircle({ remaining, spendable, perDay, daysLeft, pace, 
         {showToday && spentToday !== undefined ? (
           <>
             <span className="text-sm text-fg">{t('Spent today')}</span>
-            <span className={`fig mt-1 text-figure font-bold leading-none tracking-[-0.02em] ${perDay !== undefined && spentToday > perDay ? 'text-danger' : 'text-fg'}`}>
+            <span className={`fig mt-1 text-figure font-bold leading-none tracking-[-0.02em] ${perDay !== undefined ? DAY_TONE_TEXT[dayTone(spentToday, perDay)] : 'text-fg'}`}>
               {formatNumber(spentToday)}
             </span>
             <span className="mt-0.5 text-xs text-fg">{CURRENCY}</span>

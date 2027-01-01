@@ -55,7 +55,7 @@ export function BudgetSheet({ target, month, budget, onClose, onEditBudget }: {
   return (
     <>
       <Sheet
-        title={name} month={month} spending={all.filter((e) => e.categoryId === target.categoryId)}
+        title={name} categoryId={target.categoryId} month={month} spending={all.filter((e) => e.categoryId === target.categoryId)}
         limit={limitFor(target.categoryId, month) ?? 0} limitLabel={t('Limit')} onEditLimit={() => setEditingLimit(true)} onClose={onClose}
         leading={<CategoryIcon name={name} size="sm" />} accent={categoryStyle(name).color}
       />
@@ -66,8 +66,10 @@ export function BudgetSheet({ target, month, budget, onClose, onEditBudget }: {
   );
 }
 
-function Sheet({ title, leading, month, spending, limit, limitLabel, onEditLimit, onClose, showCategory = false, accent }: {
+function Sheet({ title, leading, month, spending, limit, limitLabel, onEditLimit, onClose, showCategory = false, accent, categoryId }: {
   title: string;
+  /** The category the sheet is for; none for all spending. */
+  categoryId?: string;
   /** The colour washed over the top: the category's, for a category's budget. */
   accent?: string;
   /** Entries name their category (when the sheet spans several). */
@@ -85,7 +87,8 @@ function Sheet({ title, leading, month, spending, limit, limitLabel, onEditLimit
   const spent = sumAmounts(spending);
   const remaining = limit - spent;
   const progress = monthProgress(month);
-  const allowance = dailyAllowance(remaining, progress);
+  const spentToday = sumAmounts(spending.filter((e) => e.date === todayISO()));
+  const allowance = dailyAllowance(remaining, progress, spentToday);
   const daysLeft = progress.isCurrent ? progress.days - progress.day + 1 : progress.isFuture ? progress.days : 0;
   const when = progress.isCurrent ? tn(daysLeft, 'This month, {n} day left', 'This month, {n} days left') : formatMonthLabel(month);
 
@@ -113,10 +116,10 @@ function Sheet({ title, leading, month, spending, limit, limitLabel, onEditLimit
               <RemainingCircle
                 remaining={remaining} spendable={limit} perDay={allowance?.perDay} daysLeft={allowance?.daysLeft}
                 pace={progress.isCurrent ? 1 - progress.day / progress.days : undefined}
-                spentToday={sumAmounts(spending.filter((e) => e.date === todayISO()))}
+                spentToday={spentToday}
               />
             ) : (
-              <BudgetProgress month={month} spending={spending} spendable={limit} />
+              <BudgetProgress month={month} spending={spending} spendable={limit} categoryId={categoryId} />
             )}
           </div>
 

@@ -1,7 +1,7 @@
 import { Cell, Pie, PieChart } from 'recharts';
 import type { Expense } from '@/db/types';
 import { sumAmounts, totalsBy } from '@/utils/aggregate';
-import { CURRENCY, formatMKD, formatNumber } from '@/utils/format';
+import { CURRENCY, formatMKD, formatNumber, formatMonthHeading } from '@/utils/format';
 import { useCategoryStyle } from '@/theme/useCategoryStyle';
 import { Panel } from '@/components/ui/Panel';
 import { BigAmount } from '@/components/ui/BigAmount';
@@ -34,7 +34,7 @@ export function SpendingDonut({ month, spending, previousTotal, categoryName, on
   const rest = slices.slice(LEGEND_ROWS);
 
   return (
-    <Panel title={t('Expenses')} subtitle={t('This month')} onOpen={onOpen} openLabel={t('Expenses: open Analysis')}>
+    <Panel title={t('Expenses')} subtitle={formatMonthHeading(month)} onOpen={onOpen} openLabel={t('Expenses: open Analysis')}>
       <BigAmount amount={total} />
       <VsLastMonth month={month} current={total} previous={previousTotal} />
       <div className="mt-5" />
@@ -63,7 +63,7 @@ export function SpendingDonut({ month, spending, previousTotal, categoryName, on
               <li key={s.id}>
                 <button
                   type="button" onClick={() => onSelectCategory(s.id)}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-raised"
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-hover"
                 >
                   <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: s.color }} />
                   <span className="min-w-0 flex-1 truncate">{s.name}</span>

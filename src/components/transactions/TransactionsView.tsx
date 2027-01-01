@@ -1,3 +1,4 @@
+import { CardBoard } from '@/components/arrange/CardBoard';
 import { useMemo, useState } from 'react';
 import type { Budget, Expense } from '@/db/types';
 import type { View } from '@/navigation';
@@ -110,7 +111,9 @@ export function TransactionsView({ month, budget, initialKind = '', onAddEntry, 
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <CardBoard screen="transactions" layout="grid" buttonClassName="-mt-2 flex justify-end" cards={[
+        {
+          id: 'cashflow', label: t('Cash flow'), node: (
         <Panel title={t('Cash flow')} subtitle={formatMonthLabel(month)} onOpen={() => onNavigate('cashflow')} openLabel={t('Open Cash flow')}>
           <BigAmount amount={net} />
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
@@ -123,10 +126,16 @@ export function TransactionsView({ month, budget, initialKind = '', onAddEntry, 
               : tn(all.length, '{n} entry', '{n} entries')}
           </p>
         </Panel>
+          ),
+        },
+        {
+          id: 'byDay', label: t('Spending by day'), node: (
         <Panel title={t('Spending by day')}>
           <PeriodBars bars={bars} fill={color('danger')} />
         </Panel>
-      </div>
+          ),
+        },
+      ]} />
 
       <FilterBar filter={filter} onChange={setFilter} categories={categories} incomeCategories={incomeCategories} accounts={accounts} />
 
@@ -157,7 +166,7 @@ export function TransactionsView({ month, budget, initialKind = '', onAddEntry, 
           {filtered ? t('Nothing matches the search and filters.') : t('Nothing in {month} yet.', { month: formatMonthLabel(month) })}
         </p>
       ) : filter.sort === 'largest' ? (
-        <ul className="rounded-card bg-raised/50 p-2">
+        <ul className="inset-box rounded-card p-2">
           {shown.map((i) => <li key={`${i.date}-${i.key}`}><ActivityRow item={i} showDate onOpen={setOpen} /></li>)}
         </ul>
       ) : (

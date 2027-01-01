@@ -25,7 +25,7 @@ export function EntriesByDay({ entries, showCategory = true, onOpen, row }: {
   return (
     <div className="space-y-3">
       {[...days].map(([date, list]) => (
-        <section key={date} className="rounded-card bg-raised/50 p-2">
+        <section key={date} className="inset-box rounded-card p-2">
           <header className="flex items-baseline justify-between px-2 pb-1 pt-2">
             <h4 className="text-sm font-semibold text-fg">{formatDayHeading(date)}</h4>
             <DayTotal amount={sumAmounts(list.filter((e) => kindOf(e) !== 'invested'))} />

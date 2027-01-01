@@ -1,3 +1,4 @@
+import { CardBoard } from '@/components/arrange/CardBoard';
 import { useMemo, useState } from 'react';
 import type { MonthBudget } from '@/hooks/useMonthBudget';
 import { useHouseholdData } from '@/context/householdDataContext';
@@ -5,7 +6,7 @@ import { useScheduled, type ScheduledInput } from '@/hooks/useScheduled';
 import { addExpense } from '@/db/expenses';
 import type { ScheduledItem } from '@/db/types';
 import { findRecurring, type Recurring } from '@/utils/analysis';
-import { formatDayHeading, formatMKD, formatMonthLabel, isCurrentMonth, nextMonth, prevMonth, todayISO } from '@/utils/format';
+import { formatDayHeading, formatMKD, formatMonthHeading, formatMonthLabel, isCurrentMonth, nextMonth, prevMonth, todayISO } from '@/utils/format';
 import { resolveOccurrences, summarise, unscheduled, type ResolvedOccurrence } from '@/utils/schedule';
 import { Panel } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/Button';
@@ -24,7 +25,10 @@ type FormState = { item?: ScheduledItem; initial: Partial<ScheduledInput> & Pick
 // Recurring payments and income on a calendar: what's coming this month, what's
 // already recorded, and a tap to record what's due. Nothing is recorded by
 // itself, so a bank import can't count the same payment twice.
-export function ScheduledView({ month, onAddIncome }: {
+export function ScheduledView({ month, onAddIncome, creating = false, onCreatingDone }: {
+  /** The app's main add button asked for a new recurring payment. */
+  creating?: boolean;
+  onCreatingDone?: () => void;
   month: string;
   /** Adds income to the month; absent while the month isn't set up. */
   onAddIncome?: MonthBudget['addExtra'];
@@ -34,6 +38,8 @@ export function ScheduledView({ month, onAddIncome }: {
   const notify = useToast();
   const [selected, setSelected] = useState<string | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
+  const shownForm: FormState | null = form ?? (creating ? { initial: { startMonth: month } } : null);
+  const closeForm = () => { setForm(null); onCreatingDone?.(); };
   const today = todayISO();
 
   // A payment can be recorded a few days either side of its date, across a month boundary.
@@ -82,13 +88,18 @@ export function ScheduledView({ month, onAddIncome }: {
   const addButton = <Button icon="plus" onClick={() => setForm({ initial: { startMonth: month } })}>{t('Add a recurring payment')}</Button>;
 
   return (
-    <div className="space-y-4">
+    <div>
+      <CardBoard screen="scheduled" cards={[
+        {
+          id: 'calendar', label: t('Calendar'), node: (
       <section className="grid gap-4 rounded-card bg-surface p-5 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <MonthSchedule summary={summarise(resolved)} title={isCurrentMonth(month) ? t('This month') : formatMonthLabel(month)} />
+        <MonthSchedule summary={summarise(resolved)} title={formatMonthHeading(month)} />
         <ScheduleCalendar month={month} occurrences={resolved} today={today} selected={selected} onSelect={setSelected} />
       </section>
-
-      {items.length === 0 ? (
+          ),
+        },
+        {
+          id: 'due', label: t('Due this month'), node: items.length === 0 ? (
         <Panel title={t('Nothing scheduled yet')}>
           <p className="mb-4 text-sm text-fg-muted">
             {t('Add what comes back every month, like rent, subscriptions or pay. It shows on the calendar, and when it’s due you can record it with one tap.')}
@@ -97,34 +108,36 @@ export function ScheduledView({ month, onAddIncome }: {
         </Panel>
       ) : (
         <Panel
-          title={selected ? formatDayHeading(selected, today) : t('Due this month')}
+          title={selected ? formatDayHeading(selected, today) : isCurrentMonth(month) ? t('Due this month') : t('Due in {month}', { month: formatMonthLabel(month) })}
           aside={selected && <button type="button" onClick={() => setSelected(null)} className="hover:text-fg">{t('Whole month')}</button>}
         >
           {shown.length === 0
             ? <p className="text-sm text-fg-muted">{selected ? t('Nothing scheduled on this day.') : t('Nothing scheduled this month.')}</p>
             : <OccurrenceList occurrences={shown} onRecord={record} onOpen={(o) => setForm({ item: o.item, initial: o.item })} />}
         </Panel>
-      )}
-
-      {suggestions.length > 0 && (
+          ),
+        },
+        {
+          id: 'suggestions', label: t('Suggestions'), node: suggestions.length > 0 && (
         <Panel title={t('Suggestions')} aside={t('Paid every month, not scheduled yet')}>
           <Suggestions recurring={suggestions} onSchedule={fromSuggestion} />
         </Panel>
-      )}
+          ),
+        },
+      ]} />
 
-      {items.length > 0 && <div className="flex justify-center">{addButton}</div>}
 
-      {form && (
+      {shownForm && (
         <ScheduleForm
-          initial={form.initial}
-          isNew={!form.item}
-          onClose={() => setForm(null)}
+          initial={shownForm.initial}
+          isNew={!shownForm.item}
+          onClose={closeForm}
           onSave={async (input) => {
-            if (form.item?.id) await updateItem(form.item.id, input);
+            if (shownForm.item?.id) await updateItem(shownForm.item.id, input);
             else await addItem(input);
-            notify(form.item ? t('Saved') : t('Scheduled {description}', { description: input.description }));
+            notify(shownForm.item ? t('Saved') : t('Scheduled {description}', { description: input.description }));
           }}
-          onDelete={form.item?.id ? () => removeItem(form.item!.id!) : undefined}
+          onDelete={shownForm.item?.id ? () => removeItem(shownForm.item!.id!) : undefined}
         />
       )}
     </div>

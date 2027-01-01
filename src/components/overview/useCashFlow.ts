@@ -1,23 +1,36 @@
 import { useMemo, useState } from 'react';
 import { useHouseholdData } from '@/context/householdDataContext';
-import { sumAmounts } from '@/utils/aggregate';
-import { totalIncome } from '@/utils/budget';
-import { monthlyFlow } from '@/utils/cashflow';
+import { inflowsOf, weeklyFlow, type WeekFlow } from '@/utils/cashflow';
+import { daysInMonth, formatShortDate, todayISO } from '@/utils/format';
 
-/** How many months the cash flow chart shows. */
-export const FLOW_MONTHS = 6;
+/** A week's numbers on the axis: "8–14". */
+export const weekTick = (start: string) => {
+  const from = Number(start.slice(8, 10));
+  return `${from}–${Math.min(from + 6, daysInMonth(start.slice(0, 7)))}`;
+};
 
-// The cash flow chart's months, and which one is picked: the figures above
-// the chart follow the pick, and fall back to the month on screen.
+/** A week in words: "8 Dec – 14 Dec". */
+export const weekTitle = (start: string) => {
+  const from = Number(start.slice(8, 10));
+  const to = Math.min(from + 6, daysInMonth(start.slice(0, 7)));
+  return `${formatShortDate(start)} – ${formatShortDate(`${start.slice(0, 8)}${String(to).padStart(2, '0')}`)}`;
+};
+
+// The month's cash flow week by week, and which week is picked: the figures
+// above the chart follow the pick, and fall back to the whole month.
 export function useCashFlow(month: string) {
-  const { budgets, forMonth } = useHouseholdData();
+  const { budgets, forMonth, incomeCategoryOf } = useHouseholdData();
   const [picked, setPicked] = useState<string | null>(null);
   const data = useMemo(
-    () => monthlyFlow(month, FLOW_MONTHS, (m) => (budgets[m] ? totalIncome(budgets[m]) : 0), (m) => sumAmounts(forMonth(m).spending)),
-    [month, budgets, forMonth],
+    () => weeklyFlow(month, inflowsOf(budgets[month], month, incomeCategoryOf), forMonth(month).spending),
+    [month, budgets, forMonth, incomeCategoryOf],
   );
-  // A pick from before the month changed no longer applies.
-  const selected = picked && data.some((d) => d.month === picked) && picked !== month ? picked : null;
-  const shown = data.find((d) => d.month === (selected ?? month)) ?? { month, in: 0, out: 0 };
-  return { data, selected, shown, select: setPicked };
+  // A pick from another month no longer applies.
+  const selected = picked && data.some((d) => d.month === picked) ? picked : null;
+  const week = data.find((d) => d.month === selected);
+  const shown: Pick<WeekFlow, 'in' | 'out'> = week ?? data.reduce((s, d) => ({ in: s.in + d.in, out: s.out + d.out }), { in: 0, out: 0 });
+  // This week, drawn in bold on the axis.
+  const today = todayISO();
+  const current = data.find((d) => today >= d.month && today.slice(0, 7) === month && Number(today.slice(8, 10)) <= d.to)?.month ?? '';
+  return { data, selected, shown, current, select: setPicked };
 }

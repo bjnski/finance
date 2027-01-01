@@ -25,7 +25,7 @@ export function EntryRow({ entry, title, detail, showCategory = true, onOpen }: 
   return (
     <button
       type="button" onClick={() => onOpen(entry)}
-      className="flex w-full items-center gap-3 rounded-control px-2 py-2 text-left transition-colors hover:bg-raised"
+      className="flex w-full items-center gap-3 rounded-control px-2 py-2 text-left transition-colors hover:bg-hover"
     >
       <CategoryIcon name={category} />
       <span className="min-w-0 flex-1">

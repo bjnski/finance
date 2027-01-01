@@ -6,7 +6,7 @@ import { t } from '@/i18n/t';
 export const BACKUP_VERSION = 3;
 
 /** Every collection a backup holds. The first three are in every version. */
-export const BACKUP_COLLECTIONS = ['budgets', 'expenses', 'categories', 'kgNodes', 'kgEdges', 'accounts', 'scheduled'] as const;
+export const BACKUP_COLLECTIONS = ['budgets', 'expenses', 'categories', 'kgNodes', 'kgEdges', 'accounts', 'scheduled', 'savingsAccounts'] as const;
 export type BackupCollection = (typeof BACKUP_COLLECTIONS)[number];
 const REQUIRED: readonly BackupCollection[] = ['budgets', 'expenses', 'categories'];
 

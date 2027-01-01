@@ -75,7 +75,7 @@ export function FlowTable({ title, lines, nameOf, direction, onOpen, onOpenAll }
             return (
               <li key={l.categoryId}>
                 {onOpen ? (
-                  <button type="button" onClick={() => onOpen(l.categoryId)} className={`w-full rounded-card px-4 py-3 text-left transition-colors hover:bg-raised/60 ${COLUMNS}`}>
+                  <button type="button" onClick={() => onOpen(l.categoryId)} className={`w-full rounded-card px-4 py-3 text-left transition-colors hover:bg-hover ${COLUMNS}`}>
                     {cells}
                   </button>
                 ) : <div className={`px-4 py-3 ${COLUMNS}`}>{cells}</div>}

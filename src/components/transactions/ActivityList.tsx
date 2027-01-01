@@ -29,7 +29,7 @@ export function ActivityByDay({ items, kindOf, onOpen }: {
       {[...days].map(([date, list]) => {
         const net = list.reduce((s, i) => s + dayEffect(i, kindOf), 0);
         return (
-          <section key={date} className="rounded-card bg-raised/50 p-2">
+          <section key={date} className="inset-box rounded-card p-2">
             <header className="flex items-baseline justify-between px-2 pb-1 pt-2">
               <h4 className="text-sm font-semibold text-fg">{formatDayHeading(date)}</h4>
               {net !== 0 && <span className={`fig text-sm ${net > 0 ? 'text-success' : 'text-fg-muted'}`}>{net > 0 ? '+' : '−'}{formatNumber(Math.abs(net))}</span>}
