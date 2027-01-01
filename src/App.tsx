@@ -59,14 +59,16 @@ function storedShop(): ShopRef | null {
 }
 
 /** A screen to be on: which, the shop for a shop's page, and what Transactions opens narrowed to. */
-interface Place { view: View; shop: ShopRef | null; kind: EntryKind | '' }
+interface Place { view: View; shop: ShopRef | null; kind: OpenKind }
 
-const KINDS: readonly (EntryKind | '')[] = ['', 'spending', 'saved', 'invested'];
+/** What Transactions opens narrowed to: a kind of money out, or money in. */
+type OpenKind = EntryKind | 'income' | '';
+const KINDS: readonly OpenKind[] = ['', 'spending', 'saved', 'invested', 'income'];
 
 /** A place kept in the browser's history, if it still reads as one. */
 function readPlace(value: unknown): Place | null {
   if (!value || typeof value !== 'object' || !('view' in value) || !isView(value.view)) return null;
-  const kind = 'kind' in value && KINDS.includes(value.kind as EntryKind | '') ? value.kind as EntryKind | '' : '';
+  const kind = 'kind' in value && KINDS.includes(value.kind as OpenKind) ? value.kind as OpenKind : '';
   return { view: value.view, shop: 'shop' in value ? readShop(value.shop) : null, kind };
 }
 
@@ -95,7 +97,7 @@ function AppContent({
   const [importRun, setImportRun] = useState(0); // bumped to start a fresh import
   // The shop page on show, remembered like the screen so a reload stays on it.
   const [shop, setShop] = useState<ShopRef | null>(storedShop);
-  const [transactionsKind, setTransactionsKind] = useState<EntryKind | ''>(''); // what Transactions opens narrowed to
+  const [transactionsKind, setTransactionsKind] = useState<OpenKind>(''); // what Transactions opens narrowed to
 
   const recent = useRecentExpenses();
   const { unseenCount, markAllSeen } = useSeenHistory(recent, user.uid);
@@ -136,6 +138,7 @@ function AppContent({
   const addEntry = useCallback((categoryId?: string) => setAdding({ categoryId }), []);
   const openShop = useCallback((key: string, label: string) => go({ view: 'shop', shop: { key, label }, kind: '' }), [go]);
   const showInvested = useCallback(() => go({ view: 'transactions', shop: null, kind: 'invested' }), [go]);
+  const showIncome = useCallback(() => go({ view: 'transactions', shop: null, kind: 'income' }), [go]);
   const onAddIncome = budget ? budgetActions.addExtra : undefined;
   const onAddTransfer = budget ? budgetActions.addTransfer : undefined;
 
@@ -165,11 +168,11 @@ function AppContent({
       case 'accounts':
         return needsBudget((b) => <AccountsView month={month} budget={b} actions={budgetActions} />);
       case 'cashflow':
-        return <CashFlowView month={month} budget={budget} onSelectCategory={setSelectedCategoryId} onNavigate={navigate} />;
+        return <CashFlowView month={month} budget={budget} onSelectCategory={setSelectedCategoryId} onNavigate={navigate} onShowIncome={showIncome} />;
       case 'transactions':
         return <TransactionsView key={transactionsKind} month={month} budget={budget} initialKind={transactionsKind} onAddEntry={() => addEntry()} onNavigate={navigate} />;
       case 'scheduled':
-        return <ScheduledView month={month} onAddIncome={budgetActions.addExtra} />;
+        return <ScheduledView month={month} onAddIncome={onAddIncome} />;
       case 'import':
         return <BankImport key={importRun} onDone={() => navigate('transactions')} onCancel={() => setImportRun((n) => n + 1)} />;
       case 'shops':

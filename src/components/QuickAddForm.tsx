@@ -203,7 +203,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
   async function recordIncome({ amount: value, original }: Converted) {
     if (!onAddIncome) return;
     const categoryId = incomeCategoryOf(incomeCategoryId);
-    const details = { amount: value, original, note: description.trim() || incomeCategoryName(categoryId), accountId: accountId || undefined, categoryId, date };
+    const details = { amount: value, original, note: description.trim(), accountId: accountId || undefined, categoryId, date };
     clearForm();
     finish();
     try {
@@ -211,7 +211,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
       notify(`Added ${shown(value, original)} to ${formatMonthLabel(month)}’s income`);
     } catch (err) {
       console.error('Failed to add income', err);
-      notify(`Could not add ${shown(value, original)}. Please try again.`, 'danger');
+      notify(`Couldn’t add ${shown(value, original)}. Please try again.`, 'danger');
     }
   }
 
@@ -226,7 +226,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
       notify(`Moved ${shown(value, original)} from ${name(details.fromAccountId)} to ${name(details.toAccountId)}`);
     } catch (err) {
       console.error('Failed to add the transfer', err);
-      notify(`Could not move ${shown(value, original)}. Please try again.`, 'danger');
+      notify(`Couldn’t move ${shown(value, original)}. Please try again.`, 'danger');
     }
   }
 
@@ -288,7 +288,7 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
       await addExpense(shopId ? { ...entry, shopId } : entry);
     } catch (err) {
       console.error('Failed to record expense', err);
-      notify(`Could not save ${formatMKD(entry.amount)}. Please add it again.`, 'danger');
+      notify(`Couldn’t save ${formatMKD(entry.amount)}. Please add it again.`, 'danger');
     }
   }
 
@@ -451,8 +451,8 @@ export function QuickAddForm({ month, initialCategoryId, onAddIncome, onAddTrans
         </div>
 
 
-        {limitWarning && mode === 'expense' && <p className="text-sm text-danger">{limitWarning}</p>}
-        {note && <p className="text-sm text-accent">{note}</p>}
+        {limitWarning && mode === 'expense' && <p className="money text-sm text-danger">{limitWarning}</p>}
+        {note && <p className="money text-sm text-accent">{note}</p>}
         {error && <p className="text-sm text-danger">{error}</p>}
 
         <div className="flex items-center gap-3 pt-1">

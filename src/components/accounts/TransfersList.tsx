@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { ForeignNote } from '@/components/entries/ForeignNote';
+import { SignedAmount } from '@/components/entries/SignedAmount';
 import type { Account, Transfer } from '@/db/types';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { IconButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { SHARED_NAME } from '@/utils/accounts';
-import { formatMKD, formatNumber, formatShortDate } from '@/utils/format';
+import { formatMKD, formatShortDate } from '@/utils/format';
 
 // The month's transfers between the household's own accounts, newest first,
-// each with a way to undo it.
+// each with a way to delete it.
 export function TransfersList({ transfers, accounts, onRemove }: {
   transfers: readonly Transfer[];
   accounts: readonly Account[];
@@ -32,18 +32,15 @@ export function TransfersList({ transfers, accounts, onRemove }: {
               <span className="block truncate font-medium text-fg">{name(t.fromAccountId)} → {name(t.toAccountId)}</span>
               <span className="block truncate text-xs text-fg-muted">{formatShortDate(t.date)}{t.note ? `, ${t.note}` : ''}</span>
             </span>
-            <span className="fig shrink-0 text-right font-semibold text-transfer">
-              {formatNumber(t.amount)}
-              <ForeignNote original={t.original} />
-            </span>
-            <IconButton icon="trash" label={`Undo the transfer of ${formatMKD(t.amount)}`} onClick={() => setRemoving(t)} className="size-9 hover:text-danger" />
+            <SignedAmount kind="transfer" amount={t.amount} original={t.original} className="shrink-0" />
+            <IconButton icon="trash" label={`Delete the transfer of ${formatMKD(t.amount)}`} onClick={() => setRemoving(t)} className="size-9 hover:text-danger" />
           </li>
         ))}
       </ul>
       {removing && (
         <ConfirmDialog
-          message={`Undo moving ${formatMKD(removing.amount)} from ${name(removing.fromAccountId)} to ${name(removing.toAccountId)}?`}
-          confirmLabel="Undo" onConfirm={() => { onRemove(removing.id); setRemoving(null); }} onCancel={() => setRemoving(null)}
+          message={`Delete moving ${formatMKD(removing.amount)} from ${name(removing.fromAccountId)} to ${name(removing.toAccountId)}? This can’t be undone.`}
+          confirmLabel="Delete" onConfirm={() => { onRemove(removing.id); setRemoving(null); }} onCancel={() => setRemoving(null)}
         />
       )}
     </section>

@@ -1,6 +1,6 @@
 import type { CategoryStyle } from '@/theme/categoryStyle';
 import { createContext, useContext } from 'react';
-import type { Account, Budget, Category, Expense, MemberProfile } from '@/db/types';
+import type { Account, Budget, Category, Expense, ExtraIncome, MemberProfile } from '@/db/types';
 import type { EntryKind } from '@/utils/spending';
 import type { GraphIndex } from '@/utils/graph';
 
@@ -29,6 +29,8 @@ export interface HouseholdData {
   /** An income category's id, or the fallback's when it was deleted (or never existed). */
   incomeCategoryOf: (id: string | undefined) => string;
   incomeCategoryName: (id: string | undefined) => string;
+  /** What an income is called: its note, or its category when it has none. */
+  extraName: (extra: Pick<ExtraIncome, 'note' | 'categoryId'>) => string;
   /** A category's icon and colour, by its name: as picked in Categories, else from the name. */
   categoryStyleOf: (name: string) => CategoryStyle;
   /** Ids of the categories that hold money put aside. */

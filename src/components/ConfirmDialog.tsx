@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/Button';
+import { onPage, useEscapeLayer } from '@/components/ui/layer';
 
 interface ConfirmDialogProps {
   message: string;
@@ -18,7 +19,8 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  return (
+  useEscapeLayer('confirm', onCancel);
+  return onPage(
     <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-overlay/60 backdrop-blur-xs" onClick={onCancel} />
       <div role="alertdialog" aria-modal="true" className="relative w-full max-w-sm rounded-card bg-surface p-5 shadow-pop">
@@ -28,6 +30,6 @@ export function ConfirmDialog({
           <Button variant={variant === 'danger' ? 'danger' : 'primary'} onClick={onConfirm}>{confirmLabel}</Button>
         </div>
       </div>
-    </div>
+    </div>,
   );
 }

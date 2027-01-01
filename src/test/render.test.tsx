@@ -98,7 +98,7 @@ describe('screens render', () => {
   it('counts extra income in what there is to spend, and percent limits follow it', () => {
     const withBonus = { ...budgets[6], extras: [{ id: 'x', amount: 20000, note: 'Bonus', addedBy: 'A Tester' }] };
     const t = text(render(budgetsView(withBonus)));
-    expect(t).toContain('Bonus Extra this month, added by A + 20.000 ден');
+    expect(t).toContain('Bonus Extra this month, added by A +20.000 ден');
     expect(t).toContain('To spend 65.000 ден'); // 45.000 + 20.000
     expect(t).toContain('10% 6.500'); // 10% of 65.000
     expect(text(render(overview(withBonus)))).toContain('You can spend today More 2.780 ден'); // (65.000 − 9.399) / 20
@@ -231,7 +231,7 @@ describe('accounts and savings', () => {
 
   it('shows the month’s cash flow by category, with income in its own categories', () => {
     const withGift: Budget = { ...budget, extras: [...budget.extras!, { id: 'g', amount: 3000, note: 'Birthday', categoryId: 'gifts', date: '2026-12-20' }] };
-    const html = renderToString(<Ctx.Provider value={withAccounts}><CashFlowView month="2026-12" budget={withGift} onSelectCategory={noop} onNavigate={noop} /></Ctx.Provider>);
+    const html = renderToString(<Ctx.Provider value={withAccounts}><CashFlowView month="2026-12" budget={withGift} onSelectCategory={noop} onNavigate={noop} onShowIncome={noop} /></Ctx.Provider>);
     const t = text(html);
     expect(t).toMatch(/Inflow 4 transactions .* 73\.000/); // two pays, the bonus and the gift
     expect(t).toMatch(/Salary .* 60\.000/);

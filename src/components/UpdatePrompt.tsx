@@ -1,13 +1,27 @@
+import { useEffect, useRef } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 
-// Offers to reload when a new version of the app has been downloaded.
+// Offers to reload when a new version of the app has been downloaded. It
+// never reloads by itself while in use (something may be half typed): it
+// looks for a new version whenever the app comes back to the screen, and
+// switches to one that's waiting when the app is put away.
 export function UpdatePrompt() {
+  const registration = useRef<ServiceWorkerRegistration | undefined>(undefined);
   const {
     needRefresh: [needRefresh],
     updateServiceWorker,
-  } = useRegisterSW();
+  } = useRegisterSW({ onRegisteredSW: (_url, r) => { registration.current = r; } });
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void registration.current?.update().catch(() => {});
+      else if (needRefresh) void updateServiceWorker(true);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [needRefresh, updateServiceWorker]);
 
   if (!needRefresh) return null;
 

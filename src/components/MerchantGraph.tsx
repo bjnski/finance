@@ -128,7 +128,7 @@ export function MerchantGraph({ startOn = 'shops' }: MerchantGraphProps) {
           (result.unknownCategories.length ? ` Unknown categories skipped: ${result.unknownCategories.join(', ')}.` : ''),
       );
     } catch {
-      setNotice('Could not read that file.');
+      setNotice('Couldn’t read that file.');
     }
   }
 

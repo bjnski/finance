@@ -77,7 +77,7 @@ export function matchIncome(occurrence: Occurrence, extras: readonly ExtraIncome
 }
 
 export type OccurrenceStatus =
-  | { state: 'recorded'; date?: string } // the entry's date; extras carry none
+  | { state: 'recorded'; date?: string } // the entry's or the income's date, when it has one
   | { state: 'due' } // today or overdue, or within DUE_SOON_DAYS: can be recorded
   | { state: 'upcoming' };
 

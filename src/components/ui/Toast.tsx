@@ -25,7 +25,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           <div key={toast.id} role="status" className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-line-strong bg-raised px-4 py-2.5 text-sm font-medium text-fg shadow-pop">
             <Icon name={toast.tone === 'success' ? 'check' : 'close'} className={`size-4 ${toast.tone === 'success' ? 'text-success' : 'text-danger'}`} strokeWidth={2.5} />
-            {toast.message}
+            <span className="money">{toast.message}</span>
           </div>
         )}
       </div>

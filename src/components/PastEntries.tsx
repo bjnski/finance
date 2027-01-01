@@ -67,7 +67,7 @@ export function PastEntries({ kg, categories, onBack }: PastEntriesProps) {
       setExcluded(new Set());
       setMoving(new Set());
     } catch {
-      setNotice('Could not save the links. Check the connection and try again.');
+      setNotice('Couldn’t save the links. Check the connection and try again.');
     } finally {
       setBusy(false);
     }

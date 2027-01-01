@@ -11,6 +11,7 @@ import { useScheduled } from '@/hooks/useScheduled';
 import { useCategoryStyle } from '@/theme/useCategoryStyle';
 import { formatDayHeading, formatMKD, firstName, nextMonth, ordinal } from '@/utils/format';
 import { AmountField, ForeignAmountField } from './AmountField';
+import { AMOUNT_LOOK } from './amountLook';
 import { CategoryGrid } from './CategoryGrid';
 import { DetailSheet } from './DetailSheet';
 import { FieldRow } from './FieldRow';
@@ -39,7 +40,9 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
   const [pickingCategory, setPickingCategory] = useState(false);
 
   const category = categoryName(current.categoryId);
-  const kindNote = KIND_NOTE[kindOf(current)];
+  const kind = kindOf(current);
+  const kindNote = KIND_NOTE[kind];
+  const look = AMOUNT_LOOK[kind];
   const shop = current.shopId ? graph.nodes.get(current.shopId) : undefined;
   const chain = shop ? graph.chainOf(shop.id) : undefined;
   const repeating = scheduleOf(schedule, current);
@@ -106,9 +109,9 @@ export function EntryDetails({ entry, onClose }: { entry: Expense; onClose: () =
     >
           <div className="divide-y divide-line rounded-card bg-raised/50 px-4">
             {current.original ? (
-              <ForeignAmountField original={current.original} sign="−" onSave={(amount, original) => save({ amount, original })} onInvalid={() => notify('Enter an amount and rate above zero.', 'danger')} />
+              <ForeignAmountField original={current.original} sign={look.sign} className={look.className} onSave={(amount, original) => save({ amount, original })} onInvalid={() => notify('Enter an amount and rate above zero.', 'danger')} />
             ) : (
-              <AmountField amount={current.amount} sign="−" onSave={(v) => save({ amount: v })} onInvalid={() => notify('Enter an amount above zero.', 'danger')} />
+              <AmountField amount={current.amount} sign={look.sign} className={look.className} onSave={(v) => save({ amount: v })} onInvalid={() => notify('Enter an amount above zero.', 'danger')} />
             )}
 
             <FieldRow label="Category">

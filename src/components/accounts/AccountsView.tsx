@@ -140,7 +140,7 @@ export function AccountsView({ month, budget, actions }: {
 
       <TransfersList
         transfers={budget.transfers ?? []} accounts={accounts}
-        onRemove={(id) => actions.removeTransfer(id).then(() => notify('Transfer undone')).catch(fail('undo the transfer'))}
+        onRemove={(id) => actions.removeTransfer(id).then(() => notify('Transfer deleted')).catch(fail('delete the transfer'))}
       />
 
       {whoPaid && <WhoPaidSheet month={month} entries={sharedEntries} accounts={accounts} onClose={() => setWhoPaid(false)} />}

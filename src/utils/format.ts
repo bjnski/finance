@@ -151,8 +151,10 @@ export const firstName = (fullName: string | undefined) => fullName?.split(' ')[
 
 /**
  * A typed number, with a decimal comma or point: "12,5", "12.5", "1.234,56",
- * "1,234.56", "1 234". With both marks, the last one is the decimal; one of a
- * kind repeated ("1.234.567") groups thousands; a single mark is the decimal.
+ * "1,234.56", "1 234", "12.500". With both marks, the last one is the decimal;
+ * one of a kind repeated ("1.234.567") groups thousands. A single point with
+ * three digits after it groups thousands too, as the app writes amounts
+ * ("12.500" ден); any other single mark is the decimal.
  * Null when it isn't a non-negative number.
  */
 export function parseDecimal(value: string): number | null {
@@ -161,7 +163,8 @@ export function parseDecimal(value: string): number | null {
   const last = Math.max(s.lastIndexOf('.'), s.lastIndexOf(','));
   const marks = s.match(/[.,]/g) ?? [];
   const [mark] = marks;
-  if (mark && marks.length > 1 && marks.every((m) => m === mark)) s = s.split(mark).join(''); // thousands only
+  const thousandsOnly = mark && marks.every((m) => m === mark) && (marks.length > 1 || (mark === '.' && /^\d+\.\d{3}$/.test(s)));
+  if (thousandsOnly) s = s.split(mark).join('');
   else if (last >= 0) s = s.slice(0, last).replace(/[.,]/g, '') + '.' + s.slice(last + 1);
   const n = Number(s);
   return Number.isFinite(n) && n >= 0 ? n : null;

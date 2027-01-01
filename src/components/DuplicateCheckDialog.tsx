@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { onPage, useEscapeLayer } from '@/components/ui/layer';
 import { formatDotDate, formatMKD } from '@/utils/format';
 import type { Reason } from '@/utils/reconcile';
 import { Button } from '@/components/ui/Button';
@@ -45,19 +45,9 @@ export function ReasonList({ reasons, compact = false }: { reasons: Reason[]; co
 
 // Two entries side by side, so the user can say whether they're the same purchase.
 export function DuplicateCheckDialog({ question, left, right, actions, progress, reasons, onDismiss }: DuplicateCheckDialogProps) {
-  useEffect(() => {
-    // Escape closes only this popup: caught in the capture phase and stopped,
-    // so the import screen underneath doesn't close (and lose its state) too.
-    const handler = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      onDismiss();
-    };
-    document.addEventListener('keydown', handler, true);
-    return () => document.removeEventListener('keydown', handler, true);
-  }, [onDismiss]);
+  useEscapeLayer('duplicate check', onDismiss);
 
-  return (
+  return onPage(
     <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-overlay/60 backdrop-blur-xs" onClick={onDismiss} />
       <div role="dialog" aria-modal="true" className="relative w-full max-w-lg rounded-card bg-surface p-5 shadow-pop sm:p-5">
@@ -93,6 +83,6 @@ export function DuplicateCheckDialog({ question, left, right, actions, progress,
           ))}
         </div>
       </div>
-    </div>
+    </div>,
   );
 }

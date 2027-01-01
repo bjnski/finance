@@ -15,7 +15,7 @@ export function readBackup(json: string): ExportData | string {
   try {
     parsed = JSON.parse(json);
   } catch {
-    return 'Could not read the file. Make sure it is a backup saved from this app.';
+    return 'Couldn’t read the file. Make sure it’s a backup saved from this app.';
   }
   const data = parsed as Partial<ExportData> & Record<string, unknown>;
   if (typeof data !== 'object' || data === null || ![1, 2, 3].includes(data.version as number)) return 'This isn’t a backup from this app, or it’s from a newer version.';
@@ -31,8 +31,13 @@ export const restoredCollections = (data: ExportData): BackupCollection[] =>
   BACKUP_COLLECTIONS.filter((name) => Array.isArray(data[name]));
 
 type SavedTimestamp = { seconds: number; nanoseconds: number };
-const isSavedTimestamp = (v: unknown): v is SavedTimestamp =>
-  typeof v === 'object' && v !== null && Object.keys(v).length === 2 && typeof (v as SavedTimestamp).seconds === 'number' && typeof (v as SavedTimestamp).nanoseconds === 'number';
+/** A timestamp as JSON: `{ seconds, nanoseconds }`, with `type: 'firestore/timestamp/1.0'` from newer Firebase. */
+const isSavedTimestamp = (v: unknown): v is SavedTimestamp => {
+  if (typeof v !== 'object' || v === null) return false;
+  const { seconds, nanoseconds, type, ...rest } = v as SavedTimestamp & { type?: unknown };
+  return typeof seconds === 'number' && typeof nanoseconds === 'number'
+    && (type === undefined || type === 'firestore/timestamp/1.0') && Object.keys(rest).length === 0;
+};
 
 /**
  * Firestore timestamps come out of JSON as `{ seconds, nanoseconds }`. Turns

@@ -127,7 +127,7 @@ function Sheet({ title, leading, month, spending, limit, limitLabel, onEditLimit
               </button>
             )} />
             <Row
-              label={remaining < 0 ? `Over ${formatMKD(limit)} by` : `Left out of ${formatMKD(limit)}`}
+              label={<span className="money">{remaining < 0 ? `Over ${formatMKD(limit)} by` : `Left out of ${formatMKD(limit)}`}</span>}
               value={<span className={remaining < 0 ? 'text-danger' : ''}>{formatMKD(Math.abs(remaining))}</span>}
             />
           </dl>
@@ -150,7 +150,7 @@ function Sheet({ title, leading, month, spending, limit, limitLabel, onEditLimit
   );
 }
 
-function Row({ label, value }: { label: string; value: ReactNode }) {
+function Row({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 py-4">
       <dt className="text-fg-muted">{label}</dt>

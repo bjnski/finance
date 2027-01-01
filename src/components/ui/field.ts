@@ -16,7 +16,6 @@ export const selectClass = `h-10 px-3 pr-8 text-sm ${base}`;
 export const selectSmClass = `h-8 px-2 text-caption ${base}`;
 
 /** A multi-line text box. */
-export const textareaClass = `min-h-24 w-full resize-y px-3 py-2.5 text-sm ${base}`;
 
 /** A borderless note box inside an entry form's card; the card around it gives the background. */
 export const noteAreaClass = 'w-full resize-none rounded-control bg-transparent px-3 py-2.5 text-body text-fg placeholder:text-fg-muted focus:outline-hidden';

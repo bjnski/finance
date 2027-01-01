@@ -25,7 +25,7 @@ export function HouseholdSetup({ uid, onCreate, onSignOut }: HouseholdSetupProps
     try {
       await onCreate(name);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not start the household.');
+      setError(err instanceof Error ? err.message : 'Couldn’t start the household.');
       setCreating(false);
     }
   }

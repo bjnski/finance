@@ -38,13 +38,14 @@ const stamp = (e: Expense) => createdAtToDate(e.createdAt)?.getTime() ?? 0;
 export function TransactionsView({ month, budget, initialKind = '', onAddEntry, onNavigate }: {
   month: string;
   budget: Budget | null | undefined;
-  /** Opens the list narrowed to one kind of money out, e.g. investments from the Overview. */
-  initialKind?: EntryKind | '';
+  /** Opens the list narrowed to one kind of money out (e.g. investments from the Overview), or to money in. */
+  initialKind?: EntryKind | 'income' | '';
   onAddEntry: () => void;
   onNavigate: (view: View) => void;
 }) {
   const { forMonth, kindOf, categoryName, categories, incomeCategories, incomeCategoryOf, incomeCategoryName, accounts, graph, months, budgets } = useHouseholdData();
-  const [filter, setFilter] = useState<TransactionFilter>(initialKind ? { ...NO_FILTER, flow: 'out', kind: initialKind } : NO_FILTER);
+  const [filter, setFilter] = useState<TransactionFilter>(
+    initialKind === 'income' ? { ...NO_FILTER, flow: 'in' } : initialKind ? { ...NO_FILTER, flow: 'out', kind: initialKind } : NO_FILTER);
   const [wholeHistory, setWholeHistory] = useState(false);
   const [open, setOpen] = useState<Activity | null>(null);
 

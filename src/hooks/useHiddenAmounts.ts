@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { useStoredToggle } from './useStoredToggle';
 
 /**
@@ -7,7 +7,7 @@ import { useStoredToggle } from './useStoredToggle';
  */
 export function useHiddenAmounts(): [boolean, () => void] {
   const [hidden, toggle] = useStoredToggle('amounts.hidden', false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     if (hidden) root.dataset.amounts = 'hidden';
     else delete root.dataset.amounts;

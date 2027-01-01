@@ -146,7 +146,7 @@ function IncomeDetails({ extra, month, date, onClose }: { extra: ExtraIncome; mo
         </FieldRow>
       </div>
 
-      <NoteField id="income-note" value={current.note} placeholder="What it was, e.g. Birthday" onSave={(note) => change({ note: note || category })} />
+      <NoteField id="income-note" value={current.note} placeholder="What it was, e.g. Birthday" onSave={(note) => change({ note })} />
       <Facts items={[current.addedBy && `Added by ${firstName(current.addedBy)}`]} />
     </DetailSheet>
   );
@@ -205,7 +205,7 @@ function TransferDetails({ transfer, month, onClose }: { transfer: Transfer; mon
           <Icon name="transfer" className="size-11" />
         </span>
       )}
-      deleteLabel="Delete transfer" confirmMessage={`Delete the transfer of ${formatMKD(current.amount)}, ${route}?`}
+      deleteLabel="Delete transfer" confirmMessage={`Delete the transfer of ${formatMKD(current.amount)}, ${route}? This can’t be undone.`}
       onDelete={() => void remove(() => deleteTransfer(month, budgets[month]?.transfers ?? [], transfer.id), `Deleted the transfer of ${formatMKD(current.amount)}`, onClose)}
     >
       <div className="divide-y divide-line rounded-card bg-raised/50 px-4">

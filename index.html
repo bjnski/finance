@@ -22,6 +22,8 @@
           : m === 'custom' ? (a.custom && a.custom.base === 'light' ? 'light' : 'dark')
           : m === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
           : 'dark';
+        // Hidden amounts too, so they don't show for a moment (src/hooks/useHiddenAmounts.ts).
+        if (localStorage.getItem('amounts.hidden') === 'true') document.documentElement.dataset.amounts = 'hidden';
       } catch (e) {}
     </script>
   </head>

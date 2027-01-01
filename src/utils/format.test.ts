@@ -56,6 +56,9 @@ describe('typed numbers with a decimal comma or point', () => {
     expect(parseDecimal('1,234.56')).toBe(1234.56);
     expect(parseDecimal('1 234,5')).toBe(1234.5);
     expect(parseDecimal('1.234.567')).toBe(1234567);
+    expect(parseDecimal('12.500')).toBe(12500); // as amounts are written
+    expect(parseDecimal('12,500')).toBe(12.5);
+    expect(parseDecimal('12.50')).toBe(12.5);
   });
 
   it('refuses what isn’t a number', () => {

@@ -38,7 +38,7 @@ export function MoreSheet({ view, onNavigate, onClose, user, onSignOut, amountsH
           </div>
           {SETTINGS.map(row)}
           <DarkModeSwitch size="lg" />
-          <NavRow size="lg" icon={amountsHidden ? 'eye' : 'eyeOff'} label={amountsHidden ? 'Show amounts' : 'Hide amounts'} onClick={onToggleAmounts} />
+          <NavRow size="lg" icon={amountsHidden ? 'eyeOff' : 'eye'} label={amountsHidden ? 'Show amounts' : 'Hide amounts'} onClick={onToggleAmounts} />
           <button
             type="button" onClick={() => { onClose(); onSignOut(); }}
             className="flex h-12 w-full items-center gap-3 rounded-control px-3 text-left text-body font-medium text-danger transition-colors hover:bg-danger/10"

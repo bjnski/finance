@@ -2,6 +2,7 @@ import { householdDoc } from '@/db/householdRef';
 import { useState, useEffect } from 'react';
 import { onSnapshot, setDoc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { auth } from '@/db/firebase';
+import { deleteExtra, deleteTransfer, savePay } from '@/db/monthMoney';
 import type { Budget, ExtraIncome, ForeignAmount, Transfer } from '@/db/types';
 import { regularIncome } from '@/utils/budget';
 import { defaultDateForMonth } from '@/utils/format';
@@ -41,12 +42,14 @@ export interface NewTransfer {
 }
 
 export function useMonthBudget(month: string) {
-  const [budget, setBudget] = useState<Budget | null | undefined>(undefined);
+  // Kept with its month, so another month shows as loading until its own budget arrives.
+  const [loaded, setLoaded] = useState<{ month: string; budget: Budget | null } | undefined>(undefined);
+  const budget = loaded?.month === month ? loaded.budget : undefined;
 
   useEffect(() => {
     const ref = householdDoc('budgets', month);
     return onSnapshot(ref, (snap) => {
-      setBudget(snap.exists() ? ({ id: snap.id, ...snap.data() } as Budget) : null);
+      setLoaded({ month, budget: snap.exists() ? ({ id: snap.id, ...snap.data() } as Budget) : null });
     });
   }, [month]);
 
@@ -69,10 +72,7 @@ export function useMonthBudget(month: string) {
 
   /** One account's pay this month; null takes the account out of the month. */
   async function saveAccountPay(accountId: string, pay: number | null) {
-    const incomes = { ...(budget?.incomes ?? {}) };
-    if (pay === null) delete incomes[accountId];
-    else incomes[accountId] = Math.round(pay);
-    await setDoc(ref(), withIncomeTotal(incomes), { merge: true });
+    await savePay(month, budget, accountId, pay);
   }
 
   /** Money in on top of pay: a bonus, a gift, a refund. Without a date it's today, or the 1st for another month. */
@@ -81,7 +81,7 @@ export function useMonthBudget(month: string) {
     const extra: ExtraIncome = {
       id: crypto.randomUUID(),
       amount: Math.round(amount),
-      note: note.trim().slice(0, MAX_NOTE) || 'Extra income',
+      note: note.trim().slice(0, MAX_NOTE),
       categoryId,
       date: date ?? defaultDateForMonth(month),
       ...(user ? { addedBy: user.displayName ?? user.email ?? undefined } : {}),
@@ -92,7 +92,7 @@ export function useMonthBudget(month: string) {
   }
 
   async function removeExtra(id: string) {
-    await updateDoc(ref(), { extras: (budget?.extras ?? []).filter((x) => x.id !== id) });
+    await deleteExtra(month, budget?.extras ?? [], id);
   }
 
   /** Moves money between two accounts ('' for the shared pot) on a day of this month. */
@@ -112,7 +112,7 @@ export function useMonthBudget(month: string) {
   }
 
   async function removeTransfer(id: string) {
-    await updateDoc(ref(), { transfers: (budget?.transfers ?? []).filter((t) => t.id !== id) });
+    await deleteTransfer(month, budget?.transfers ?? [], id);
   }
 
   return { budget, createBudget, saveSavingsGoal, saveIncome, saveAccountPay, addExtra, removeExtra, addTransfer, removeTransfer };

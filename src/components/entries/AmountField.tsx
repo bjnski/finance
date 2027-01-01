@@ -30,7 +30,7 @@ export function AmountField({ amount, sign, onSave, onInvalid, className = 'text
       <input
         type="text" inputMode="decimal" autoComplete="off" value={text}
         onChange={(e) => setText(e.target.value)} onBlur={save}
-        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setText(String(amount)); }}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.preventDefault(); setText(String(amount)); } }}
         className={`${amountInputClass} min-w-0 flex-1`}
       />
       <span className="text-lg text-fg-muted">{CURRENCY}</span>
@@ -58,12 +58,17 @@ export function ForeignAmountField({ original, sign, onSave, onInvalid, classNam
   const reset = () => { setText(decimalText(original.amount)); setRateText(decimalText(original.rate)); };
   function save() {
     if (typed === null || typed <= 0 || typedRate === null || typedRate <= 0) { reset(); onInvalid(); return; }
-    if (typed === original.amount && typedRate === original.rate) return;
-    const next = convert(typed, original.currency, typedRate);
+    // The fields show two decimals: what's left as shown keeps its exact saved value.
+    const amount = text === decimalText(original.amount) ? original.amount : typed;
+    const rate = rateText === decimalText(original.rate) ? original.rate : typedRate;
+    if (amount === original.amount && rate === original.rate) return;
+    const next = convert(amount, original.currency, rate);
     if (next.original) onSave(next.amount, next.original);
   }
-  const keys = (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') reset(); };
-  const denars = typed !== null && typedRate !== null ? toDenars(typed, typedRate) : null;
+  const keys = (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.preventDefault(); reset(); } };
+  const shownRate = rateText === decimalText(original.rate) ? original.rate : typedRate;
+  const shownAmount = text === decimalText(original.amount) ? original.amount : typed;
+  const denars = shownAmount !== null && shownRate !== null ? toDenars(shownAmount, shownRate) : null;
   return (
     <>
       <label className="flex items-center gap-2 py-4">

@@ -67,6 +67,7 @@ export function makeHouseholdData(raw: {
     incomeCategoriesSaved: storedIncome.length > 0,
     incomeCategoryOf,
     incomeCategoryName: (id) => incomeById.get(incomeCategoryOf(id))?.name ?? 'Other',
+    extraName: (x) => x.note.trim() || (incomeById.get(incomeCategoryOf(x.categoryId))?.name ?? 'Other'),
     categoryStyleOf: (name) => styleWithChoice(name, chosenLook.get(name.toLowerCase())),
     savingsCategories,
     kindOf: (e) => entryKind(e, graph, savingsCategories),

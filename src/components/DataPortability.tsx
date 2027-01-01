@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { deleteDoc, doc, getDocs, Timestamp } from 'firebase/firestore';
+import { doc, getDocs, Timestamp } from 'firebase/firestore';
 import { ToolPage } from '@/components/layout/ToolPage';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Button } from '@/components/ui/Button';
@@ -64,15 +64,21 @@ export function DataPortability({ onRestored }: DataPortabilityProps) {
     setPendingImport(null);
     setBusy(true);
     try {
+      // The backup is written first, over what's there; only then is what it
+      // doesn't hold taken away. Stopping partway never leaves a list empty.
       const names = restoredCollections(backup);
-      const snaps = await Promise.all(names.map((name) => getDocs(col(name))));
-      await Promise.all(snaps.flatMap((snap) => snap.docs.map((d) => deleteDoc(d.ref))));
       const toTimestamp = (t: { seconds: number; nanoseconds: number }) => new Timestamp(t.seconds, t.nanoseconds);
+      const written = new Map<string, Set<string>>(names.map((name) => [name, new Set<string>()]));
       await commitInChunks(names.flatMap((name) =>
         (backup[name] ?? []).map((item) => {
-          const { id, ...data } = item as { id?: string };
-          return (batch) => batch.set(doc(col(name), id ?? crypto.randomUUID()), reviveTimestamps(data, toTimestamp));
+          const { id: savedId, ...data } = item as { id?: string };
+          const id = savedId ?? crypto.randomUUID();
+          written.get(name)!.add(id);
+          return (batch) => batch.set(doc(col(name), id), reviveTimestamps(data, toTimestamp));
         })));
+      const snaps = await Promise.all(names.map(async (name) => ({ name, snap: await getDocs(col(name)) })));
+      await commitInChunks(snaps.flatMap(({ name, snap }) =>
+        snap.docs.filter((d) => !written.get(name)!.has(d.id)).map((d) => (batch) => batch.delete(d.ref))));
       setImportSuccess(true);
       setTimeout(() => { setImportSuccess(false); onRestored(); }, 1500);
     } catch (err) {

@@ -25,7 +25,8 @@ type FormState = { item?: ScheduledItem; initial: Partial<ScheduledInput> & Pick
 // itself, so a bank import can't count the same payment twice.
 export function ScheduledView({ month, onAddIncome }: {
   month: string;
-  onAddIncome: MonthBudget['addExtra'];
+  /** Adds income to the month; absent while the month isn't set up. */
+  onAddIncome?: MonthBudget['addExtra'];
 }) {
   const { items, addItem, updateItem, removeItem } = useScheduled();
   const { forMonth, budgets, expenses, graph, savingsCategories, categoryById } = useHouseholdData();
@@ -66,7 +67,8 @@ export function ScheduledView({ month, onAddIncome }: {
       addExpense({ amount: item.amount, categoryId: item.categoryId, description: item.description, date: o.date, ...(item.accountId ? { accountId: item.accountId } : {}) })
         .catch((err) => { console.error('Failed to record scheduled payment', err); notify(`Couldn’t record ${item.description}`, 'danger'); });
     } else {
-      onAddIncome({ amount: item.amount, note: item.description, accountId: item.accountId })
+      if (!onAddIncome) { notify('Set up this month’s budget first, then record the income.', 'danger'); return; }
+      onAddIncome({ amount: item.amount, note: item.description, accountId: item.accountId, date: o.date })
         .catch((err) => { console.error('Failed to record scheduled income', err); notify(`Couldn’t add ${item.description} to the income`, 'danger'); });
     }
     notify(`Recorded ${item.description}, ${formatMKD(item.amount)}`);

@@ -18,7 +18,7 @@ export default defineConfig({
       transformIndexHtml: (html) => html.replaceAll('%THEME_COLOR%', THEME_COLOR),
     },
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       manifest: {
         name: 'Personal Finance',
         short_name: 'Finance',

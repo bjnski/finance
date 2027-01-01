@@ -4,7 +4,7 @@ import { setPaidFrom } from '@/db/expenses';
 import { guessPayer } from '@/utils/accounts';
 import { formatMKD, formatMonthLabel, formatShortDate } from '@/utils/format';
 import { useHouseholdData } from '@/context/householdDataContext';
-import { Modal } from '@/components/Modal';
+import { Modal, SIDE_PANEL_WIDTH } from '@/components/Modal';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { AccountChoice } from '@/components/ui/AccountChoice';
@@ -46,7 +46,7 @@ export function WhoPaidSheet({ month, entries, accounts, onClose }: {
   }
 
   return (
-    <Modal title="Who paid?" placement="side" maxWidth="sm:max-w-[34rem]" onClose={onClose}>
+    <Modal title="Who paid?" placement="side" maxWidth={SIDE_PANEL_WIDTH} onClose={onClose}>
       <div className="space-y-5 px-5 pb-6 sm:px-6">
         <p className="text-sm text-fg-muted">
           {sorted.length} {sorted.length === 1 ? 'entry' : 'entries'} in {formatMonthLabel(month)} aren’t tied to an account.

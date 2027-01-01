@@ -250,7 +250,11 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
       const expense = r.match!.expense;
       const updates: Record<string, unknown> = {};
       if (expense.bankRef !== r.ref) updates.bankRef = r.ref;
-      if (useBankAmount.has(r.row.id)) updates.amount = Math.round(r.row.amount);
+      if (useBankAmount.has(r.row.id)) {
+        updates.amount = Math.round(r.row.amount);
+        // Paid in another currency: the bank's denars set the rate it was really counted at.
+        if (expense.original) updates.original = { ...expense.original, rate: Math.round((r.row.amount / expense.original.amount) * 10000) / 10000 };
+      }
       if (paidFrom && !expense.accountId) updates.accountId = paidFrom;
       if (!expense.shopId && r.status !== 'linked') {
         const shopId = shopFor(r.row, expense.categoryId);

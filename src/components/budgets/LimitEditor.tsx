@@ -57,7 +57,7 @@ export function LimitEditor({ category, month, spendable, onClose }: {
       onClose();
     } catch (err) {
       console.error('Failed to save the limit', err);
-      setError('Could not save the limit. Try again.');
+      setError('Couldn’t save the limit. Try again.');
       setSaving(false);
     }
   }
@@ -92,7 +92,7 @@ export function LimitEditor({ category, month, spendable, onClose }: {
               : kind === 'amount' ? `That’s ${Math.round((setting.kind === 'amount' ? setting.amount / spendable : 0) * 1000) / 10}% of the ${formatMKD(spendable)} to spend in ${monthName}.`
               : `That’s ${formatMKD(inDenars ?? 0)} in ${monthName}. It follows the budget each month.`}
           </p>
-          {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+          {error && <p className="money mt-2 text-sm text-danger">{error}</p>}
         </div>
 
         <div className="flex items-center gap-2">

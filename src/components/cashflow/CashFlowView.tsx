@@ -25,11 +25,13 @@ const CHART_MODES: { value: FlowChartMode; icon: IconName; label: string }[] = [
 // The month's money in against money out: a chart by day, a table per side
 // by category with the change on last month, and the entries themselves.
 // A category menu narrows all of it at once.
-export function CashFlowView({ month, budget, onSelectCategory, onNavigate }: {
+export function CashFlowView({ month, budget, onSelectCategory, onNavigate, onShowIncome }: {
   month: string;
   budget: Budget | null | undefined;
   onSelectCategory: (id: string) => void;
   onNavigate: (view: View) => void;
+  /** Opens Transactions showing money in. */
+  onShowIncome: () => void;
 }) {
   const { forMonth, kindOf, categories, categoryName, budgets, incomeCategories, incomeCategoryOf, incomeCategoryName } = useHouseholdData();
   const [hiddenOut, setHiddenOut] = useState<ReadonlySet<string>>(new Set());
@@ -83,7 +85,7 @@ export function CashFlowView({ month, budget, onSelectCategory, onNavigate }: {
         <div className="mt-5"><DailyFlowChart days={days} mode={mode} /></div>
       </Panel>
 
-      <FlowTable title="Inflow" lines={inLines} nameOf={incomeCategoryName} direction="in" onOpen={setOpenIncome} onOpenAll={() => onNavigate('accounts')} />
+      <FlowTable title="Inflow" lines={inLines} nameOf={incomeCategoryName} direction="in" onOpen={setOpenIncome} onOpenAll={onShowIncome} />
       <FlowTable title="Outflow" lines={outLines} nameOf={categoryName} direction="out" onOpen={onSelectCategory} onOpenAll={() => onNavigate('transactions')} />
 
       <section>

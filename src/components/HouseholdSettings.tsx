@@ -188,7 +188,7 @@ function AddMember({ members, onAddMember }: { members: string[]; onAddMember: (
       await onAddMember(trimmed);
       setCode('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add member.');
+      setError(err instanceof Error ? err.message : 'Couldn’t add the member.');
     } finally {
       setBusy(false);
     }

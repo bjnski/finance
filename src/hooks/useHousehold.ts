@@ -36,7 +36,8 @@ export function useHousehold(uid: string, signInName: string | null) {
     (snap) => {
       // An empty answer from this device's offline copy only means it hasn't
       // heard from the server yet: wait for it rather than offer to start one.
-      if (snap.empty && snap.metadata.fromCache) return;
+      // Offline, that answer won't come: say it couldn't load (it clears once the server answers).
+      if (snap.empty && snap.metadata.fromCache) { if (!navigator.onLine) setFailed(true); return; }
       setFailed(false);
       setHouseholds(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Household)).sort(byAge));
     },

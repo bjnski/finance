@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ForeignNote } from '@/components/entries/ForeignNote';
+import { SignedAmount } from '@/components/entries/SignedAmount';
+import { useHouseholdData } from '@/context/householdDataContext';
 import type { Account, Budget, ExtraIncome } from '@/db/types';
 import type { MonthBudget } from '@/hooks/useMonthBudget';
 import { useAccountActions } from '@/components/accounts/useAccountActions';
@@ -31,6 +32,7 @@ export function IncomePanel({ month, budget, actions }: { month: string; budget:
   const [editing, setEditing] = useState<Editing>(null);
   const [removingAccount, setRemovingAccount] = useState<Account | null>(null);
   const [removingExtra, setRemovingExtra] = useState<ExtraIncome | null>(null);
+  const { extraName } = useHouseholdData();
 
   const split = incomeByAccount(budget, accounts);
   const close = () => setEditing(null);
@@ -115,7 +117,7 @@ export function IncomePanel({ month, budget, actions }: { month: string; budget:
       )}
       {removingExtra && (
         <ConfirmDialog
-          message={`Remove “${removingExtra.note}” (${formatMKD(removingExtra.amount)}) from this month’s income?`}
+          message={`Remove “${extraName(removingExtra)}” (${formatMKD(removingExtra.amount)}) from this month’s income?`}
           confirmLabel="Remove"
           onConfirm={() => { actions.removeExtra(removingExtra.id).catch(fail('remove the extra income')); setRemovingExtra(null); }}
           onCancel={() => setRemovingExtra(null)}
@@ -135,21 +137,19 @@ function Row({ title, amount, action }: { title: string; amount: number; action?
 }
 
 function ExtrasList({ extras, onRemove }: { extras: ExtraIncome[]; onRemove: (x: ExtraIncome) => void }) {
+  const { extraName } = useHouseholdData();
   if (extras.length === 0) return null;
   return (
     <ul className="mb-1 ml-[3.25rem]">
       {extras.map((x) => (
         <li key={x.id} className="flex items-center justify-between gap-3 py-1">
           <span className="min-w-0 text-sm">
-            <span className="block truncate text-fg">{x.note}</span>
+            <span className="block truncate text-fg">{extraName(x)}</span>
             {x.addedBy && <span className="block text-xs text-fg-muted">Extra this month, added by {firstName(x.addedBy)}</span>}
           </span>
           <span className="flex items-center gap-1 whitespace-nowrap">
-            <span className="fig text-right text-sm font-semibold text-success">
-              + {formatMKD(x.amount)}
-              <ForeignNote original={x.original} />
-            </span>
-            <IconButton icon="close" label={`Remove ${x.note}`} onClick={() => onRemove(x)} className="size-7 hover:text-danger" />
+            <SignedAmount kind="income" amount={x.amount} original={x.original} className="text-sm" />
+            <IconButton icon="close" label={`Remove ${extraName(x)}`} onClick={() => onRemove(x)} className="size-7 hover:text-danger" />
           </span>
         </li>
       ))}
