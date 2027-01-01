@@ -1,7 +1,8 @@
 import { householdDoc } from '@/db/householdRef';
 import { useState, useEffect } from 'react';
-import { onSnapshot, setDoc, updateDoc, arrayUnion } from 'firebase/firestore';
-import { auth } from '@/db/firebase';
+import { onSnapshot, runTransaction, setDoc, updateDoc, arrayUnion } from 'firebase/firestore';
+
+import { auth, firestore } from '@/db/firebase';
 import { deleteExtra, deleteTransfer, savePay } from '@/db/monthMoney';
 import type { Budget, ExtraIncome, ForeignAmount, Transfer } from '@/db/types';
 import { regularIncome } from '@/utils/budget';
@@ -66,7 +67,14 @@ export function useMonthBudget(month: string) {
   /** Sets up the month (or overwrites income and goal), keeping any extras. */
   async function createBudget(setup: BudgetSetup) {
     const income = setup.incomes ? withIncomeTotal(setup.incomes) : { income: Math.round(setup.income ?? 0) };
-    await setDoc(ref(), { ...income, savingsGoal: Math.round(setup.savingsGoal) }, { merge: true });
+    const target = ref();
+    // Saved straight to the server and waited for, not queued: a refused
+    // save then fails here, in this tab, with its reason, instead of showing
+    // the month for a moment and silently taking it back.
+    await runTransaction(firestore, async (tx) => {
+      await tx.get(target);
+      tx.set(target, { ...income, savingsGoal: Math.round(setup.savingsGoal) }, { merge: true });
+    });
   }
 
   async function saveSavingsGoal(savingsGoal: number) {
