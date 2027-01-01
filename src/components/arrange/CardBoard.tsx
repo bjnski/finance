@@ -13,6 +13,8 @@ export interface BoardCard {
   node: ReactNode;
   /** Across the whole width of a grid. */
   wide?: boolean;
+  /** Left out until the member switches it on in the Arrange sheet. */
+  offAtFirst?: boolean;
 }
 
 const LAYOUT = {
@@ -40,7 +42,13 @@ export function CardBoard({ screen, cards, layout = 'stack', className = '', but
   const saved = layouts[screen];
   const order = useMemo(() => arrangeCards(cards.map((c) => c.id), saved), [cards, saved]);
   const byId = new Map(cards.map((c) => [c.id, c]));
-  const hidden = new Set(saved?.hidden ?? []);
+  // Hidden: what the member switched off, and the cards that start off and
+  // were never switched on (a saved order names every card it has shown).
+  const hiddenIds = [
+    ...(saved?.hidden ?? []),
+    ...cards.filter((c) => c.offAtFirst && !saved?.order.includes(c.id)).map((c) => c.id),
+  ];
+  const hidden = new Set(hiddenIds);
   const present = order.map((id) => byId.get(id)!).filter((c) => c.node !== null && c.node !== undefined && c.node !== false);
   const shown = present.filter((c) => !hidden.has(c.id));
   const putAway = present.length - shown.length;
@@ -66,7 +74,7 @@ export function CardBoard({ screen, cards, layout = 'stack', className = '', but
       </div>
       {arranging && (
         <ArrangeSheet
-          screen={screen} order={order} hidden={saved?.hidden ?? []} cards={present} twoColumns={layout === 'columns'}
+          screen={screen} order={order} hidden={[...hidden]} cards={present} twoColumns={layout === 'columns'}
           onClose={() => setArranging(false)}
         />
       )}

@@ -8,6 +8,8 @@
 @layer base {
   :root {
     color-scheme: dark;
+    /* A double tap is a tap, never a zoom. */
+    touch-action: manipulation;
   }
 
   * {

@@ -37,7 +37,7 @@ export function Dashboard({ month, budget, onSelectCategory, onNavigate, onShowI
   return (
     <>
       <div className="lg:hidden">
-        <PhoneHome month={month} budget={budget} onNavigate={onNavigate} onOpenBudget={setOpenBudget} />
+        <PhoneHome month={month} budget={budget} onNavigate={onNavigate} onOpenBudget={setOpenBudget} onSelectCategory={onSelectCategory} />
       </div>
       <div className="hidden lg:block">
         {/* The budget rings always lead; only the cards under them move. */}
