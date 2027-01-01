@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { doc, getDocs, Timestamp } from 'firebase/firestore';
+import { reloadFromServer } from '@/db/firebase';
 import { ToolPage } from '@/components/layout/ToolPage';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Button } from '@/components/ui/Button';
@@ -24,6 +25,7 @@ export function DataPortability({ onRestored }: DataPortabilityProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [pendingImport, setPendingImport] = useState<ExportData | null>(null);
   const [importError, setImportError] = useState('');
+  const [reloading, setReloading] = useState(false);
   const [importSuccess, setImportSuccess] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -117,6 +119,16 @@ export function DataPortability({ onRestored }: DataPortabilityProps) {
               {busy ? t('Restoring…') : importSuccess ? t('Restored successfully') : t('Choose backup file')}
             </button>
             {importError && <p className="text-xs text-danger">{importError}</p>}
+          </section>
+
+          <section className="space-y-2 border-t border-line pt-5">
+            <h3 className="text-sm font-semibold text-fg">{t('This device’s copy')}</h3>
+            <p className="text-xs text-fg-muted">
+              {t('If this device shows old data or saves never finish, reload everything from the server. Changes that haven’t reached the server yet are lost.')}
+            </p>
+            <Button block variant="secondary" icon="repeat" disabled={reloading} onClick={() => { setReloading(true); void reloadFromServer(); }}>
+              {reloading ? t('Reloading…') : t('Reload from the server')}
+            </Button>
           </section>
         </div>
       </ToolPage>

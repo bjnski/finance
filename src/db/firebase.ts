@@ -1,9 +1,11 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import {
+  clearIndexedDbPersistence,
   initializeFirestore,
   persistentLocalCache,
-  persistentMultipleTabManager,
+  persistentSingleTabManager,
+  terminate,
 } from 'firebase/firestore';
 
 // Where Google sign-in runs. On the live site that's the site's own address:
@@ -30,9 +32,22 @@ export const auth = getAuth(app);
 
 // Offline-first: cache reads in IndexedDB and queue writes while offline so
 // the PWA keeps working on flaky mobile connections. Writes sync when back
-// online. Multi-tab manager keeps the cache consistent across open tabs.
+// online. One tab keeps the offline copy; any other tab open at the same time
+// falls back to working straight from the server. (Sharing one copy between
+// tabs meant only one tab talked to the server, and a stuck tab left the rest
+// showing old data with saves that never went out.)
 export const firestore = initializeFirestore(app, {
   localCache: persistentLocalCache({
-    tabManager: persistentMultipleTabManager(),
+    tabManager: persistentSingleTabManager(undefined),
   }),
 });
+
+/**
+ * Drops this device's offline copy and reloads, so everything comes fresh
+ * from the server. Changes that never reached the server are lost.
+ */
+export async function reloadFromServer() {
+  await terminate(firestore);
+  await clearIndexedDbPersistence(firestore).catch((err) => console.warn('Could not clear the offline copy', err));
+  location.reload();
+}
