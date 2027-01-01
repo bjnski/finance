@@ -1,9 +1,10 @@
 import {
   deleteField,
-  arrayUnion, collection, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch,
+  arrayUnion, collection, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { firestore } from '@/db/firebase';
-import { householdDoc } from '@/db/householdRef';
+import { householdCol, householdDoc } from '@/db/householdRef';
+import type { Account } from '@/db/types';
 import { STARTER_CATEGORIES } from '@/config/categories';
 import { MAX_NAME_LENGTH } from '@/config/household';
 import { cleanName, fullName, splitName, type PersonName } from '@/utils/personName';
@@ -32,7 +33,7 @@ export async function createHousehold(uid: string, name: string, memberName: str
   batch.set(doc(ref, 'profiles', uid), { ...person, updatedAt: serverTimestamp() });
   // The creator's own account, tied to their sign-in, so their entries have a
   // home from the start. Pay is set later in Accounts.
-  batch.set(doc(collection(ref, 'accounts')), { name: person.firstName || person.name, pay: 0, ownerUid: uid, createdAt: serverTimestamp() });
+  batch.set(doc(ref, 'accounts', uid), { name: person.firstName || person.name, pay: 0, ownerUid: uid, createdAt: serverTimestamp() });
   for (const category of STARTER_CATEGORIES) batch.set(doc(collection(ref, 'categories')), { name: category, isDefault: true });
   await batch.commit();
   return ref.id;
@@ -84,11 +85,33 @@ export async function renameHousehold(name: string) {
 export async function ensureMemberName(uid: string, signInName: string | null) {
   const snap = await getDoc(profileDoc(uid));
   if (!snap.exists()) {
-    await setDoc(profileDoc(uid), { ...profileFields(splitName(signInName)), updatedAt: serverTimestamp() });
+    const person = profileFields(splitName(signInName));
+    await setDoc(profileDoc(uid), { ...person, updatedAt: serverTimestamp() });
+    await ensureOwnAccount(uid, person.firstName, true);
     return;
   }
   const profile = snap.data() as { name?: string; firstName?: string };
   if (profile.firstName === undefined && profile.name) {
     await setDoc(profileDoc(uid), cleanName(splitName(profile.name)), { merge: true });
+  }
+  await ensureOwnAccount(uid, profile.firstName ?? splitName(profile.name).firstName, false);
+}
+
+/**
+ * Links a member to their own account. One someone already made for them (not
+ * linked to anyone, named with their first name) becomes theirs. Someone new
+ * to a household that keeps accounts, with none made for them, gets one. A
+ * household with one income and no accounts is left as it is.
+ */
+async function ensureOwnAccount(uid: string, firstName: string, newHere: boolean) {
+  const accounts = (await getDocs(householdCol('accounts'))).docs.map((d) => ({ ref: d.ref, ...(d.data() as Account) }));
+  if (accounts.length === 0 || accounts.some((a) => a.ownerUid === uid)) return;
+  const key = (s: string) => s.trim().toLocaleLowerCase();
+  const made = firstName ? accounts.find((a) => !a.ownerUid && key(a.name) === key(firstName)) : undefined;
+  if (made) {
+    await updateDoc(made.ref, { ownerUid: uid });
+  } else if (newHere && firstName) {
+    // Keyed by their sign-in id, so opening twice at once can't make two.
+    await setDoc(doc(householdCol('accounts'), uid), { name: firstName, pay: 0, ownerUid: uid, createdAt: serverTimestamp() });
   }
 }

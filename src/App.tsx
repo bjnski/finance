@@ -23,7 +23,7 @@ import { useScreenHistory } from '@/hooks/useScreenHistory';
 import { useMonthBudget } from '@/hooks/useMonthBudget';
 import { useRecentExpenses } from '@/hooks/useRecentExpenses';
 import { useSeenHistory } from '@/hooks/useSeenHistory';
-import { currentMonth } from '@/utils/format';
+import { currentMonth, formatMonthLabel } from '@/utils/format';
 import { ensureMemberName } from '@/db/household';
 import { DEFAULT_VIEW, isView, type View, screenOf } from '@/navigation';
 import { t } from '@/i18n/t';
@@ -94,7 +94,7 @@ function AppContent({
   onSignOut: () => void;
 }) {
   const [month, setMonth] = useState(currentMonth);
-  const { budget, ...budgetActions } = useMonthBudget(month);
+  const { budget, loadFailed: budgetFailed, ...budgetActions } = useMonthBudget(month);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ categoryId?: string } | null>(null);
   const [view, setView] = useState<View>(storedView);
@@ -151,6 +151,9 @@ function AppContent({
 
   // Screens that work with a month's budget wait for it, and ask for one when the month has none.
   function needsBudget(render: (b: NonNullable<typeof budget>) => React.ReactNode) {
+    if (budgetFailed) {
+      return <p role="alert" className="py-16 text-center text-sm text-danger">{t('Couldn’t load {month}’s budget. Check the connection, then reload.', { month: formatMonthLabel(month) })}</p>;
+    }
     if (budget === undefined) return <Spinner height="h-64" />;
     if (budget === null) return <MonthSetup month={month} onCreate={budgetActions.createBudget} />;
     return render(budget);

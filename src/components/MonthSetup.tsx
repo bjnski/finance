@@ -5,6 +5,7 @@ import { formatMKD, formatMonthLabel, parseDenars, prevMonth } from '@/utils/for
 import { Button } from '@/components/ui/Button';
 import { MoneyField } from '@/components/ui/MoneyField';
 import { t } from '@/i18n/t';
+import { useToast } from '@/components/ui/toastContext';
 
 // Shown for a month without a budget yet: each account's pay (or one income,
 // before accounts) and the savings goal, filled in from the accounts and from
@@ -17,6 +18,7 @@ export function MonthSetup({ month, onCreate }: { month: string; onCreate: (setu
   const [goal, setGoal] = useState(last ? String(last.savingsGoal) : '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const notify = useToast();
 
   // Accounts added after the form opened get their usual pay too.
   const payOf = (id: string) => pays[id] ?? String(accounts.find((a) => a.id === id)?.pay ?? '');
@@ -49,7 +51,11 @@ export function MonthSetup({ month, onCreate }: { month: string; onCreate: (setu
       await onCreate(setup);
     } catch (err) {
       console.error('Failed to set up the month', err);
+      // A refused save briefly shows the month and then takes it back, so the
+      // form may be new by now: say it in a toast too, with the reason.
+      const reason = (err as { code?: string }).code;
       setError(t('Couldn’t save. Check the connection and try again.'));
+      notify(reason ? `${t('Couldn’t save. Check the connection and try again.')} (${reason})` : t('Couldn’t save. Check the connection and try again.'), 'danger');
       setSaving(false);
     }
   }

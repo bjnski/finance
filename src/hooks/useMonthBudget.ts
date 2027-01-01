@@ -43,13 +43,21 @@ export interface NewTransfer {
 
 export function useMonthBudget(month: string) {
   // Kept with its month, so another month shows as loading until its own budget arrives.
-  const [loaded, setLoaded] = useState<{ month: string; budget: Budget | null } | undefined>(undefined);
-  const budget = loaded?.month === month ? loaded.budget : undefined;
+  const [loaded, setLoaded] = useState<{ month: string; budget: Budget | null; failed?: boolean } | undefined>(undefined);
+  const mine = loaded?.month === month ? loaded : undefined;
+  const budget = mine && !mine.failed ? mine.budget : undefined;
+  const loadFailed = !!mine?.failed;
 
   useEffect(() => {
     const ref = householdDoc('budgets', month);
-    return onSnapshot(ref, (snap) => {
+    return onSnapshot(ref, { includeMetadataChanges: true }, (snap) => {
+      // "No budget" from this device's offline copy only means it hasn't heard
+      // from the server yet: wait, rather than ask to set up a month that has one.
+      if (!snap.exists() && snap.metadata.fromCache && navigator.onLine) return;
       setLoaded({ month, budget: snap.exists() ? ({ id: snap.id, ...snap.data() } as Budget) : null });
+    }, (err) => {
+      console.error(`Could not load the budget for ${month}`, err);
+      setLoaded({ month, budget: null, failed: true });
     });
   }, [month]);
 
@@ -115,7 +123,7 @@ export function useMonthBudget(month: string) {
     await deleteTransfer(month, budget?.transfers ?? [], id);
   }
 
-  return { budget, createBudget, saveSavingsGoal, saveIncome, saveAccountPay, addExtra, removeExtra, addTransfer, removeTransfer };
+  return { budget, loadFailed, createBudget, saveSavingsGoal, saveIncome, saveAccountPay, addExtra, removeExtra, addTransfer, removeTransfer };
 }
 
 export type MonthBudget = ReturnType<typeof useMonthBudget>;

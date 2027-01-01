@@ -15,7 +15,7 @@ import { IncomePanel } from './IncomePanel';
 import { SavingsPanel } from './SavingsPanel';
 import { t } from '@/i18n/t';
 
-export type BudgetActions = Omit<MonthBudget, 'budget'>;
+export type BudgetActions = Omit<MonthBudget, 'budget' | 'loadFailed'>;
 
 interface BudgetsViewProps {
   month: string;

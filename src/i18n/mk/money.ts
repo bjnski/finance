@@ -311,6 +311,7 @@ export const MK_MONEY: Readonly<Record<string, string>> = {
   'Delete this? It can’t be undone.': 'Да се избрише? Ова не може да се врати.',
   // components/entries/EntryDetails.tsx
   'Couldn’t save. Check the connection and try again.': 'Не успеав да зачувам. Провери ја врската и обиди се повторно.',
+  'Couldn’t load {month}’s budget. Check the connection, then reload.': 'Не успеав да го вчитам буџетот за {month}. Провери ја врската, па освежи.',
   'Scheduled every month on the {day}': 'Закажано секој месец на {day}',
   'Stopped repeating after this month': 'Повторувањето запира по овој месец',
   'Deleted {amount} from {category}': 'Избришано {amount} од {category}',
