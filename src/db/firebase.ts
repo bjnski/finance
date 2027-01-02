@@ -7,6 +7,7 @@ import {
   persistentSingleTabManager,
   terminate,
 } from 'firebase/firestore';
+import { clearCopies } from './localCopy';
 
 // Where Google sign-in runs. On the live site that's the site's own address:
 // vercel.json forwards /__/auth/* to Firebase, so sign-in never leaves the
@@ -43,10 +44,12 @@ export const firestore = initializeFirestore(app, {
 });
 
 /**
- * Drops this device's offline copy and reloads, so everything comes fresh
- * from the server. Changes that never reached the server are lost.
+ * Drops this device's offline copies (Firestore's and the app's own) and
+ * reloads, so everything comes fresh from the server. Changes that never
+ * reached the server are lost.
  */
 export async function reloadFromServer() {
+  await clearCopies();
   await terminate(firestore);
   await clearIndexedDbPersistence(firestore).catch((err) => console.warn('Could not clear the offline copy', err));
   location.reload();

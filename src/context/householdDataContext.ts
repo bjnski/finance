@@ -4,10 +4,9 @@ import type { Account, Budget, Category, Expense, ExtraIncome, MemberProfile, Sa
 import type { EntryKind } from '@/utils/spending';
 import type { GraphIndex } from '@/utils/graph';
 
-// Months of history kept live: enough for this month, last month, the 6-month
-// charts and the averages behind the analysis (13 complete months), plus the
-// month after for duplicates across a month boundary. Firestore's `in` takes
-// up to 30 values.
+// Months of history the screens work over: enough for this month, last month,
+// the 6-month charts and the averages behind the analysis (13 complete
+// months), plus the month after for duplicates across a month boundary.
 export const HISTORY_MONTHS = 13;
 
 export interface MonthExpenses {
@@ -51,12 +50,15 @@ export interface HouseholdData {
   graph: GraphIndex;
   graphLoading: boolean;
   budgets: Record<string, Budget>;
-  /** Months whose expenses are loaded, oldest first. */
+  /** The months around the selected one that `expenses` holds, oldest first. */
   months: string[];
-  /** True until the expenses of the selected month's window have arrived. */
+  /** True until the entries have arrived (from this device's copy or the server). */
   expensesLoading: boolean;
-  /** Every loaded expense. */
+  /** The entries of `months`. */
   expenses: Expense[];
+  /** Every entry of every month (all are on the device). */
+  allExpenses: Expense[];
+  /** Any month's entries (every month is on the device). */
   forMonth: (month: string) => MonthExpenses;
   /** What there is to spend in a month, from its budget; undefined if it has none. */
   spendableIn: (month: string) => number | undefined;

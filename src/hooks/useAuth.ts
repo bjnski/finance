@@ -9,6 +9,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { auth } from '@/db/firebase';
+import { forgetExpenseCopies } from '@/db/expenseSync';
 import { t } from '@/i18n/t';
 
 const PENDING_KEY = 'pendingSignIn';
@@ -98,6 +99,8 @@ export function useAuth() {
   async function signOutUser() {
     localStorage.removeItem(PENDING_KEY);
     await signOut(auth);
+    // The household's entries stay on a device only while someone is signed in.
+    await forgetExpenseCopies();
   }
 
   return { user, signIn, signOut: signOutUser, authError, pendingRedirect };

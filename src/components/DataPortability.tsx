@@ -1,14 +1,17 @@
 import { useRef, useState } from 'react';
-import { doc, getDocs, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, getDocs, Timestamp } from 'firebase/firestore';
 import { reloadFromServer } from '@/db/firebase';
+import { forgetExpenseCopies } from '@/db/expenseSync';
 import { ToolPage } from '@/components/layout/ToolPage';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { householdCol } from '@/db/householdRef';
-import { commitInChunks } from '@/db/batch';
+import { commitInChunks, DELETES_PER_BATCH, type BatchOp } from '@/db/batch';
+import { putExpense, removeExpense } from '@/db/expenses';
+import { graphDoc, readGraphDoc, setWholeGraph } from '@/db/graphStore';
 import { BACKUP_COLLECTIONS, BACKUP_VERSION, readBackup, restoredCollections, reviveTimestamps } from '@/db/backupFormat';
-import type { ExportData } from '@/db/types';
+import type { ExportData, KgEdge, KgNode } from '@/db/types';
 import { formatDotDate, toISODate, todayISO } from '@/utils/format';
 import { richText } from '@/components/ui/richText';
 import { t } from '@/i18n/t';
@@ -30,11 +33,20 @@ export function DataPortability({ onRestored }: DataPortabilityProps) {
   const [busy, setBusy] = useState(false);
 
   async function handleExport() {
-    const snaps = await Promise.all(BACKUP_COLLECTIONS.map((name) => getDocs(col(name))));
+    // The graph is kept in two documents; a backup lists it as before.
+    const graphParts = new Set<string>(['kgNodes', 'kgEdges']);
+    const listed = BACKUP_COLLECTIONS.filter((name) => !graphParts.has(name));
+    const [snaps, nodes, edges] = await Promise.all([
+      Promise.all(listed.map((name) => getDocs(col(name)))),
+      getDoc(graphDoc('nodes')),
+      getDoc(graphDoc('edges')),
+    ]);
     const data = {
       version: BACKUP_VERSION,
       exportedAt: new Date().toISOString(),
-      ...Object.fromEntries(BACKUP_COLLECTIONS.map((name, i) => [name, snaps[i].docs.map((d) => ({ id: d.id, ...d.data() }))])),
+      ...Object.fromEntries(listed.map((name, i) => [name, snaps[i].docs.map((d) => ({ id: d.id, ...d.data() }))])),
+      kgNodes: readGraphDoc<KgNode>(nodes, 'type'),
+      kgEdges: readGraphDoc<KgEdge>(edges, 'rel'),
     } as ExportData;
 
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -72,17 +84,27 @@ export function DataPortability({ onRestored }: DataPortabilityProps) {
       // doesn't hold taken away. Stopping partway never leaves a list empty.
       const names = restoredCollections(backup);
       const toTimestamp = (t: { seconds: number; nanoseconds: number }) => new Timestamp(t.seconds, t.nanoseconds);
-      const written = new Map<string, Set<string>>(names.map((name) => [name, new Set<string>()]));
-      await commitInChunks(names.flatMap((name) =>
+      // The graph is written whole to its two documents, replacing what's there.
+      const graphNames = new Set<string>(['kgNodes', 'kgEdges']);
+      const listed = names.filter((name) => !graphNames.has(name));
+      const written = new Map<string, Set<string>>(listed.map((name) => [name, new Set<string>()]));
+      const ops: BatchOp[] = listed.flatMap((name) =>
         (backup[name] ?? []).map((item) => {
           const { id: savedId, ...data } = item as { id?: string };
           const id = savedId ?? crypto.randomUUID();
           written.get(name)!.add(id);
-          return (batch) => batch.set(doc(col(name), id), reviveTimestamps(data, toTimestamp));
-        })));
-      const snaps = await Promise.all(names.map(async (name) => ({ name, snap: await getDocs(col(name)) })));
+          const value = reviveTimestamps(data, toTimestamp) as Record<string, unknown>;
+          return (batch) => (name === 'expenses' ? putExpense(batch, id, value) : batch.set(doc(col(name), id), value));
+        }));
+      if (names.some((name) => graphNames.has(name))) {
+        const revive = <T,>(list: T[] | undefined) => reviveTimestamps(list ?? [], toTimestamp);
+        ops.push((batch) => setWholeGraph(batch, revive(backup.kgNodes), revive(backup.kgEdges)));
+      }
+      await commitInChunks(ops);
+      const snaps = await Promise.all(listed.map(async (name) => ({ name, snap: await getDocs(col(name)) })));
       await commitInChunks(snaps.flatMap(({ name, snap }) =>
-        snap.docs.filter((d) => !written.get(name)!.has(d.id)).map((d) => (batch) => batch.delete(d.ref))));
+        snap.docs.filter((d) => !written.get(name)!.has(d.id)).map((d) =>
+          (batch) => (name === 'expenses' ? removeExpense(batch, d.id) : batch.delete(d.ref)))), DELETES_PER_BATCH);
       setImportSuccess(true);
       setTimeout(() => { setImportSuccess(false); onRestored(); }, 1500);
     } catch (err) {
@@ -126,7 +148,7 @@ export function DataPortability({ onRestored }: DataPortabilityProps) {
             <p className="text-xs text-fg-muted">
               {t('If this device shows old data or saves never finish, reload everything from the server. Changes that haven’t reached the server yet are lost.')}
             </p>
-            <Button block variant="secondary" icon="repeat" disabled={reloading} onClick={() => { setReloading(true); void reloadFromServer(); }}>
+            <Button block variant="secondary" icon="repeat" disabled={reloading} onClick={() => { setReloading(true); void forgetExpenseCopies().then(reloadFromServer); }}>
               {reloading ? t('Reloading…') : t('Reload from the server')}
             </Button>
           </section>

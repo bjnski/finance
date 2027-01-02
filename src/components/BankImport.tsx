@@ -1,7 +1,6 @@
-import { householdCol } from '@/db/householdRef';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { ToolPage } from '@/components/layout/ToolPage';
-import { doc, getDocs, query, serverTimestamp, where, type WriteBatch } from 'firebase/firestore';
+import { serverTimestamp, type WriteBatch } from 'firebase/firestore';
 import { ReasonList } from './DuplicateCheckDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Button } from './ui/Button';
@@ -9,6 +8,8 @@ import { Icon } from './ui/Icon';
 import { selectSmClass } from './ui/field';
 import { auth } from '@/db/firebase';
 import { commitInChunks, type BatchOp } from '@/db/batch';
+import { currentExpenses } from '@/db/expenseSync';
+import { newExpenseId, patchExpense, putExpense } from '@/db/expenses';
 import { useCategories } from '@/hooks/useCategories';
 import { useKnowledgeGraph } from '@/hooks/useKnowledgeGraph';
 import { readPdfLines, parseStatement, type StatementRow } from '@/utils/bankStatement';
@@ -41,8 +42,6 @@ const choice = (picked: boolean, size: 'sm' | 'md' = 'md') =>
 const OWNER_KEY = 'finance.statementOwner';
 const KIND_LABEL = { atm: tx('Cash withdrawal'), transfer: tx('Transfer'), fee: tx('Bank fee'), purchase: tx('Purchase') } as const;
 
-const expensesCol = () => householdCol('expenses');
-
 // Every month the statement touches, plus one either side for late postings.
 type ImportStep = 'read' | 'load' | 'match';
 const STEP_MESSAGE: Record<ImportStep, string> = {
@@ -66,14 +65,12 @@ function monthsAround(rows: StatementRow[]): string[] {
   return months;
 }
 
+// This device's copy of the entries, of these months or all of them.
 async function fetchExpenses(months?: string[]): Promise<Expense[]> {
-  const toList = (snap: Awaited<ReturnType<typeof getDocs>>) => snap.docs.map((d) => ({ id: d.id, ...(d.data() as object) } as Expense));
-  if (!months) return toList(await getDocs(expensesCol()));
-  const out: Expense[] = [];
-  for (let i = 0; i < months.length; i += 30) {
-    out.push(...toList(await getDocs(query(expensesCol(), where('month', 'in', months.slice(i, i + 30))))));
-  }
-  return out;
+  const all = await currentExpenses();
+  if (!months) return all;
+  const wanted = new Set(months);
+  return all.filter((e) => wanted.has(e.month));
 }
 
 // Reads a bank statement, works out what's already in the app, guesses
@@ -239,7 +236,7 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
       const shopId = shopFor(row, categoryId);
       const shop = shopId ? graph.nodes.get(shopId) : undefined;
       const description = (shop?.label ?? shopName(text) ?? text).slice(0, 200);
-      ops.push((b: WriteBatch) => b.set(doc(expensesCol()), {
+      ops.push((b: WriteBatch) => putExpense(b, newExpenseId(), {
         amount: Math.round(row.amount),
         categoryId,
         description,
@@ -271,7 +268,7 @@ export function BankImport({ onDone, onCancel }: BankImportProps) {
         const shopId = shopFor(r.row, expense.categoryId);
         if (shopId) updates.shopId = shopId;
       }
-      if (Object.keys(updates).length) ops.push((b: WriteBatch) => b.update(doc(expensesCol(), expense.id!), updates));
+      if (Object.keys(updates).length) ops.push((b: WriteBatch) => patchExpense(b, expense.id!, updates));
     }
 
     try {

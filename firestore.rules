@@ -42,10 +42,33 @@ service cloud.firestore {
       // All finance data, readable and writable by the household's members only.
       // {collection} makes this cover what's under the household, not the
       // household document itself (a bare {document=**} would match it too).
-      // Profiles are read here but written only by the rule below.
+      // Profiles, entries and deletion markers are read here but written only
+      // by the rules below. The old graph collections (kgNodes, kgEdges) are
+      // kept as they were copied to graph/nodes and graph/edges, read-only.
       match /{collection}/{document=**} {
         allow read: if isHouseholdMember();
-        allow write: if isHouseholdMember() && collection != 'profiles';
+        allow write: if isHouseholdMember()
+          && !(collection in ['profiles', 'expenses', 'deletions', 'kgNodes', 'kgEdges']);
+      }
+
+      // Entries. Every write stamps updatedAt with the server's time and every
+      // deletion leaves a marker in deletions, so devices can ask for just what
+      // changed since they last looked (src/db/expenseSync.ts). A copy of the
+      // app from before that is refused, rather than making changes other
+      // devices would never hear of.
+      match /expenses/{expenseId} {
+        allow create, update: if isHouseholdMember()
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isHouseholdMember()
+          && existsAfter(/databases/$(database)/documents/households/$(householdId)/deletions/$(expenseId));
+      }
+
+      // A deleted entry's marker: when it was deleted, by the server's clock.
+      match /deletions/{expenseId} {
+        allow create, update: if isHouseholdMember()
+          && request.resource.data.keys().hasOnly(['deletedAt'])
+          && request.resource.data.deletedAt == request.time;
+        allow delete: if isHouseholdMember();
       }
 
       // One screen's card arrangement: the cards' order and the ones put away.

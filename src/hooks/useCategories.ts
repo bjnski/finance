@@ -1,19 +1,22 @@
 import {
-  query, where, addDoc, updateDoc, deleteDoc, getDocs, deleteField, writeBatch, type WriteBatch,
+  addDoc, updateDoc, deleteDoc, deleteField, writeBatch,
 } from 'firebase/firestore';
 import { firestore } from '@/db/firebase';
 import { householdCol, householdDoc } from '@/db/householdRef';
 import { DEFAULT_INCOME_CATEGORIES, FALLBACK_CATEGORY } from '@/config/categories';
 import type { Category, CategoryKind } from '@/db/types';
 import type { LimitSetting } from '@/utils/budget';
-import { commitInChunks } from '@/db/batch';
+import { commitInChunks, type BatchOp } from '@/db/batch';
+import { currentExpenses } from '@/db/expenseSync';
+import { patchExpense } from '@/db/expenses';
+import { GraphWrite } from '@/db/graphStore';
 import { useHouseholdData } from '@/context/householdDataContext';
 
 const categoryDoc = (id: string) => householdDoc('categories', id);
 
 // The household's categories (from the shared listener) and their writes.
 export function useCategories() {
-  const { categories, categoryById, categoryName, incomeCategories, incomeCategoriesSaved } = useHouseholdData();
+  const { categories, categoryById, categoryName, incomeCategories, incomeCategoriesSaved, graph } = useHouseholdData();
   const isIncome = (id: string) => incomeCategories.some((c) => c.id === id);
 
   // Income categories are shown from the defaults until the household changes
@@ -74,19 +77,16 @@ export function useCategories() {
     }
     const other = categories.find((c) => (c.storedName ?? c.name) === FALLBACK_CATEGORY);
     if (other?.id && other.id !== id) {
-      const expensesRef = householdCol('expenses');
-      const edgesRef = householdCol('kgEdges');
-      const [expenses, edges] = await Promise.all([
-        getDocs(query(expensesRef, where('categoryId', '==', id))),
-        getDocs(query(edgesRef, where('to', '==', id))),
-      ]);
+      const otherId = other.id;
+      const expenses = (await currentExpenses()).filter((e) => e.categoryId === id);
       // Expenses and the shops/chains filed under this category move to "Other".
-      await commitInChunks([
-        ...expenses.docs.map((d) => (b: WriteBatch) => b.update(d.ref, { categoryId: other.id })),
-        ...edges.docs
-          .filter((d) => d.data().rel === 'IN_CATEGORY')
-          .map((d) => (b: WriteBatch) => b.update(d.ref, { to: other.id })),
-      ]);
+      const g = new GraphWrite();
+      for (const e of graph.edgesTouching(id)) {
+        if (e.rel === 'IN_CATEGORY' && e.to === id) g.putEdge(e.id, { from: e.from, rel: e.rel, to: otherId });
+      }
+      const ops: BatchOp[] = expenses.map((e) => (b) => patchExpense(b, e.id!, { categoryId: otherId }));
+      if (!g.isEmpty) ops.push((b) => g.apply(b));
+      await commitInChunks(ops);
     }
     await deleteDoc(categoryDoc(id));
   }

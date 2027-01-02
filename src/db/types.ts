@@ -96,6 +96,7 @@ export interface Expense {
   createdBy?: string; // UID of the member who added it
   createdByName?: string; // display name captured at add time (for history)
   createdAt?: unknown; // Firestore server timestamp
+  updatedAt?: unknown; // server time of the last change: how devices find what changed (see db/expenseSync)
   shopId?: string; // Knowledge-graph shop it was bought at, when known
   bankRef?: string; // Fingerprint of the bank-statement row it was matched to
   accountId?: string; // the account it was paid from (or saved from)

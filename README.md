@@ -78,6 +78,24 @@ served from cache when offline and writes are queued locally, then synced once
 the connection returns — so logging an expense on a phone with no signal still
 works.
 
+## Keeping reads down
+
+The free plan allows 50,000 document reads a day, and Firestore's own cache
+only avoids re-reading for about half an hour after the app was last open.
+
+- **Entries** (`src/db/expenseSync.ts`): each device keeps every entry in its
+  own IndexedDB copy and, after the first load, asks only for entries whose
+  `updatedAt` is newer than the newest it has seen, plus deletion markers in
+  `deletions`. Every write goes through `src/db/expenses.ts`, which stamps
+  `updatedAt` with the server's time and leaves a marker on delete; the rules
+  refuse expense writes that don't, so an out-of-date copy of the app can't
+  make changes other devices never hear of. Changing month reads nothing.
+- **Shop graph** (`src/db/graphStore.ts`): kept in two documents,
+  `graph/nodes` and `graph/edges`, instead of one document per shop, alias
+  and link. The old `kgNodes` / `kgEdges` collections were copied over once
+  and are read-only.
+- The dev server talks to the real database: run it only while testing.
+
 ## Features
 
 - **Monthly budgets** — set income and savings goal per month; navigate months

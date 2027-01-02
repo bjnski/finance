@@ -1,30 +1,12 @@
-import { useState, useEffect } from 'react';
-import { query, where, onSnapshot } from 'firebase/firestore';
-import { householdCol } from '@/db/householdRef';
+import { useMemo } from 'react';
+import { useHouseholdData } from '@/context/householdDataContext';
 import type { Expense } from '@/db/types';
 
-// Reactively loads every expense whose `month` is in the given list.
-// Firestore's `in` operator supports up to 30 values, so keep ranges within
-// that (e.g. the last 6–12 months). Returns `loading` until the first snapshot.
-export function useExpensesInRange(months: string[]) {
-  const [expenses, setExpenses] = useState<Expense[] | undefined>(undefined);
+// Every expense whose `month` is in the given list, from this device's copy
+// (no reads, however many months).
+export function useExpensesInRange(months: string[]): { expenses: Expense[]; loading: boolean } {
+  const { forMonth, expensesLoading } = useHouseholdData();
   const key = months.join(',');
-
-  useEffect(() => {
-    if (months.length === 0) {
-      setExpenses([]);
-      return;
-    }
-    const q = query(
-      householdCol('expenses'),
-      where('month', 'in', months),
-    );
-    return onSnapshot(q, (snap) => {
-      setExpenses(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Expense)));
-    });
-    // `key` captures the month list; `months` identity is unstable across renders.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-
-  return { expenses: expenses ?? [], loading: expenses === undefined };
+  const expenses = useMemo(() => (key ? key.split(',') : []).flatMap((m) => forMonth(m).all), [forMonth, key]);
+  return { expenses, loading: expensesLoading };
 }

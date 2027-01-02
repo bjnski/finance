@@ -1,51 +1,52 @@
-import {
-  doc, getDocs, query, serverTimestamp, where, type WriteBatch,
-} from 'firebase/firestore';
+import { doc, serverTimestamp } from 'firebase/firestore';
 import { householdCol } from '@/db/householdRef';
 import { commitInChunks, type BatchOp } from '@/db/batch';
+import { currentExpenses } from '@/db/expenseSync';
+import { patchExpense } from '@/db/expenses';
+import { GraphWrite } from '@/db/graphStore';
 import type { Category, KgNode, KgNodeType, KgRel, KgSource } from '@/db/types';
 import { merchantKey, shopName } from '@/utils/merchant';
 import { aliasId, edgeId, type GraphFile } from '@/utils/graph';
 import { useHouseholdData } from '@/context/householdDataContext';
 
-const col = householdCol;
-const nodeRef = (id: string) => doc(col('kgNodes'), id);
-const edgeRef = (from: string, rel: KgRel) => doc(col('kgEdges'), edgeId(from, rel));
-const newNodeId = () => doc(col('kgNodes')).id;
+// Node ids are Firestore's random ids, made without a write.
+const newNodeId = () => doc(householdCol('kgNodes')).id;
 
-function putNode(batch: WriteBatch, id: string, type: KgNodeType, label: string, source: KgSource, extra: Partial<KgNode> = {}) {
+function putNode(g: GraphWrite, id: string, type: KgNodeType, label: string, source: KgSource, extra: Partial<KgNode> = {}) {
   const clean = label.trim().slice(0, 200);
-  batch.set(nodeRef(id), { type, label: clean, key: merchantKey(clean), source, createdAt: serverTimestamp(), ...extra });
+  g.putNode(id, { type, label: clean, key: merchantKey(clean), source, createdAt: serverTimestamp(), ...extra });
 }
-function putEdge(batch: WriteBatch, from: string, rel: KgRel, to: string) {
-  batch.set(edgeRef(from, rel), { from, rel, to });
+function putEdge(g: GraphWrite, from: string, rel: KgRel, to: string) {
+  g.putEdge(edgeId(from, rel), { from, rel, to });
 }
-function dropEdge(batch: WriteBatch, from: string, rel: KgRel) {
-  batch.delete(edgeRef(from, rel));
+function dropEdge(g: GraphWrite, from: string, rel: KgRel) {
+  g.deleteEdge(edgeId(from, rel));
 }
 // Adds (or moves) the alias for `text` to `shopId`. Returns false for texts with no letters or digits.
-function putAlias(batch: WriteBatch, shopId: string, text: string, source: KgSource): boolean {
+function putAlias(g: GraphWrite, shopId: string, text: string, source: KgSource): boolean {
   const key = merchantKey(text);
   if (!key) return false;
-  putNode(batch, aliasId(key), 'alias', text, source);
-  putEdge(batch, aliasId(key), 'ALIAS_OF', shopId);
+  putNode(g, aliasId(key), 'alias', text, source);
+  putEdge(g, aliasId(key), 'ALIAS_OF', shopId);
   return true;
 }
 
-async function expenseRefsOfShops(shopIds: string[]) {
-  const refs = [];
-  for (let i = 0; i < shopIds.length; i += 30) {
-    const snap = await getDocs(query(col('expenses'), where('shopId', 'in', shopIds.slice(i, i + 30))));
-    refs.push(...snap.docs);
-  }
-  return refs;
+// The ids of the entries bought at these shops, from this device's copy.
+async function expensesOfShops(shopIds: string[]): Promise<string[]> {
+  const wanted = new Set(shopIds);
+  return (await currentExpenses()).filter((e) => e.shopId && wanted.has(e.shopId)).map((e) => e.id!);
 }
 
 // The merchant graph (from the shared listener) and its writes.
 export function useKnowledgeGraph() {
   const { graph, graphLoading } = useHouseholdData();
 
-  const run = (fill: BatchOp) => commitInChunks([fill]);
+  // Gathers graph changes and writes them in one go.
+  const run = (fill: (g: GraphWrite) => void) => {
+    const g = new GraphWrite();
+    fill(g);
+    return commitInChunks(g.isEmpty ? [] : [(b) => g.apply(b)]);
+  };
 
   async function createChain(label: string, categoryId?: string) {
     const id = newNodeId();
@@ -79,7 +80,7 @@ export function useKnowledgeGraph() {
 
   async function removeAlias(id: string) {
     await run((b) => {
-      b.delete(nodeRef(id));
+      b.deleteNode(id);
       dropEdge(b, id, 'ALIAS_OF');
     });
   }
@@ -88,7 +89,7 @@ export function useKnowledgeGraph() {
     const node = graph.nodes.get(id);
     if (!node || !merchantKey(label)) return;
     await run((b) => {
-      b.update(nodeRef(id), { label: label.trim().slice(0, 200), key: merchantKey(label) });
+      b.patchNode(id, { label: label.trim().slice(0, 200), key: merchantKey(label) });
     });
   }
 
@@ -100,7 +101,7 @@ export function useKnowledgeGraph() {
   }
 
   async function setNotSpending(shopId: string, notSpending: boolean) {
-    await run((b) => { b.update(nodeRef(shopId), { notSpending }); });
+    await run((b) => { b.patchNode(shopId, { notSpending }); });
   }
 
   async function setChain(shopId: string, chainId: string | null) {
@@ -113,18 +114,17 @@ export function useKnowledgeGraph() {
   // Folds `fromId` into `intoId`: its aliases and past expenses move over, then it is deleted.
   async function mergeShops(fromId: string, intoId: string) {
     if (fromId === intoId) return;
-    const expenses = await expenseRefsOfShops([fromId]);
-    const ops: BatchOp[] = [];
-    for (const alias of graph.aliasesOf(fromId)) ops.push((b) => putEdge(b, alias.id, 'ALIAS_OF', intoId));
+    const expenses = await expensesOfShops([fromId]);
+    const g = new GraphWrite();
+    for (const alias of graph.aliasesOf(fromId)) putEdge(g, alias.id, 'ALIAS_OF', intoId);
     const fromCategory = graph.ownCategory(fromId);
-    if (fromCategory && !graph.ownCategory(intoId)) ops.push((b) => putEdge(b, intoId, 'IN_CATEGORY', fromCategory));
-    if (!graph.chainOf(intoId) && graph.chainOf(fromId)) ops.push((b) => putEdge(b, intoId, 'BRANCH_OF', graph.chainOf(fromId)!.id));
-    ops.push((b) => {
-      dropEdge(b, fromId, 'IN_CATEGORY');
-      dropEdge(b, fromId, 'BRANCH_OF');
-      b.delete(nodeRef(fromId));
-    });
-    for (const e of expenses) ops.push((b) => b.update(e.ref, { shopId: intoId }));
+    if (fromCategory && !graph.ownCategory(intoId)) putEdge(g, intoId, 'IN_CATEGORY', fromCategory);
+    if (!graph.chainOf(intoId) && graph.chainOf(fromId)) putEdge(g, intoId, 'BRANCH_OF', graph.chainOf(fromId)!.id);
+    dropEdge(g, fromId, 'IN_CATEGORY');
+    dropEdge(g, fromId, 'BRANCH_OF');
+    g.deleteNode(fromId);
+    const ops: BatchOp[] = [(b) => g.apply(b)];
+    for (const id of expenses) ops.push((b) => patchExpense(b, id, { shopId: intoId }));
     await commitInChunks(ops);
   }
 
@@ -133,20 +133,16 @@ export function useKnowledgeGraph() {
   async function deleteNode(id: string) {
     const node = graph.nodes.get(id);
     if (!node) return;
-    const ops: BatchOp[] = [];
-    if (node.type === 'shop') {
-      for (const alias of graph.aliasesOf(id)) {
-        ops.push((b) => { b.delete(nodeRef(alias.id)); dropEdge(b, alias.id, 'ALIAS_OF'); });
+    await run((g) => {
+      if (node.type === 'shop') {
+        for (const alias of graph.aliasesOf(id)) { g.deleteNode(alias.id); dropEdge(g, alias.id, 'ALIAS_OF'); }
       }
-    }
-    if (node.type === 'chain') {
-      for (const shop of graph.shopsOf(id)) ops.push((b) => dropEdge(b, shop.id, 'BRANCH_OF'));
-    }
-    ops.push((b) => {
-      for (const e of graph.edgesTouching(id)) if (e.from === id) b.delete(doc(col('kgEdges'), e.id));
-      b.delete(nodeRef(id));
+      if (node.type === 'chain') {
+        for (const shop of graph.shopsOf(id)) dropEdge(g, shop.id, 'BRANCH_OF');
+      }
+      for (const e of graph.edgesTouching(id)) if (e.from === id) g.deleteEdge(e.id);
+      g.deleteNode(id);
     });
-    await commitInChunks(ops);
   }
 
   // Records that `text` (a receipt's shop name or a bank recipient) belongs in
@@ -185,13 +181,13 @@ export function useKnowledgeGraph() {
   }
 
   async function countExpensesOfShops(shopIds: string[]) {
-    return shopIds.length ? (await expenseRefsOfShops(shopIds)).length : 0;
+    return shopIds.length ? (await expensesOfShops(shopIds)).length : 0;
   }
 
   async function moveExpensesOfShops(shopIds: string[], categoryId: string) {
-    const refs = await expenseRefsOfShops(shopIds);
-    await commitInChunks(refs.map((d) => (b: WriteBatch) => b.update(d.ref, { categoryId })));
-    return refs.length;
+    const ids = await expensesOfShops(shopIds);
+    await commitInChunks(ids.map((id) => (b) => patchExpense(b, id, { categoryId })));
+    return ids.length;
   }
 
   // Merges a graph file (seed or export) into the graph. File values win for
@@ -208,7 +204,7 @@ export function useKnowledgeGraph() {
 
     const chainByKey = new Map(graph.chains.map((c) => [c.key, c.id]));
     const shopByKey = new Map(graph.shops.map((s) => [s.key, s.id]));
-    const ops: BatchOp[] = [];
+    const g = new GraphWrite();
     let aliasCount = 0;
 
     for (const chain of file.chains) {
@@ -219,11 +215,11 @@ export function useKnowledgeGraph() {
         const newId = newNodeId();
         id = newId;
         chainByKey.set(key, newId);
-        ops.push((b) => putNode(b, newId, 'chain', chain.label, 'seed'));
+        putNode(g, newId, 'chain', chain.label, 'seed');
       }
       const catId = categoryIdOf(chain.category);
       const chainId = id;
-      if (catId) ops.push((b) => putEdge(b, chainId, 'IN_CATEGORY', catId));
+      if (catId) putEdge(g, chainId, 'IN_CATEGORY', catId);
     }
 
     for (const shop of file.shops) {
@@ -235,24 +231,23 @@ export function useKnowledgeGraph() {
         const newId = newNodeId();
         id = newId;
         shopByKey.set(key, newId);
-        ops.push((b) => putNode(b, newId, 'shop', shop.label, 'seed', notSpending ? { notSpending } : {}));
+        putNode(g, newId, 'shop', shop.label, 'seed', notSpending ? { notSpending } : {});
       } else if (shop.notSpending !== undefined) {
-        const existing = id;
-        ops.push((b) => b.update(nodeRef(existing), { notSpending }));
+        g.patchNode(id, { notSpending });
       }
       const shopId = id;
       const chainId = shop.chain ? chainByKey.get(merchantKey(shop.chain)) : undefined;
-      if (chainId) ops.push((b) => putEdge(b, shopId, 'BRANCH_OF', chainId));
+      if (chainId) putEdge(g, shopId, 'BRANCH_OF', chainId);
       const catId = categoryIdOf(shop.category);
-      if (catId) ops.push((b) => putEdge(b, shopId, 'IN_CATEGORY', catId));
+      if (catId) putEdge(g, shopId, 'IN_CATEGORY', catId);
       for (const text of [shop.label, ...(shop.aliases ?? [])]) {
         if (!merchantKey(text ?? '')) continue;
         aliasCount++;
-        ops.push((b) => { putAlias(b, shopId, text, 'seed'); });
+        putAlias(g, shopId, text, 'seed');
       }
     }
 
-    await commitInChunks(ops);
+    if (!g.isEmpty) await commitInChunks([(b) => g.apply(b)]);
     return {
       chains: file.chains.length,
       shops: file.shops.length,

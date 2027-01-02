@@ -31,7 +31,9 @@ export function makeHouseholdData(raw: {
   budgets?: Budget[];
   profiles?: MemberProfile[];
   householdName?: string;
+  /** The selected month's window: what `expenses` holds. */
   months?: string[];
+  /** Every entry, whatever the month. */
   expenses?: Expense[];
   expensesLoading: boolean;
 }): HouseholdData {
@@ -63,11 +65,22 @@ export function makeHouseholdData(raw: {
   const budgets: Record<string, Budget> = {};
   for (const b of raw.budgets ?? []) budgets[b.id] = b;
 
-  const expenses = raw.expenses ?? [];
+  const byMonthRaw = groupBy(raw.expenses ?? [], (e) => e.month);
+  // Split into spending, saved and invested when first asked for.
   const byMonth = new Map<string, MonthExpenses>();
-  for (const [m, all] of groupBy(expenses, (e) => e.month)) {
-    byMonth.set(m, { all, ...splitSpending(all, graph, savingsCategories) });
-  }
+  const forMonth = (m: string): MonthExpenses => {
+    let split = byMonth.get(m);
+    if (!split) {
+      const all = byMonthRaw.get(m);
+      if (!all) return EMPTY;
+      split = { all, ...splitSpending(all, graph, savingsCategories) };
+      byMonth.set(m, split);
+    }
+    return split;
+  };
+  const months = raw.months ?? [];
+  const inWindow = new Set(months);
+  const expenses = (raw.expenses ?? []).filter((e) => inWindow.has(e.month));
 
   const spendableIn = (m: string) => (budgets[m] ? spendableOf(budgets[m]) : undefined);
 
@@ -100,10 +113,11 @@ export function makeHouseholdData(raw: {
     graph,
     graphLoading: raw.nodes === undefined || raw.edges === undefined,
     budgets,
-    months: raw.months ?? [],
+    months,
     expensesLoading: raw.expensesLoading,
     expenses,
-    forMonth: (m) => byMonth.get(m) ?? EMPTY,
+    allExpenses: raw.expenses ?? [],
+    forMonth,
     spendableIn,
     limitFor: (id, m) => {
       const c = categoryById.get(id);
